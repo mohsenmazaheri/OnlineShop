@@ -36,6 +36,15 @@ public sealed class TestPaymentGateway(IOptions<PaymentOptions> options, IOption
         return Task.FromResult(GatewayStartResult.Started($"TEST-{request.PaymentId:N}", PaymentRedirect.Get(url)));
     }
 
+    public bool CanRefund => true;
+
+    /// <summary>Pays back at once (development: no money moves).</summary>
+    public Task<GatewayRefundResult> RefundAsync(GatewayRefundRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return Task.FromResult(new GatewayRefundResult(RefundOutcome.Refunded, "TEST-R-" + RandomNumberGenerator.GetInt32(10_000_000, 100_000_000).ToString(CultureInfo.InvariantCulture)));
+    }
+
     public Task<GatewayVerifyResult> VerifyAsync(GatewayVerifyRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

@@ -12027,6 +12027,7 @@
       },
       "PaymentView": {
         "required": [
+          "id",
           "startedUtc",
           "gateway",
           "gatewayName",
@@ -12039,6 +12040,10 @@
         ],
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "startedUtc": {
             "type": "string",
             "format": "date-time"
@@ -12076,6 +12081,11 @@
               "null",
               "string"
             ]
+          },
+          "refundableOnline": {
+            "type": "number",
+            "format": "double",
+            "default": 0
           }
         }
       },
@@ -13649,7 +13659,10 @@
             "format": "double"
           },
           "method": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "note": {
             "type": [
@@ -13658,6 +13671,13 @@
             ]
           },
           "returnId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "paymentId": {
             "type": [
               "null",
               "string"

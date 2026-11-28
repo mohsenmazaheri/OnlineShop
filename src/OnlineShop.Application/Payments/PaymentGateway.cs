@@ -101,7 +101,35 @@ public interface IPaymentGateway
     Task<GatewayStartResult> StartAsync(GatewayStartRequest request, CancellationToken cancellationToken = default);
 
     Task<GatewayVerifyResult> VerifyAsync(GatewayVerifyRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>The gateway can pay money back through its API (otherwise staff refund by hand).</summary>
+    bool CanRefund => false;
+
+    /// <summary>Pays (part of) a confirmed payment back to the customer.</summary>
+    Task<GatewayRefundResult> RefundAsync(GatewayRefundRequest request, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new GatewayRefundResult(RefundOutcome.Failed, Failure: "not_supported"));
 }
+
+/// <summary>What a gateway needs to refund: the confirmed payment and the amount (in the payment's currency).</summary>
+/// <param name="IdempotencyKey">The same for a retry of the same refund, so the gateway pays back only once.</param>
+/// <param name="TransactionId">The gateway's id of the confirmed payment (PaymentIntent, capture …).</param>
+public sealed record GatewayRefundRequest(Guid PaymentId, string IdempotencyKey, string? TransactionId, string? Reference, decimal Amount, string Currency);
+
+public enum RefundOutcome
+{
+    /// <summary>The money goes back.</summary>
+    Refunded,
+
+    /// <summary>The gateway accepted the refund and finishes it later.</summary>
+    Pending,
+
+    Failed,
+
+    /// <summary>The gateway could not be asked: nothing is recorded; trying again repeats the same refund.</summary>
+    Unknown,
+}
+
+public sealed record GatewayRefundResult(RefundOutcome Outcome, string? Reference = null, string? Failure = null);
 
 /// <summary>A gateway the customer can choose.</summary>
 public sealed record PaymentGatewayView(string Key, string Name);

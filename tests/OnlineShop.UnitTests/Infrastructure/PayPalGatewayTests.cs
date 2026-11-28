@@ -179,6 +179,28 @@ public sealed class PayPalGatewayTests
     }
 
     [Fact]
+    public async Task Refunds_the_capture_once_per_request_id()
+    {
+        var (gateway, paypal, _) = Gateway();
+        Assert.True(gateway.CanRefund);
+        paypal.Replies.Enqueue((HttpStatusCode.Created, """{"id":"1JU08902781691411","status":"COMPLETED"}"""));
+        var refund = new GatewayRefundRequest(PaymentId, "refund-x-1", "3C679366HH908993F", "5O1", 25.5m, "EUR");
+
+        Assert.Equal(new GatewayRefundResult(RefundOutcome.Refunded, "1JU08902781691411"), await gateway.RefundAsync(refund));
+        var call = paypal.Calls[^1];
+        Assert.Equal(("https://api-m.sandbox.paypal.com/v2/payments/captures/3C679366HH908993F/refund", "refund-x-1"), (call.Url, call.RequestId));
+        var amount = JsonElement.Parse(call.Body!).GetProperty("amount");
+        Assert.Equal(("25.50", "EUR"), (amount.GetProperty("value").GetString(), amount.GetProperty("currency_code").GetString()));
+
+        paypal.Replies.Enqueue((HttpStatusCode.Created, """{"id":"R2","status":"PENDING"}"""));
+        Assert.Equal(RefundOutcome.Pending, (await gateway.RefundAsync(refund)).Outcome);
+        paypal.Replies.Enqueue((HttpStatusCode.UnprocessableEntity, """{"name":"UNPROCESSABLE_ENTITY","details":[{"issue":"REFUND_AMOUNT_EXCEEDED"}]}"""));
+        Assert.Equal("REFUND_AMOUNT_EXCEEDED", (await gateway.RefundAsync(refund)).Failure);
+        paypal.Replies.Enqueue((HttpStatusCode.ServiceUnavailable, "{}"));
+        Assert.Equal(RefundOutcome.Unknown, (await gateway.RefundAsync(refund)).Outcome);
+    }
+
+    [Fact]
     public void Reads_the_attempt_of_an_approved_order_or_a_completed_capture()
     {
         var approved = PayPalGateway.Read("""{"event_type":"CHECKOUT.ORDER.APPROVED","resource":{"id":"5O1","purchase_units":[{"custom_id":"ID"}]}}""".Replace("ID", PaymentId.ToString(), StringComparison.Ordinal))!.Value;

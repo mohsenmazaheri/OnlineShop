@@ -157,6 +157,34 @@ public sealed class StripeGateway(HttpClient http, IOptions<StripeOptions> optio
             : new GatewayVerifyResult(GatewayOutcome.Failed, Failure: ErrorOf(captured, capture.StatusCode));
     }
 
+    public bool CanRefund => true;
+
+    /// <summary>A refund of the captured PaymentIntent (<c>POST /v1/refunds</c>), once per idempotency key.</summary>
+    public async Task<GatewayRefundResult> RefundAsync(GatewayRefundRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (string.IsNullOrEmpty(request.TransactionId) || MinorUnits(request.Amount, request.Currency) is not { } minor)
+            return new GatewayRefundResult(RefundOutcome.Failed, Failure: "amount_invalid");
+        List<KeyValuePair<string, string>> fields =
+        [
+            new("payment_intent", request.TransactionId),
+            new("amount", minor.ToString(CultureInfo.InvariantCulture)),
+            new("metadata[payment_id]", request.PaymentId.ToString()),
+        ];
+        using var response = await SendAsync(HttpMethod.Post, "/v1/refunds", fields, request.IdempotencyKey, cancellationToken);
+        if (Undecided(response.StatusCode))
+            return new GatewayRefundResult(RefundOutcome.Unknown, Failure: $"http_{(int)response.StatusCode}");
+        var answer = await ReadAsync(response, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            return new GatewayRefundResult(RefundOutcome.Failed, Failure: ErrorOf(answer, response.StatusCode));
+        return Text(answer, "status") switch
+        {
+            "succeeded" => new GatewayRefundResult(RefundOutcome.Refunded, Text(answer, "id")),
+            "pending" or "requires_action" => new GatewayRefundResult(RefundOutcome.Pending, Text(answer, "id")),
+            var other => new GatewayRefundResult(RefundOutcome.Failed, Failure: $"refund_{other ?? "missing"}"),
+        };
+    }
+
     /// <summary>Stripe could not answer now (rate limit, server error): ask again later.</summary>
     private static bool Undecided(HttpStatusCode status) => status == HttpStatusCode.TooManyRequests || (int)status >= 500;
 

@@ -19,6 +19,8 @@ public static class OrderErrors
     public const string ReturnStatusInvalid = "order.return_status_invalid";
     public const string RefundInvalid = "order.refund_invalid";
     public const string RefundTooMuch = "order.refund_too_much";
+    public const string RefundPaymentInvalid = "order.refund_payment_invalid";
+    public const string RefundGatewayFailed = "order.refund_gateway_failed";
 }
 
 /// <param name="Returnable">How many of it may still be asked back (ordered − already in a return that was not rejected).</param>
@@ -117,7 +119,9 @@ public sealed record RequestReturnRequest(IReadOnlyList<ReturnLineInput> Lines, 
 /// <summary>Staff's answer to a return (shown to the customer).</summary>
 public sealed record ReturnAnswerRequest(string? Text);
 
-public sealed record RecordRefundRequest(decimal Amount, string Method, string? Note, Guid? ReturnId);
+/// <param name="Method">How it was paid back by hand ("Bank transfer"); not needed with <paramref name="PaymentId"/>.</param>
+/// <param name="PaymentId">One of the order's online payments: its gateway pays the amount back.</param>
+public sealed record RecordRefundRequest(decimal Amount, string? Method, string? Note, Guid? ReturnId, Guid? PaymentId = null);
 
 public sealed class RequestReturnRequestValidator : AbstractValidator<RequestReturnRequest>
 {
@@ -139,7 +143,9 @@ public sealed class RecordRefundRequestValidator : AbstractValidator<RecordRefun
     public RecordRefundRequestValidator()
     {
         RuleFor(r => r.Amount).GreaterThan(0).WithErrorCode(OrderErrors.RefundInvalid);
-        RuleFor(r => r.Method).NotEmpty().WithErrorCode(OrderErrors.RefundInvalid).MaximumLength(100).WithErrorCode(OrderErrors.TextTooLong);
+        // By hand: say how. Through a gateway: the gateway's name is the method.
+        RuleFor(r => r.Method).NotEmpty().WithErrorCode(OrderErrors.RefundInvalid).When(r => r.PaymentId is null);
+        RuleFor(r => r.Method!).MaximumLength(100).WithErrorCode(OrderErrors.TextTooLong).When(r => r.Method is not null);
         RuleFor(r => r.Note!).MaximumLength(500).WithErrorCode(OrderErrors.TextTooLong).When(r => r.Note is not null);
     }
 }

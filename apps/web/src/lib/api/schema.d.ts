@@ -3921,6 +3921,8 @@ export interface components {
         /** @enum {unknown} */
         PaymentStatus: "Started" | "Verifying" | "Succeeded" | "Failed" | "Canceled" | "Expired";
         PaymentView: {
+            /** Format: uuid */
+            id: string;
             /** Format: date-time */
             startedUtc: string;
             gateway: string;
@@ -3932,6 +3934,11 @@ export interface components {
             transactionId: null | string;
             cardMask: null | string;
             failure: null | string;
+            /**
+             * Format: double
+             * @default 0
+             */
+            refundableOnline: number;
         };
         PersonalDataExport: {
             /** Format: date-time */
@@ -4324,10 +4331,12 @@ export interface components {
         RecordRefundRequest: {
             /** Format: double */
             amount: number;
-            method: string;
+            method: null | string;
             note: null | string;
             /** Format: uuid */
             returnId: null | string;
+            /** Format: uuid */
+            paymentId?: null | string;
         };
         RecoveryCodes: {
             codes: string[];

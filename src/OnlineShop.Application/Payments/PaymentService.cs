@@ -22,8 +22,10 @@ public sealed class StartPaymentRequestValidator : AbstractValidator<StartPaymen
 }
 
 /// <summary>An attempt as the order page shows it; <see cref="Failure"/> is for staff only.</summary>
+/// <param name="RefundableOnline">For staff: what its gateway can still pay back through its API (0: refund by hand).</param>
 public sealed record PaymentView(
-    DateTime StartedUtc, string Gateway, string GatewayName, decimal Amount, string Currency, PaymentStatus Status, string? TransactionId, string? CardMask, string? Failure);
+    Guid Id, DateTime StartedUtc, string Gateway, string GatewayName, decimal Amount, string Currency, PaymentStatus Status, string? TransactionId,
+    string? CardMask, string? Failure, decimal RefundableOnline = 0);
 
 /// <summary>Where the customer goes after coming back from the gateway: their order page (a guest's signed link).</summary>
 /// <param name="Path">The order's path after the locale ("account/orders/1001" or "order/1001?key=…").</param>

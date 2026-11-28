@@ -69,8 +69,8 @@ describe("payments on the order page", () => {
   it("lists the payments with their reference; staff also see why one failed", () => {
     const order = sampleOrder({
       payments: [
-        { startedUtc: "2026-11-27T09:01:00Z", gateway: "zarinpal", gatewayName: "ZarinPal", amount: 185, currency: "EUR", status: "Failed", transactionId: null, cardMask: null, failure: "-51" },
-        { startedUtc: "2026-11-27T09:03:00Z", gateway: "zarinpal", gatewayName: "ZarinPal", amount: 185, currency: "EUR", status: "Succeeded", transactionId: "A00012", cardMask: "6037-99**-****-1234", failure: null },
+        { id: "p1", refundableOnline: 0, startedUtc: "2026-11-27T09:01:00Z", gateway: "zarinpal", gatewayName: "ZarinPal", amount: 185, currency: "EUR", status: "Failed", transactionId: null, cardMask: null, failure: "-51" },
+        { id: "p2", refundableOnline: 0, startedUtc: "2026-11-27T09:03:00Z", gateway: "zarinpal", gatewayName: "ZarinPal", amount: 185, currency: "EUR", status: "Succeeded", transactionId: "A00012", cardMask: "6037-99**-****-1234", failure: null },
       ],
     });
     render(<OrderDetails order={order} locale="en" texts={en.orders} staff />);

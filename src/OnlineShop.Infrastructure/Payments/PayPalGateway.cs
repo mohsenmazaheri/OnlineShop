@@ -209,6 +209,33 @@ public sealed class PayPalGateway(HttpClient http, IOptions<PayPalOptions> optio
         return new GatewayVerifyResult(GatewayOutcome.Failed, Failure: ErrorOf(captured, capture.StatusCode));
     }
 
+    public bool CanRefund => true;
+
+    /// <summary>A refund of the capture (<c>POST /v2/payments/captures/{id}/refund</c>), once per request id.</summary>
+    public async Task<GatewayRefundResult> RefundAsync(GatewayRefundRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (string.IsNullOrEmpty(request.TransactionId) || Value(request.Amount, request.Currency) is not { } value)
+            return new GatewayRefundResult(RefundOutcome.Failed, Failure: "amount_invalid");
+        var body = JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            ["amount"] = new Dictionary<string, string> { ["value"] = value, ["currency_code"] = request.Currency },
+            ["custom_id"] = request.PaymentId.ToString(),
+        });
+        using var response = await SendAsync(HttpMethod.Post, $"/v2/payments/captures/{Uri.EscapeDataString(request.TransactionId)}/refund", body, request.IdempotencyKey, cancellationToken);
+        if (response is null || Undecided(response.StatusCode))
+            return new GatewayRefundResult(RefundOutcome.Unknown, Failure: response is null ? "unauthorized" : $"http_{(int)response.StatusCode}");
+        var answer = await ReadAsync(response, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            return new GatewayRefundResult(RefundOutcome.Failed, Failure: ErrorOf(answer, response.StatusCode));
+        return PayPalJson.Text(answer, "status") switch
+        {
+            "COMPLETED" => new GatewayRefundResult(RefundOutcome.Refunded, PayPalJson.Text(answer, "id")),
+            "PENDING" => new GatewayRefundResult(RefundOutcome.Pending, PayPalJson.Text(answer, "id")),
+            var other => new GatewayRefundResult(RefundOutcome.Failed, Failure: $"refund_{other?.ToLowerInvariant() ?? "missing"}"),
+        };
+    }
+
     /// <summary>Checks a webhook with PayPal (the raw event goes back unchanged, as PayPal signed it).</summary>
     public async Task<bool> IsSignedAsync(string payload, Func<string, string?> header, CancellationToken cancellationToken = default)
     {

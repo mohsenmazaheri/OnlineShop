@@ -50,7 +50,7 @@ internal sealed class SalesKit(SqliteTestDatabase database, StoreOptions store, 
             new FixedCurrentUser(StaffUserId), Options.Create(store), database.Clock);
 
     public ReturnService Returns(AppDbContext db) =>
-        new(db, TestLedger.For(db, store), new SalesSettingsService(db), Notifier(db), new FixedCurrentUser(StaffUserId), database.Clock);
+        new(db, TestLedger.For(db, store), new SalesSettingsService(db), Notifier(db), new FixedCurrentUser(StaffUserId), [Gateway], database.Clock);
 
     public OrderQueries Queries(AppDbContext db) => new(db, Links, new SalesSettingsService(db), [Gateway], database.Clock);
 
@@ -69,6 +69,16 @@ internal sealed class FakePaymentGateway : OnlineShop.Application.Payments.IPaym
     public OnlineShop.Application.Payments.GatewayStartResult? StartAnswer { get; set; }
     public OnlineShop.Application.Payments.GatewayVerifyResult VerifyAnswer { get; set; } = new(OnlineShop.Application.Payments.GatewayOutcome.Paid, "TX-1", "6037-99**-****-1234");
     public bool ThrowOnVerify { get; set; }
+    public bool CanRefund { get; set; } = true;
+    public OnlineShop.Application.Payments.GatewayRefundResult RefundAnswer { get; set; } = new(OnlineShop.Application.Payments.RefundOutcome.Refunded, "RF-1");
+    public List<OnlineShop.Application.Payments.GatewayRefundRequest> Refunded { get; } = [];
+
+    public Task<OnlineShop.Application.Payments.GatewayRefundResult> RefundAsync(
+        OnlineShop.Application.Payments.GatewayRefundRequest request, CancellationToken cancellationToken = default)
+    {
+        Refunded.Add(request);
+        return Task.FromResult(RefundAnswer);
+    }
     public List<OnlineShop.Application.Payments.GatewayStartRequest> Started { get; } = [];
     public List<OnlineShop.Application.Payments.GatewayVerifyRequest> Verified { get; } = [];
 

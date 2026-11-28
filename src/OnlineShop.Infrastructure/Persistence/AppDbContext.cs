@@ -976,6 +976,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.ActorUserId).HasMaxLength(450);
             e.HasOne<Order>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<ReturnRequest>().WithMany().HasForeignKey(x => x.ReturnRequestId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(x => x.GatewayReference).HasMaxLength(200);
+            e.HasOne<Payment>().WithMany().HasForeignKey(x => x.PaymentId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<Payment>(e =>
         {

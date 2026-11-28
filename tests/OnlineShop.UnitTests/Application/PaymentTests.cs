@@ -229,6 +229,126 @@ public sealed class PaymentServiceTests : DemoCatalogTestBase
     }
 }
 
+public sealed class GatewayRefundTests : DemoCatalogTestBase
+{
+    private SalesKit? _kit;
+
+    private SalesKit Kit => _kit ??= new SalesKit(Database, Store);
+
+    private static readonly Dictionary<string, string> Back = new() { ["Status"] = "OK" };
+
+    /// <summary>A guest's order of one phone, paid online through the fake gateway; returns its number and the payment.</summary>
+    private async Task<(long Number, Payment Payment)> PaidAsync(bool takeTheStock = false)
+    {
+        var number = await NumberOfAsync("DEMO-PHN-001");
+        await using var db = Database.CreateContext();
+        var owner = new CartOwner(null, CartService.NewGuestToken());
+        await new CartService(db, Options.Create(Store)).AddAsync(owner, new AddToCartRequest(number, null, 1), "en");
+        var method = (await new ShippingMethodService(db, Options.Create(Store)).CreateAsync(
+            new SaveShippingMethodRequest([new LocalizedText("fa", "پست", null, null)], false, 5, 0, null, [], null, null, true, 0))).Value.Id;
+        var checkout = Kit.Checkout(db);
+        var total = (await checkout.QuoteAsync(owner, new CheckoutQuoteRequest("IR", method, null), "en")).Totals.Total;
+        var placed = (await checkout.PlaceAsync(owner, new PlaceOrderRequest(method, null,
+            new AddressInput(null, "Sara", "09121234567", "IR", null, "Tehran", "Valiasr 10", null, null, false), false, "sara@example.com", null, null, null, null, total), "en")).Value;
+        var orderId = await db.Orders.Where(o => o.Number == placed.Number).Select(o => o.Id).SingleAsync();
+        await Kit.Payments(db).StartAsync(orderId, new StartPaymentRequest("fake", "en"));
+        if (takeTheStock)
+        {
+            // The money arrives for items no longer there: the order cannot take it.
+            await Kit.Reservations(db).ReleaseAsync(OrderLifecycleService.ReservationReference(placed.Number));
+            var product = await db.Products.AsNoTracking().Where(p => p.SKU == "DEMO-PHN-001").Select(p => p.Id).SingleAsync();
+            await TestLedger.For(db, Store).SetTotalAsync(new StockItem(product, null), 0, "test");
+        }
+        var payment = await db.Payments.AsNoTracking().SingleAsync(p => p.OrderId == orderId);
+        await Kit.Payments(db).CompleteAsync(payment.Id, Back);
+        return (placed.Number, await db.Payments.AsNoTracking().SingleAsync(p => p.Id == payment.Id));
+    }
+
+    [Fact]
+    public async Task Staff_pay_back_through_the_gateway_never_more_than_the_payment()
+    {
+        await SeedDemoAsync();
+        var (number, payment) = await PaidAsync();
+        Kit.StaffUserId = "staff-1";
+        await using var db = Database.CreateContext();
+        var returns = Kit.Returns(db);
+        Assert.Equal(payment.Amount, Assert.Single((await Kit.Queries(db).GetForStaffAsync(number))!.Payments).RefundableOnline);
+
+        Assert.True((await returns.RefundAsync(number, new RecordRefundRequest(10, null, "Scratched box", null, payment.Id))).IsSuccess);
+        var sent = Assert.Single(Kit.Gateway.Refunded);
+        Assert.Equal((payment.Id, "TX-1", 10m, "EUR", ReturnService.RefundKey(payment.Id, 0)), (sent.PaymentId, sent.TransactionId, sent.Amount, sent.Currency, sent.IdempotencyKey));
+        var refund = await db.Refunds.AsNoTracking().SingleAsync();
+        Assert.Equal(("Fake Pay", payment.Id, "RF-1", "Scratched box"), (refund.Method, refund.PaymentId, refund.GatewayReference, refund.Note));
+
+        var staff = (await Kit.Queries(db).GetForStaffAsync(number))!;
+        Assert.Equal(payment.Amount - 10, staff.Payments[0].RefundableOnline);
+        // The next refund of the same payment is a new one at the gateway.
+        Assert.True((await returns.RefundAsync(number, new RecordRefundRequest(payment.Amount - 10, null, null, null, payment.Id))).IsSuccess);
+        Assert.Equal(ReturnService.RefundKey(payment.Id, 1), Kit.Gateway.Refunded[1].IdempotencyKey);
+        Assert.Equal(OrderErrors.RefundTooMuch, Code(await returns.RefundAsync(number, new RecordRefundRequest(1, null, null, null, payment.Id))));
+        Assert.Equal(2, Kit.Gateway.Refunded.Count);
+        Assert.Equal(0, (await Kit.Queries(db).GetForStaffAsync(number))!.Payments[0].RefundableOnline);
+        // The customer is told about each.
+        Assert.Equal(2, Kit.Emails.Sent.Count(m => m.Subject.StartsWith("Refund", StringComparison.Ordinal)));
+    }
+
+    private static string? Code<T>(Result<T> result) => result.Error?.Code;
+
+    [Fact]
+    public async Task Nothing_is_recorded_when_the_gateway_does_not_pay_back()
+    {
+        await SeedDemoAsync();
+        var (number, payment) = await PaidAsync();
+        Kit.StaffUserId = "staff-1";
+        await using var db = Database.CreateContext();
+        var returns = Kit.Returns(db);
+
+        Assert.Equal(OrderErrors.RefundPaymentInvalid, Code(await returns.RefundAsync(number, new RecordRefundRequest(5, null, null, null, Guid.NewGuid()))));
+        Kit.Gateway.RefundAnswer = new GatewayRefundResult(RefundOutcome.Failed, Failure: "charge_disputed");
+        Assert.Equal(OrderErrors.RefundGatewayFailed, Code(await returns.RefundAsync(number, new RecordRefundRequest(5, null, null, null, payment.Id))));
+        Kit.Gateway.RefundAnswer = new GatewayRefundResult(RefundOutcome.Unknown, Failure: "http_503");
+        Assert.Equal(OrderErrors.RefundGatewayFailed, Code(await returns.RefundAsync(number, new RecordRefundRequest(5, null, null, null, payment.Id))));
+        // Asked twice with the same key: a retry after an unknown answer repeats the same refund.
+        Assert.Equal(Kit.Gateway.Refunded[0].IdempotencyKey, Kit.Gateway.Refunded[1].IdempotencyKey);
+        Assert.False(await db.Refunds.AnyAsync());
+
+        // A gateway without a refund API: by hand only.
+        Kit.Gateway.CanRefund = false;
+        Assert.Equal(0, (await Kit.Queries(db).GetForStaffAsync(number))!.Payments[0].RefundableOnline);
+        Assert.Equal(OrderErrors.RefundGatewayFailed, Code(await returns.RefundAsync(number, new RecordRefundRequest(5, null, null, null, payment.Id))));
+        Assert.True((await returns.RefundAsync(number, new RecordRefundRequest(5, "Bank transfer", null, null))).IsSuccess);
+        Assert.Equal(("Bank transfer", (Guid?)null), (await db.Refunds.Select(r => new ValueTuple<string, Guid?>(r.Method, r.PaymentId)).SingleAsync()));
+    }
+
+    [Fact]
+    public async Task Money_for_an_order_that_could_not_take_it_goes_back_through_its_gateway()
+    {
+        await SeedDemoAsync();
+        var (number, payment) = await PaidAsync(takeTheStock: true);
+        Assert.Equal(PaymentStatus.Succeeded, payment.Status);
+        Kit.StaffUserId = "staff-1";
+        await using var db = Database.CreateContext();
+        var staff = (await Kit.Queries(db).GetForStaffAsync(number))!;
+        Assert.Equal((OrderStatus.Pending, 0m, true), (staff.Status, staff.Refundable, staff.Actions.CanRefund));
+
+        var returns = Kit.Returns(db);
+        // Not paid by hand (no invoice), but the money that did arrive can go back.
+        Assert.Equal(OrderErrors.NoInvoice, Code(await returns.RefundAsync(number, new RecordRefundRequest(payment.Amount, "Cash", null, null))));
+        Assert.True((await returns.RefundAsync(number, new RecordRefundRequest(payment.Amount, null, null, null, payment.Id))).IsSuccess);
+        Assert.False((await Kit.Queries(db).GetForStaffAsync(number))!.Actions.CanRefund);
+    }
+
+    [Fact]
+    public void A_refund_by_hand_says_how_one_through_a_gateway_need_not()
+    {
+        var validator = new RecordRefundRequestValidator();
+        Assert.False(validator.Validate(new RecordRefundRequest(5, null, null, null)).IsValid);
+        Assert.False(validator.Validate(new RecordRefundRequest(5, " ", null, null)).IsValid);
+        Assert.True(validator.Validate(new RecordRefundRequest(5, null, null, null, Guid.NewGuid())).IsValid);
+        Assert.True(validator.Validate(new RecordRefundRequest(5, "Card", null, null)).IsValid);
+    }
+}
+
 public sealed class PaymentEndpointTests
 {
     [Theory]
@@ -283,6 +403,16 @@ public sealed class TestPaymentGatewayTests
     [InlineData(true, "Development", "https://shop.example.com", false)]
     public void Works_only_when_switched_on_on_a_developer_machine(bool enabled, string environment, string publicUrl, bool expected) =>
         Assert.Equal(expected, Gateway(enabled, environment, publicUrl).IsEnabled);
+
+    [Fact]
+    public async Task Pays_back_at_once()
+    {
+        var gateway = Gateway(true, "Development", "http://localhost:3000");
+        Assert.True(gateway.CanRefund);
+        var refund = await gateway.RefundAsync(new GatewayRefundRequest(Guid.NewGuid(), "k", "TEST-1", "TEST", 5, "EUR"));
+        Assert.Equal(RefundOutcome.Refunded, refund.Outcome);
+        Assert.StartsWith("TEST-R-", refund.Reference, StringComparison.Ordinal);
+    }
 
     [Fact]
     public async Task Sends_to_its_page_and_reads_the_outcome()

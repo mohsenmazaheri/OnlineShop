@@ -2915,6 +2915,11 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_utc");
 
+                    b.Property<string>("GatewayReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("gateway_reference");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
@@ -2938,6 +2943,10 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("order_id");
 
+                    b.Property<Guid?>("PaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_id");
+
                     b.Property<Guid?>("ReturnRequestId")
                         .HasColumnType("uuid")
                         .HasColumnName("return_request_id");
@@ -2947,6 +2956,9 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
 
                     b.HasIndex("OrderId")
                         .HasDatabaseName("ix_refunds_order_id");
+
+                    b.HasIndex("PaymentId")
+                        .HasDatabaseName("ix_refunds_payment_id");
 
                     b.HasIndex("ReturnRequestId")
                         .HasDatabaseName("ix_refunds_return_request_id");
@@ -4918,6 +4930,12 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_refunds_orders_order_id");
+
+                    b.HasOne("OnlineShop.Domain.Sales.Payment", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_refunds_payments_payment_id");
 
                     b.HasOne("OnlineShop.Domain.Sales.ReturnRequest", null)
                         .WithMany()
