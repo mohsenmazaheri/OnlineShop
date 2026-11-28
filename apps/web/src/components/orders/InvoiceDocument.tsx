@@ -20,7 +20,7 @@ type Props = {
  */
 export function InvoiceDocument({ invoice, locale, shopName, texts }: Props) {
   const order = invoice.order;
-  const money = (amount: number) => formatMoney(amount, order.currency, locale);
+  const money = (amount: number) => formatMoney(amount, order.currency, locale, { symbol: order.currencySymbol });
   const address = order.address;
   const buyerAddress = address
     ? joinParts([address.line1, address.line2, address.city, address.region, address.postalCode, address.countryCode ? regionName(address.countryCode, locale) : null], locale)

@@ -40,7 +40,9 @@ internal sealed class SalesKit(SqliteTestDatabase database, StoreOptions store, 
         return new CheckoutService(
             db, new CartService(db, o), new AddressService(db, phones, o), new ShippingMethodService(db, o),
             new DiscountCodeService(db, database.Clock), new TaxSettingsService(db), Reservations(db, options),
-            new FakeAccountDataIdentity(Identity), phones, new FixedSmsCapability(SmsEnabled), Notifier(db, options), database.Clock, o);
+            new FakeAccountDataIdentity(Identity), phones, new FixedSmsCapability(SmsEnabled), Notifier(db, options),
+            new OnlineShop.Application.Pricing.CurrencyService(db, o, new OnlineShop.Application.Pricing.NoExchangeRateSource(), database.Clock), [Gateway],
+            database.Clock, o);
     }
 
     public OrderLifecycleService Lifecycle(AppDbContext db) =>

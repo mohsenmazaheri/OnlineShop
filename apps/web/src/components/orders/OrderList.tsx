@@ -43,7 +43,7 @@ export function OrderList({ page, locale, texts, hrefFor, pageHref, staff = fals
                     .join(" · ")}
                 </span>
               </span>
-              <span className="shrink-0 text-sm font-bold">{formatMoney(order.total, order.currency, locale)}</span>
+              <span className="shrink-0 text-sm font-bold">{formatMoney(order.total, order.currency, locale, { symbol: order.currencySymbol })}</span>
             </Link>
           </li>
         ))}

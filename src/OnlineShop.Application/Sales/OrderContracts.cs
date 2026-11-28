@@ -52,6 +52,7 @@ public sealed record OrderActions(
 /// <param name="Refundable">What may still be paid back: the paid total minus the refunds (0 before payment).</param>
 /// <param name="ReturnableUntilUtc">The customer may ask for a return until then (null: not delivered, period over or returns off).</param>
 /// <param name="Payments">Online payments: customers see the ones that went through, staff every attempt.</param>
+/// <param name="CurrencySymbol">The symbol the shop set for the order's currency ("تومان"); null: write the code.</param>
 public sealed record OrderView(
     long Number,
     OrderStatus Status,
@@ -86,10 +87,13 @@ public sealed record OrderView(
     decimal RefundedTotal,
     decimal Refundable,
     DateTime? ReturnableUntilUtc,
-    IReadOnlyList<Payments.PaymentView> Payments);
+    IReadOnlyList<Payments.PaymentView> Payments,
+    string? CurrencySymbol);
 
-/// <summary>A row of an order list.</summary>
-public sealed record OrderSummary(long Number, OrderStatus Status, DateTime OrderedUtc, string RecipientName, string? Email, int ItemCount, decimal Total, string Currency, string? ImageUrl);
+/// <summary>A row of an order list (<see cref="CurrencySymbol"/>: the shop's symbol for the currency, if it set one).</summary>
+public sealed record OrderSummary(
+    long Number, OrderStatus Status, DateTime OrderedUtc, string RecipientName, string? Email, int ItemCount, decimal Total, string Currency, string? ImageUrl,
+    string? CurrencySymbol);
 
 public sealed record OrderPage(IReadOnlyList<OrderSummary> Items, int Total, int Page, int PageSize);
 

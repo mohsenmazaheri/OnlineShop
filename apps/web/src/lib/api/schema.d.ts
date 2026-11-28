@@ -3242,6 +3242,17 @@ export interface components {
             email: null | string;
             phoneNumber: null | string;
         };
+        CheckoutCurrency: {
+            code: string;
+            symbol: null | string;
+            /** Format: int32 */
+            decimals: number;
+            /** Format: double */
+            roundingStep: number;
+            /** Format: double */
+            rate: number;
+            gateways: components["schemas"]["PaymentGatewayView"][];
+        };
         CheckoutQuote: {
             totals: components["schemas"]["CheckoutTotals"];
             currency: string;
@@ -3257,6 +3268,7 @@ export interface components {
             /** Format: uuid */
             shippingMethodId: null | string;
             discountCode: null | string;
+            currency?: null | string;
         };
         /** @description Checkout rules: whether customers may buy without an account, and where the shop ships (ISO country codes). */
         CheckoutSettings: {
@@ -3288,6 +3300,7 @@ export interface components {
             countries: string[];
             shippingMethods: components["schemas"]["ShippingOption"][];
             tax: components["schemas"]["TaxView"];
+            currencies: components["schemas"]["CheckoutCurrency"][];
         };
         CompareGroup: {
             name: string;
@@ -3841,6 +3854,7 @@ export interface components {
             total: number;
             currency: string;
             imageUrl: null | string;
+            currencySymbol: null | string;
         };
         OrderView: {
             /** Format: int64 */
@@ -3889,6 +3903,7 @@ export interface components {
             /** Format: date-time */
             returnableUntilUtc: null | string;
             payments: components["schemas"]["PaymentView"][];
+            currencySymbol: null | string;
         };
         PaymentGatewayView: {
             key: string;
@@ -3972,6 +3987,7 @@ export interface components {
             note: null | string;
             /** Format: double */
             expectedTotal: number;
+            currency?: null | string;
         };
         PostList: {
             items: components["schemas"]["PostSummary"][];

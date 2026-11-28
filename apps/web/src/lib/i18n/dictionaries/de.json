@@ -1378,7 +1378,7 @@
     "placedTitle": "Vielen Dank! Ihre Bestellung ist aufgegeben.",
     "placedNumber": "Bestellnummer: {number}",
     "placedTotal": "Zu zahlen: {total}",
-    "placedPayment": "Die Online-Zahlung ist bald möglich. Ihre Artikel sind bis {time} für Sie reserviert.",
+    "placedPayment": "Ihre Artikel sind bis {time} für Sie reserviert.",
     "continueShopping": "Weiter einkaufen",
     "errors": {
       "generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
@@ -1399,9 +1399,11 @@
       "discount_invalid": "Dieser Rabattcode ist ungültig.",
       "discount_min_subtotal": "Dieser Code gilt erst ab einem höheren Bestellwert.",
       "discount_used_up": "Dieser Rabattcode ist aufgebraucht.",
-      "discount_already_used": "Sie haben diesen Rabattcode bereits verwendet."
+      "discount_already_used": "Sie haben diesen Rabattcode bereits verwendet.",
+      "currency_invalid": "In dieser Währung kann nicht bestellt werden. Wählen Sie eine andere."
     },
-    "viewOrder": "Bestellung ansehen"
+    "viewOrder": "Bestellung ansehen",
+    "currencyLabel": "Währung der Bestellung"
   },
   "orders": {
     "title": "Meine Bestellungen",

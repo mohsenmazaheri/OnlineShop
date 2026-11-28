@@ -8,10 +8,10 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatDate } from "@/lib/i18n/format-date";
 import { formatMoney } from "@/lib/i18n/format-money";
 import { formatOrderNumber, orderHref } from "@/lib/orders/format";
-import { paymentEndpoint } from "@/lib/payments/client";
+import { paymentEndpoint, type PaymentGateway } from "@/lib/payments/client";
 import type { CheckoutPayment } from "./CheckoutForm";
 
-type Props = { locale: string; order: PlacedOrder; money: DisplayCurrency; texts: Dictionary["checkout"]; payment?: CheckoutPayment };
+type Props = { locale: string; order: PlacedOrder; money: DisplayCurrency; texts: Dictionary["checkout"]; payment?: CheckoutPayment & { gateways: PaymentGateway[] } };
 
 /**
  * The confirmation after placing: the order number, the amount and until when the items are held for the payment,
