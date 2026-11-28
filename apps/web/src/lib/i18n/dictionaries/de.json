@@ -1432,7 +1432,7 @@
     "taxAdded": "Steuer ({rate} %)",
     "taxIncluded": "Enthält {amount} Steuer ({rate} %).",
     "total": "Gesamt",
-    "awaitingPayment": "Wartet auf Zahlung. Die Online-Zahlung ist bald möglich; Ihre Artikel sind bis {time} reserviert.",
+    "awaitingPayment": "Wartet auf Zahlung. Ihre Artikel sind bis {time} für Sie reserviert.",
     "deliveryTitle": "Lieferung",
     "pickup": "Abholung im Geschäft",
     "tracking": "Sendungsverfolgung",

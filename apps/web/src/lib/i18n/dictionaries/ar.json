@@ -1432,7 +1432,7 @@
     "taxAdded": "الضريبة ({rate}٪)",
     "taxIncluded": "يشمل {amount} ضريبة ({rate}٪).",
     "total": "الإجمالي",
-    "awaitingPayment": "بانتظار الدفع. الدفع عبر الإنترنت متاح قريبًا؛ منتجاتك محجوزة حتى {time}.",
+    "awaitingPayment": "بانتظار الدفع. منتجاتك محجوزة لك حتى {time}.",
     "deliveryTitle": "التسليم",
     "pickup": "الاستلام من المتجر",
     "tracking": "التتبع",

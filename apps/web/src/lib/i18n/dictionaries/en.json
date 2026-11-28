@@ -1432,7 +1432,7 @@
     "taxAdded": "Tax ({rate}%)",
     "taxIncluded": "Includes {amount} tax ({rate}%).",
     "total": "Total",
-    "awaitingPayment": "Waiting for payment. Online payment opens soon; your items are held until {time}.",
+    "awaitingPayment": "Waiting for payment. Your items are held until {time}.",
     "deliveryTitle": "Delivery",
     "pickup": "Pickup at the shop",
     "tracking": "Tracking",
