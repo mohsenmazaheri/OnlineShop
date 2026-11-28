@@ -68,6 +68,13 @@ public static class DependencyInjection
         services.AddScoped<Sales.OrderLifecycleService>();
         services.AddScoped<Sales.SalesSettingsService>();
         services.AddScoped<Sales.ReturnService>();
+        services.AddSingleton<Notifications.IWebPushSender, Notifications.NoWebPushSender>();
+        services.AddScoped<Customers.PushSubscriptionService>();
+        services.AddOptions<Payments.PaymentOptions>()
+            .Bind(configuration.GetSection(Payments.PaymentOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<Payments.PaymentService>();
         services.AddScoped<Catalog.Compare.CompareListService>();
         services.AddScoped<Catalog.Reviews.ReviewService>();
         services.AddScoped<Customers.WishlistService>();

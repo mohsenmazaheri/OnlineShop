@@ -1,0 +1,137 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using OnlineShop.Application.Accounts;
+using OnlineShop.Application.Catalog.Admin;
+using OnlineShop.Application.Customers;
+using OnlineShop.Application.Payments;
+using OnlineShop.Application.Sales;
+using OnlineShop.Domain.Sales;
+using OnlineShop.IntegrationTests.TestSupport;
+
+namespace OnlineShop.IntegrationTests;
+
+/// <summary>Online payment on PostgreSQL: a guest pays through a gateway that posts back from its own site, once.</summary>
+public sealed class PaymentApiTests(PaymentApiTests.PaymentFactory factory) : IClassFixture<PaymentApiTests.PaymentFactory>
+{
+    /// <summary>A gateway inside the test: it "takes" the money when the bank's form says State=OK.</summary>
+    public sealed class BankGateway : IPaymentGateway
+    {
+        public string Key => "bank";
+        public string Name => "Test Bank";
+        public bool IsEnabled => true;
+        public List<GatewayStartRequest> Started { get; } = [];
+        public int Verified { get; private set; }
+
+        public bool Supports(string currency) => true;
+
+        public Task<GatewayStartResult> StartAsync(GatewayStartRequest request, CancellationToken cancellationToken = default)
+        {
+            Started.Add(request);
+            return Task.FromResult(GatewayStartResult.Started($"REF-{Started.Count}", new PaymentRedirect(
+                "https://bank.test/pay", PaymentRedirectMethod.Post, new Dictionary<string, string> { ["RefId"] = $"REF-{Started.Count}" })));
+        }
+
+        public Task<GatewayVerifyResult> VerifyAsync(GatewayVerifyRequest request, CancellationToken cancellationToken = default)
+        {
+            Verified++;
+            return Task.FromResult(request.Callback.GetValueOrDefault("State") == "OK" && request.Callback.GetValueOrDefault("RefId") == request.Reference
+                ? new GatewayVerifyResult(GatewayOutcome.Paid, "RRN-77", "6037-99**-****-1234")
+                : new GatewayVerifyResult(GatewayOutcome.Failed, Failure: "declined"));
+        }
+    }
+
+    public sealed class PaymentFactory : ApiFactory
+    {
+        public const string Email = "pay-owner@shop.test";
+        public const string Password = "pay pass 2026"; // test-only value for this throwaway database
+
+        public BankGateway Bank { get; } = new();
+
+        protected override IReadOnlyDictionary<string, string?> ConfigurationOverrides => new Dictionary<string, string?>
+        {
+            ["Database:AdminEmail"] = Email,
+            ["Database:AdminPassword"] = Password,
+        };
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.ConfigureTestServices(services => services.AddSingleton<IPaymentGateway>(Bank));
+        }
+    }
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
+    private static async Task<T> ReadAsync<T>(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<T>(Json))!;
+    }
+
+    [Fact]
+    public async Task A_guest_pays_at_the_bank_and_the_order_is_paid_once()
+    {
+        using var admin = factory.CreateClient();
+        (await admin.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(PaymentFactory.Email, PaymentFactory.Password, false))).EnsureSuccessStatusCode();
+        var word = Guid.NewGuid().ToString("N")[..6];
+        var category = await ReadAsync<CatalogNodeView>(await admin.PostAsJsonAsync("/api/v1/admin/catalog/categories", new SaveCatalogNodeRequest([new("fa", $"پرداخت {word}", null, null)])));
+        var sub = await ReadAsync<CatalogNodeView>(await admin.PostAsJsonAsync($"/api/v1/admin/catalog/categories/{category.Id}/subcategories", new SaveCatalogNodeRequest([new("fa", "زیر", null, null)])));
+        var group = await ReadAsync<CatalogNodeView>(await admin.PostAsJsonAsync($"/api/v1/admin/catalog/subcategories/{sub.Id}/groups", new SaveCatalogNodeRequest([new("fa", "گروه", null, null)])));
+        var product = await ReadAsync<ProductEditView>(await admin.PostAsJsonAsync("/api/v1/admin/products", new SaveProductRequest(
+            $"PAY-{word}", 100, null, 5, true, group.Id, [new("fa", $"قوری {word}", null, null)], [])));
+        var post = await ReadAsync<ShippingMethodAdminView>(await admin.PostAsJsonAsync("/api/v1/admin/shipping",
+            new SaveShippingMethodRequest([new("fa", "پست", null, null)], false, 10, 0, null, [], null, null, true, 0)));
+
+        using var guest = factory.CreateClient();
+        (await guest.PostAsJsonAsync("/api/v1/cart/items", new AddToCartRequest(product.Number, null, 1))).EnsureSuccessStatusCode();
+        var placed = await ReadAsync<PlacedOrderView>(await guest.PostAsJsonAsync("/api/v1/checkout/orders?locale=fa", new PlaceOrderRequest(
+            post.Id, null, new AddressInput(null, "Sara", "09121234567", "IR", null, "Tehran", "Valiasr 10", null, null, false), false,
+            $"guest-{word}@example.com", null, null, null, null, 110)));
+        var key = placed.Path[(placed.Path.IndexOf("key=", StringComparison.Ordinal) + 4)..];
+
+        // The shop offers its gateways (the development one never outside a developer's machine).
+        var gateways = await ReadAsync<List<PaymentGatewayView>>(await guest.GetAsync("/api/v1/payments/gateways"));
+        Assert.Equal(["bank"], gateways.Select(g => g.Key));
+        Assert.Equal(HttpStatusCode.NotFound, (await guest.PostAsJsonAsync($"/api/v1/orders/{placed.Number}/payments?key=wrong", new StartPaymentRequest("bank", "en"))).StatusCode);
+
+        var redirect = await ReadAsync<PaymentRedirect>(await guest.PostAsJsonAsync($"/api/v1/orders/{placed.Number}/payments?key={key}", new StartPaymentRequest("bank", "en")));
+        Assert.Equal(("https://bank.test/pay", PaymentRedirectMethod.Post, "REF-1"), (redirect.Url, redirect.Method, redirect.Fields["RefId"]));
+        var started = Assert.Single(factory.Bank.Started);
+        Assert.Equal(110m, started.Amount);
+        var back = new Uri(started.ReturnUrl).AbsolutePath;
+
+        // The bank posts the customer back from its own site: no cookie, a foreign Origin.
+        using var browser = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+        async Task<HttpResponseMessage> PostBackAsync()
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, back)
+            {
+                Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["RefId"] = "REF-1", ["State"] = "OK" }),
+            };
+            request.Headers.Add("Origin", "https://bank.test");
+            return await browser.SendAsync(request);
+        }
+        using var first = await PostBackAsync();
+        Assert.Equal(HttpStatusCode.Redirect, first.StatusCode);
+        Assert.StartsWith($"/en/order/{placed.Number}?key=", first.Headers.Location!.OriginalString, StringComparison.Ordinal);
+        Assert.EndsWith("&payment=paid", first.Headers.Location.OriginalString, StringComparison.Ordinal);
+        using var again = await PostBackAsync();
+        Assert.EndsWith("&payment=paid", again.Headers.Location!.OriginalString, StringComparison.Ordinal);
+        Assert.Equal(1, factory.Bank.Verified);
+
+        var order = await ReadAsync<OrderView>(await guest.GetAsync($"/api/v1/orders/{placed.Number}?key={key}"));
+        Assert.Equal(OrderStatus.Paid, order.Status);
+        var payment = Assert.Single(order.Payments);
+        Assert.Equal(("Test Bank", PaymentStatus.Succeeded, "RRN-77"), (payment.GatewayName, payment.Status, payment.TransactionId));
+        Assert.NotNull(order.Invoice);
+        Assert.False(order.Actions.CanPay);
+        Assert.Equal(HttpStatusCode.Conflict, (await guest.PostAsJsonAsync($"/api/v1/orders/{placed.Number}/payments?key={key}", new StartPaymentRequest("bank", "en"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/v1/payments/{Guid.NewGuid()}/return")).StatusCode);
+    }
+}

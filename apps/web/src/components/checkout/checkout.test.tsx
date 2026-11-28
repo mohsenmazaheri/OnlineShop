@@ -176,4 +176,18 @@ describe("CheckoutPlaced", () => {
     expect(screen.getByRole("link", { name: en.checkout.continueShopping }).getAttribute("href")).toBe("/en");
     expect(screen.getByRole("link", { name: en.checkout.viewOrder }).getAttribute("href")).toBe("/en/account/orders/1001");
   });
+
+  it("offers to pay online when the shop has a gateway", () => {
+    const payment = { gateways: [{ key: "test", name: "Test payment" }], texts: en.orders, errors: en.orders.errors };
+    render(
+      <CheckoutPlaced
+        locale="en"
+        order={{ number: 1001, total: 205, currency: "EUR", paymentDueUtc: "2026-11-22T10:15:00Z", email: null, path: "order/1001?key=abc" }}
+        money={eur}
+        texts={en.checkout}
+        payment={payment}
+      />,
+    );
+    expect(screen.getByRole("button", { name: `${en.orders.payNow} (${en.orders.gateways.test})` })).toBeTruthy();
+  });
 });

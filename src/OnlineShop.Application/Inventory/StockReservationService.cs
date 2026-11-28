@@ -114,6 +114,19 @@ public sealed class StockReservationService(IApplicationDbContext db, StockLedge
     public Task<int> ReleaseAsync(string reference, CancellationToken cancellationToken = default) =>
         CloseAsync(r => r.Reference == reference && r.Status == StockReservationStatus.Active, StockReservationStatus.Released, cancellationToken);
 
+    /// <summary>
+    /// Keeps a checkout's active reservations at least until <paramref name="until"/> (the customer is paying).
+    /// Returns how many reservations are active (0: nothing is held any more).
+    /// </summary>
+    public async Task<int> ExtendAsync(string reference, DateTime until, CancellationToken cancellationToken = default)
+    {
+        var active = await db.StockReservations.CountAsync(r => r.Reference == reference && r.Status == StockReservationStatus.Active, cancellationToken);
+        if (active > 0)
+            await db.StockReservations.Where(r => r.Reference == reference && r.Status == StockReservationStatus.Active && r.ExpiresUtc < until)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.ExpiresUtc, until), cancellationToken);
+        return active;
+    }
+
     /// <summary>Releases every active reservation whose time ran out (the expiry job). Returns how many.</summary>
     public Task<int> ReleaseExpiredAsync(CancellationToken cancellationToken = default)
     {

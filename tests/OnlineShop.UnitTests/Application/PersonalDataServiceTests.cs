@@ -55,17 +55,24 @@ public sealed class PersonalDataServiceTests : IDisposable
         _db.Carts.Add(new Cart { CustomerId = userId, Items = { new CartItem { ProductId = product.Id, Quantity = 2 } } });
         _db.CompareItems.Add(new OnlineShop.Domain.Customers.CompareItem { CustomerId = userId, ProductId = product.Id, AddedUtc = Now.UtcDateTime });
         _db.WishlistItems.Add(new OnlineShop.Domain.Customers.WishlistItem { CustomerId = userId, ProductId = product.Id, AddedUtc = Now.UtcDateTime });
+        _db.PushSubscriptions.Add(new OnlineShop.Domain.Customers.PushSubscription { CustomerId = userId, Endpoint = $"https://push.example.com/{userId}", P256dh = "k", Auth = "a", Locale = "fa" });
         _db.ProductReviews.Add(new OnlineShop.Domain.Catalog.ProductReview
         {
             ProductId = product.Id, CustomerId = userId, Rating = 4, Body = "Good phone, works well.", Locale = "fa", Status = OnlineShop.Domain.Catalog.ReviewStatus.Approved,
         });
         product.RatingAverage = 4;
         product.RatingCount = 1;
-        _db.Orders.Add(new Order
+        var order = new Order
         {
             CustomerId = userId, OrderedUtc = Now.UtcDateTime, Subtotal = 10, Total = 10, Status = OrderStatus.Pending, Number = 1001, Currency = "IRR",
             Email = "ali@test.local", RecipientName = "Ali", PhoneNumber = Phone, CountryCode = "IR", City = "Tehran", Line1 = "Street 1", Note = "Ring twice",
             Items = { new OrderItem { ProductId = product.Id, ProductName = "Phone X", UnitPrice = 5, Quantity = 2 } }
+        };
+        _db.Orders.Add(order);
+        _db.Payments.Add(new Payment
+        {
+            OrderId = order.Id, Gateway = "zarinpal", Amount = 10, Currency = "IRR", Status = PaymentStatus.Failed, Locale = "fa", StartedUtc = Now.UtcDateTime,
+            TransactionId = "TX-1", CardMask = "6037-99**-****-1234",
         });
         _db.PhoneVerificationCodes.Add(new PhoneVerificationCode
         {
@@ -88,10 +95,12 @@ public sealed class PersonalDataServiceTests : IDisposable
         var order = Assert.Single(export.Orders);
         Assert.Equal(("Pending", 1001L, "Tehran", "Ring twice"), (order.Status, order.Number, order.Contact.City, order.Contact.Note));
         Assert.Equal(new OrderItemData("Phone X", 5, 2), Assert.Single(order.Items));
+        Assert.Equal(new OrderPaymentData(Now.UtcDateTime, "zarinpal", 10, "IRR", "Failed", "TX-1", "6037-99**-****-1234"), Assert.Single(order.Payments));
         Assert.Equal(new CartItemData("Phone X", 2), Assert.Single(export.Cart));
         var compared = Assert.Single(export.Compare);
         Assert.Equal(Now.UtcDateTime, compared.AddedUtc);
         Assert.Single(export.Wishlist);
+        Assert.Equal(("push.example.com", "fa"), (Assert.Single(export.NotificationDevices).PushService, export.NotificationDevices[0].Locale));
         Assert.Equal((4, "Approved"), (Assert.Single(export.Reviews).Rating, export.Reviews[0].Status));
     }
 
@@ -107,6 +116,7 @@ public sealed class PersonalDataServiceTests : IDisposable
         Assert.Empty(export.Cart);
         Assert.Empty(export.Compare);
         Assert.Empty(export.Wishlist);
+        Assert.Empty(export.NotificationDevices);
         Assert.Empty(export.Reviews);
     }
 
@@ -125,6 +135,7 @@ public sealed class PersonalDataServiceTests : IDisposable
         Assert.False(await check.CartItems.IgnoreQueryFilters().AnyAsync());
         Assert.False(await check.CompareItems.AnyAsync());
         Assert.False(await check.WishlistItems.AnyAsync());
+        Assert.False(await check.PushSubscriptions.AnyAsync());
         Assert.False(await check.ProductReviews.IgnoreQueryFilters().AnyAsync());
         // The product's rating no longer counts the erased review.
         Assert.Equal(0, (await check.Products.SingleAsync()).RatingCount);
@@ -133,6 +144,8 @@ public sealed class PersonalDataServiceTests : IDisposable
         // The order keeps its amounts and country, not who it went to and where.
         var kept = await check.Orders.SingleAsync(o => o.CustomerId == _password);
         Assert.Equal((10m, "IR", null, "", "", null, null), (kept.Total, kept.CountryCode, kept.Email, kept.RecipientName, kept.PhoneNumber, kept.City, kept.Note));
+        // Its payments stay too, without the card number.
+        Assert.Equal(("TX-1", null), (await check.Payments.Select(p => new ValueTuple<string?, string?>(p.TransactionId, p.CardMask)).SingleAsync()));
     }
 
     [Fact]

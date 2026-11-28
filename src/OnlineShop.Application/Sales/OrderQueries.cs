@@ -8,7 +8,8 @@ namespace OnlineShop.Application.Sales;
 /// Reading orders: a customer's own (ownership checked in the query), a guest's through its signed link, and every
 /// order for staff. Customers never see internal notes or who changed what.
 /// </summary>
-public sealed class OrderQueries(IApplicationDbContext db, IOrderLinks links, SalesSettingsService settings, TimeProvider clock)
+public sealed class OrderQueries(
+    IApplicationDbContext db, IOrderLinks links, SalesSettingsService settings, IEnumerable<Payments.IPaymentGateway> gateways, TimeProvider clock)
 {
     public const int PageSize = 20;
 
@@ -141,6 +142,15 @@ public sealed class OrderQueries(IApplicationDbContext db, IOrderLinks links, Sa
         var returns = await db.ReturnRequests.AsNoTracking().Include(r => r.Lines).Where(r => r.OrderId == order.Id)
             .OrderBy(r => r.CreatedUtc).ToListAsync(cancellationToken);
         var refunds = await db.Refunds.AsNoTracking().Where(r => r.OrderId == order.Id).OrderBy(r => r.CreatedUtc).ToListAsync(cancellationToken);
+        // Customers see the payments that went through; staff every attempt with why it failed.
+        var names = gateways.ToDictionary(g => g.Key, g => g.Name, StringComparer.Ordinal);
+        var payments = (await db.Payments.AsNoTracking()
+                .Where(p => p.OrderId == order.Id && (staff || p.Status == PaymentStatus.Succeeded))
+                .OrderBy(p => p.StartedUtc).ToListAsync(cancellationToken))
+            .Select(p => new Payments.PaymentView(
+                p.StartedUtc, p.Gateway, names.GetValueOrDefault(p.Gateway, p.Gateway), p.Amount, p.Currency, p.Status, p.TransactionId, p.CardMask,
+                staff ? p.Failure : null))
+            .ToList();
 
         // What is still out there to ask back: ordered minus what is in returns that were not rejected.
         var asked = returns.Where(r => r.Status != ReturnStatus.Rejected).SelectMany(r => r.Lines)
@@ -177,6 +187,8 @@ public sealed class OrderQueries(IApplicationDbContext db, IOrderLinks links, Sa
         {
             CanRequestReturn = !staff && returnableUntil is not null && lines.Any(l => l.Returnable > 0),
             CanRefund = staff && refundable > 0,
+            CanPay = !staff && order.Status == OrderStatus.Pending && order.PaymentDueUtc > clock.GetUtcNow().UtcDateTime
+                && Payments.PaymentService.Offered(gateways, order.Currency).Count > 0,
         };
         var address = order.IsPickup ? null : new OrderAddressView(order.CountryCode, order.Region, order.City, order.Line1, order.Line2, order.PostalCode);
         return new OrderView(
@@ -184,7 +196,7 @@ public sealed class OrderQueries(IApplicationDbContext db, IOrderLinks links, Sa
             order.Email, order.RecipientName, order.PhoneNumber, address, order.IsPickup, order.ShippingMethodName, order.TrackingCarrier,
             order.TrackingCode, order.Note, order.DiscountCodeText, order.Currency, order.Subtotal, order.Discount, order.Shipping, order.Tax,
             order.TaxRate, order.PricesIncludeTax, order.Total, lines, events, actions,
-            staff ? order.CustomerId : null, invoice, returnViews, refundViews, refunded, refundable, returnableUntil);
+            staff ? order.CustomerId : null, invoice, returnViews, refundViews, refunded, refundable, returnableUntil, payments);
     }
 
     /// <summary>

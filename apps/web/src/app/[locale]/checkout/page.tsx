@@ -10,6 +10,7 @@ import { getCheckout } from "@/lib/checkout/server";
 import { baseCurrency, type CurrencySettings } from "@/lib/currency/display";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary, type Dictionary } from "@/lib/i18n/dictionaries";
+import { getPaymentGateways } from "@/lib/payments/server";
 import { loadStore } from "@/lib/store/load";
 
 // Checkout is private to the visitor: never indexed (robots.txt disallows it as well).
@@ -27,6 +28,8 @@ async function Checkout({ locale, dict }: { locale: Locale; dict: Dictionary }) 
   const signInHref = `/${locale}/account/login?returnUrl=${encodeURIComponent(`/${locale}/checkout`)}`;
   if (!view.signedIn && !view.guestCheckout) redirect(signInHref);
   const settings = await getCurrencySettings().catch((): CurrencySettings => ({ base: store.currency, currencies: [], localeDefaults: {} }));
+  // Orders are in the base currency: the gateways that take it are offered once the order is placed.
+  const gateways = await getPaymentGateways(store.currency);
   return (
     <CheckoutForm
       locale={locale}
@@ -36,6 +39,7 @@ async function Checkout({ locale, dict }: { locale: Locale; dict: Dictionary }) 
       addressTexts={dict.account}
       errors={{ ...dict.account.errors, ...dict.checkout.errors }}
       signInHref={signInHref}
+      payment={gateways.length > 0 ? { gateways, texts: dict.orders, errors: dict.orders.errors } : undefined}
     />
   );
 }

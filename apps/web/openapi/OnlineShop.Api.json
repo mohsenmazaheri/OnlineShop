@@ -409,6 +409,211 @@
         }
       }
     },
+    "/api/v1/push": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Whether the shop sends notifications, and its VAPID public key for subscribing.",
+        "operationId": "GetPushSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSettingsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/gateways": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "The gateways an amount in the currency (default: the shop's) can be paid with; empty: no online payment.",
+        "operationId": "ListPaymentGateways",
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaymentGatewayView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/orders/{number}/payments": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Start paying one of the customer's orders with a gateway; answers where the browser goes.",
+        "operationId": "PayMyOrder",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPaymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRedirect"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{number}/payments": {
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "A guest starts paying an order through its signed link; answers where the browser goes.",
+        "operationId": "PayOrderByLink",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPaymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRedirect"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/currencies": {
       "get": {
         "tags": [
@@ -3010,6 +3215,88 @@
           "required": true
         },
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/push": {
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Switch notifications on for this browser (its push subscription).",
+        "operationId": "SubscribePush",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSubscriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/push/remove": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Switch notifications off for this browser.",
+        "operationId": "UnsubscribePush",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushUnsubscribeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -10837,6 +11124,26 @@
           }
         }
       },
+      "NotificationDeviceData": {
+        "required": [
+          "pushService",
+          "locale",
+          "subscribedUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "pushService": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "subscribedUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "OpenStocktakeRequest": {
         "required": [
           "warehouseId",
@@ -10911,6 +11218,10 @@
             "default": false
           },
           "canRefund": {
+            "type": "boolean",
+            "default": false
+          },
+          "canPay": {
             "type": "boolean",
             "default": false
           }
@@ -11048,7 +11359,8 @@
           "total",
           "currency",
           "contact",
-          "items"
+          "items",
+          "payments"
         ],
         "type": "object",
         "properties": {
@@ -11093,6 +11405,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OrderItemData"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderPaymentData"
             }
           }
         }
@@ -11274,6 +11592,49 @@
           }
         }
       },
+      "OrderPaymentData": {
+        "required": [
+          "startedUtc",
+          "gateway",
+          "amount",
+          "currency",
+          "status",
+          "transactionId",
+          "cardMask"
+        ],
+        "type": "object",
+        "properties": {
+          "startedUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "gateway": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "transactionId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cardMask": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "OrderStatus": {
         "enum": [
           "Pending",
@@ -11370,7 +11731,8 @@
           "refunds",
           "refundedTotal",
           "refundable",
-          "returnableUntilUtc"
+          "returnableUntilUtc",
+          "payments"
         ],
         "type": "object",
         "properties": {
@@ -11534,6 +11896,119 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentView"
+            }
+          }
+        }
+      },
+      "PaymentGatewayView": {
+        "required": [
+          "key",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "PaymentRedirect": {
+        "required": [
+          "url",
+          "method",
+          "fields"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "method": {
+            "$ref": "#/components/schemas/PaymentRedirectMethod"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PaymentRedirectMethod": {
+        "enum": [
+          "Get",
+          "Post"
+        ]
+      },
+      "PaymentStatus": {
+        "enum": [
+          "Started",
+          "Verifying",
+          "Succeeded",
+          "Failed",
+          "Canceled",
+          "Expired"
+        ]
+      },
+      "PaymentView": {
+        "required": [
+          "startedUtc",
+          "gateway",
+          "gatewayName",
+          "amount",
+          "currency",
+          "status",
+          "transactionId",
+          "cardMask",
+          "failure"
+        ],
+        "type": "object",
+        "properties": {
+          "startedUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "gateway": {
+            "type": "string"
+          },
+          "gatewayName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PaymentStatus"
+          },
+          "transactionId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cardMask": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "failure": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11546,7 +12021,8 @@
           "cart",
           "compare",
           "wishlist",
-          "reviews"
+          "reviews",
+          "notificationDevices"
         ],
         "type": "object",
         "properties": {
@@ -11591,6 +12067,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ReviewData"
+            }
+          },
+          "notificationDevices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationDeviceData"
             }
           }
         }
@@ -12799,6 +13281,61 @@
           "Posted",
           "Cancelled"
         ]
+      },
+      "PushSettingsView": {
+        "required": [
+          "enabled",
+          "publicKey"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "publicKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PushSubscriptionRequest": {
+        "required": [
+          "endpoint",
+          "p256dh",
+          "auth",
+          "locale"
+        ],
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string"
+          },
+          "p256dh": {
+            "type": "string"
+          },
+          "auth": {
+            "type": "string"
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PushUnsubscribeRequest": {
+        "required": [
+          "endpoint"
+        ],
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string"
+          }
+        }
       },
       "RateSyncResult": {
         "required": [
@@ -15425,6 +15962,24 @@
           }
         }
       },
+      "StartPaymentRequest": {
+        "required": [
+          "gateway",
+          "locale"
+        ],
+        "type": "object",
+        "properties": {
+          "gateway": {
+            "type": "string"
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "StockMovementKind": {
         "enum": [
           "Opening",
@@ -16477,6 +17032,9 @@
     },
     {
       "name": "Account"
+    },
+    {
+      "name": "Payments"
     },
     {
       "name": "Admin: reviews"

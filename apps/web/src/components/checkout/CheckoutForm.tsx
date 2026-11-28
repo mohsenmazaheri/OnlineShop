@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ComponentProps, type FormEvent } from "react";
 import { FormAlert, FormField, SelectField } from "@/components/account/FormParts";
+import type { PayButton } from "@/components/orders/PayButton";
 import { Button } from "@/components/ui/Button";
 import { sendJson } from "@/lib/account/client";
 import { messageFor, problemMessage, type ErrorTexts, type Problem } from "@/lib/account/problems";
@@ -14,6 +15,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney } from "@/lib/i18n/format-money";
 import { joinParts } from "@/lib/i18n/format-list";
 import { regionName } from "@/lib/i18n/display-names";
+import type { PaymentGateway } from "@/lib/payments/client";
 import { CheckoutPlaced } from "./CheckoutPlaced";
 
 type Props = {
@@ -26,6 +28,15 @@ type Props = {
   errors: ErrorTexts;
   /** Where "sign in" leads (with the way back to checkout). */
   signInHref: string;
+  /** Online payment after placing (none: the shop confirms payments by hand). */
+  payment?: CheckoutPayment;
+};
+
+/** The gateways that take the order's currency, with the texts of the pay button. */
+export type CheckoutPayment = {
+  gateways: PaymentGateway[];
+  texts: ComponentProps<typeof PayButton>["texts"];
+  errors: ErrorTexts;
 };
 
 const NEW = "new";
@@ -35,7 +46,7 @@ const NEW = "new";
  * note, and the summary. Every total comes from the API's quote for the current choices; placing the order sends the
  * total the customer saw, so a price change in between is refused instead of charged.
  */
-export function CheckoutForm({ locale, view, money, texts, addressTexts, errors, signInHref }: Props) {
+export function CheckoutForm({ locale, view, money, texts, addressTexts, errors, signInHref, payment }: Props) {
   const defaultAddress = view.addresses.find((a) => a.isDefault) ?? view.addresses[0];
   const [addressId, setAddressId] = useState<string>(defaultAddress?.id ?? NEW);
   const [newCountry, setNewCountry] = useState(view.countries[0] ?? "");
@@ -68,7 +79,7 @@ export function CheckoutForm({ locale, view, money, texts, addressTexts, errors,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [country, methodId, code]);
 
-  if (placed) return <CheckoutPlaced locale={locale} order={placed} money={money} texts={texts} />;
+  if (placed) return <CheckoutPlaced locale={locale} order={placed} money={money} texts={texts} payment={payment} />;
 
   const methods = quote?.shippingMethods ?? methodsFor(view.shippingMethods, country);
   const method = methods.find((m) => m.id === methodId) ?? null;

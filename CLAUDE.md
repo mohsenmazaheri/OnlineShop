@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–6 and 7a–7d (cart, checkout, order lifecycle, invoices/returns); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–7 and 8a (payment core); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -172,6 +172,22 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   ledger `Return` movements). `ReturnService`: customer requests within `SalesSettings.ReturnDays` of `CompletedUtc`
   (quantities ≤ ordered − non-rejected returns), staff approve/reject/receive (receive restocks), `RefundAsync` records
   refunds (paid orders only, total ≤ order total). Addresses are joined with `joinParts` (never `formatList`: it adds "and").
+- **Payments** (`Application/Payments`, `PaymentEndpoints`, codes `payment.*` → web `orders.errors`): each gateway is an
+  `IPaymentGateway` (key, `IsEnabled` only when configured, `Supports(currency)`, `StartAsync` → `PaymentRedirect`
+  GET or POST form, `VerifyAsync` = confirm/settle/capture on the server). `PaymentService`: start (order Pending and
+  in time, ≤10 attempts, extends the `order:{n}` hold and `PaymentDueUtc` by `Payments:SessionMinutes`), return
+  `GET|POST /api/v1/payments/{id}/return` (exempt from `OriginCheckMiddleware`; claims Started → Verifying, verifies
+  only while the order is Pending, `MarkPaidByGatewayAsync`; Unknown → Started again; paid-but-refused → internal
+  "refund it" note) → redirect `/{locale}/{order path}?payment=paid|failed|canceled|pending`. `Payment` rows are
+  financial (Restrict; erasure blanks `CardMask`). `TestPaymentGateway` (`test`) only with `Payments:Test:Enabled` +
+  `IsLocalDevelopment`; its bank page is `/api/v1/payments/{id}/test`. Web: `PayButton`, `PaymentNotice`,
+  `lib/payments/{client,server}.ts`, payments list in `OrderDetails`.
+- **Web Push** (optional, off without `WebPush:PublicKey/PrivateKey`; keys from `dotnet run --project src/OnlineShop.Api
+  -- generate-vapid-keys`): `PushSubscriptionService` (`push_subscriptions`, personal data, ≤20 per customer, one per
+  endpoint, moves to the signed-in account), `IWebPushSender` = `WebPushSender` (RFC 8291 `aes128gcm` + RFC 8292 VAPID
+  in plain .NET crypto, `WebPushCrypto`/`Vapid`; 404/410 → subscription deleted). `OrderNotifier` pushes the email's
+  subject/body to signed-in customers. Codes `account.push_*`. Web: `PushNotifications` on `/account`,
+  `lib/push/client.ts`, `push`/`notificationclick` in `public/sw.js` (same-origin URLs only).
 - **Cart** (`Sales/CartService`, `CartEndpoints`, codes `cart.*` → web `cart.errors`): server-side for guests too
   (`CartOwner`: user id, else the HttpOnly `os_cart` token, stored only as SHA-256 `GuestTokenHash`); the first cart
   request after sign-in merges it (`MergeAsync`) and drops the cookie. Lines keyed by `ItemId` (variant id, else product

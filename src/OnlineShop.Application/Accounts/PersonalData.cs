@@ -25,7 +25,11 @@ public sealed record PersonalDataExport(
     IReadOnlyList<CartItemData> Cart,
     IReadOnlyList<SavedProductData> Compare,
     IReadOnlyList<SavedProductData> Wishlist,
-    IReadOnlyList<ReviewData> Reviews);
+    IReadOnlyList<ReviewData> Reviews,
+    IReadOnlyList<NotificationDeviceData> NotificationDevices);
+
+/// <summary>A browser that receives notifications: its push service (the host) and since when.</summary>
+public sealed record NotificationDeviceData(string PushService, string Locale, DateTime SubscribedUtc);
 
 /// <summary>A product on the customer's comparison list or wishlist.</summary>
 public sealed record SavedProductData(long Number, string ProductName, DateTime AddedUtc);
@@ -47,7 +51,10 @@ public sealed record AccountData(
     IReadOnlyList<string> Roles);
 
 public sealed record OrderData(long Number, DateTime OrderedUtc, string Status, decimal Subtotal, decimal Discount, decimal Tax, decimal Shipping,
-    decimal Total, string Currency, OrderContactData Contact, IReadOnlyList<OrderItemData> Items);
+    decimal Total, string Currency, OrderContactData Contact, IReadOnlyList<OrderItemData> Items, IReadOnlyList<OrderPaymentData> Payments);
+
+/// <summary>An online payment attempt of an order (the card number only as the gateway masked it).</summary>
+public sealed record OrderPaymentData(DateTime StartedUtc, string Gateway, decimal Amount, string Currency, string Status, string? TransactionId, string? CardMask);
 
 /// <summary>Who an order went to and where (empty after the account was erased).</summary>
 public sealed record OrderContactData(

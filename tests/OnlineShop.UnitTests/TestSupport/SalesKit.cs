@@ -19,12 +19,16 @@ internal sealed class SalesKit(SqliteTestDatabase database, StoreOptions store, 
     public CapturingSmsSender Sms { get; } = new();
     public bool SmsEnabled { get; set; }
     public IOrderLinks Links { get; } = new DataProtectionOrderLinks(new EphemeralDataProtectionProvider());
+    public FakeWebPushSender Push { get; } = new();
+    public FakePaymentGateway Gateway { get; } = new();
 
     /// <summary>The staff member acting (null: the shop itself).</summary>
     public string? StaffUserId { get; set; }
 
     public OrderNotifier Notifier(AppDbContext db, StoreOptions? options = null) =>
-        new(db, Emails, Sms, new FixedSmsCapability(SmsEnabled), Links, Options.Create(options ?? store), NullLogger<OrderNotifier>.Instance);
+        new(db, Emails, Sms, new FixedSmsCapability(SmsEnabled), Links,
+            new PushSubscriptionService(db, Push, Options.Create(options ?? store), NullLogger<PushSubscriptionService>.Instance),
+            Options.Create(options ?? store), NullLogger<OrderNotifier>.Instance);
 
     public StockReservationService Reservations(AppDbContext db, StoreOptions? options = null) =>
         new(db, TestLedger.For(db, options ?? store), database.Clock, Options.Create(new InventoryOptions()), Options.Create(options ?? store));
@@ -46,5 +50,61 @@ internal sealed class SalesKit(SqliteTestDatabase database, StoreOptions store, 
     public ReturnService Returns(AppDbContext db) =>
         new(db, TestLedger.For(db, store), new SalesSettingsService(db), Notifier(db), new FixedCurrentUser(StaffUserId), database.Clock);
 
-    public OrderQueries Queries(AppDbContext db) => new(db, Links, new SalesSettingsService(db), database.Clock);
+    public OrderQueries Queries(AppDbContext db) => new(db, Links, new SalesSettingsService(db), [Gateway], database.Clock);
+
+    public OnlineShop.Application.Payments.PaymentService Payments(AppDbContext db) =>
+        new(db, [Gateway], Reservations(db), Lifecycle(db), Notifier(db), Options.Create(new OnlineShop.Application.Payments.PaymentOptions()),
+            Options.Create(store), database.Clock, NullLogger<OnlineShop.Application.Payments.PaymentService>.Instance);
+}
+
+/// <summary>A gateway that answers as told and remembers what it was asked.</summary>
+internal sealed class FakePaymentGateway : OnlineShop.Application.Payments.IPaymentGateway
+{
+    public string Key => "fake";
+    public string Name => "Fake Pay";
+    public bool IsEnabled { get; set; } = true;
+    public HashSet<string> Currencies { get; } = ["IRR", "EUR", "USD"];
+    public OnlineShop.Application.Payments.GatewayStartResult? StartAnswer { get; set; }
+    public OnlineShop.Application.Payments.GatewayVerifyResult VerifyAnswer { get; set; } = new(OnlineShop.Application.Payments.GatewayOutcome.Paid, "TX-1", "6037-99**-****-1234");
+    public bool ThrowOnVerify { get; set; }
+    public List<OnlineShop.Application.Payments.GatewayStartRequest> Started { get; } = [];
+    public List<OnlineShop.Application.Payments.GatewayVerifyRequest> Verified { get; } = [];
+
+    public bool Supports(string currency) => Currencies.Contains(currency);
+
+    public Task<OnlineShop.Application.Payments.GatewayStartResult> StartAsync(
+        OnlineShop.Application.Payments.GatewayStartRequest request, CancellationToken cancellationToken = default)
+    {
+        Started.Add(request);
+        return Task.FromResult(StartAnswer ?? OnlineShop.Application.Payments.GatewayStartResult.Started(
+            $"AUTH-{Started.Count}", OnlineShop.Application.Payments.PaymentRedirect.Get($"https://pay.test/{Started.Count}")));
+    }
+
+    public Task<OnlineShop.Application.Payments.GatewayVerifyResult> VerifyAsync(
+        OnlineShop.Application.Payments.GatewayVerifyRequest request, CancellationToken cancellationToken = default)
+    {
+        Verified.Add(request);
+        if (ThrowOnVerify)
+            throw new HttpRequestException("gateway down");
+        return Task.FromResult(VerifyAnswer);
+    }
+}
+
+/// <summary>Records notifications instead of sending them; answers per endpoint as told (Sent by default).</summary>
+internal sealed class FakeWebPushSender : OnlineShop.Application.Notifications.IWebPushSender
+{
+    public bool IsEnabled { get; set; } = true;
+    public string? PublicKey => IsEnabled ? "BPublicKey" : null;
+    public List<(OnlineShop.Application.Notifications.PushTarget Target, OnlineShop.Application.Notifications.PushMessage Message)> Sent { get; } = [];
+    public Dictionary<string, OnlineShop.Application.Notifications.PushResult> Answers { get; } = [];
+    public HashSet<string> Throwing { get; } = [];
+
+    public Task<OnlineShop.Application.Notifications.PushResult> SendAsync(
+        OnlineShop.Application.Notifications.PushTarget target, OnlineShop.Application.Notifications.PushMessage message, CancellationToken cancellationToken = default)
+    {
+        if (Throwing.Contains(target.Endpoint))
+            throw new HttpRequestException("push service down");
+        Sent.Add((target, message));
+        return Task.FromResult(Answers.GetValueOrDefault(target.Endpoint, OnlineShop.Application.Notifications.PushResult.Sent));
+    }
 }

@@ -33,6 +33,13 @@ public sealed class PersonalDataService(
                 Items = o.Items.Select(i => new OrderItemData(i.ProductName, i.UnitPrice, i.Quantity)).ToList()
             })
             .ToListAsync(cancellationToken);
+        var payments = (await db.Payments.AsNoTracking()
+                .Join(db.Orders.Where(o => o.CustomerId == userId), p => p.OrderId, o => o.Id, (p, o) => new
+                {
+                    o.Number, p.StartedUtc, Data = new OrderPaymentData(p.StartedUtc, p.Gateway, p.Amount, p.Currency, p.Status.ToString(), p.TransactionId, p.CardMask),
+                })
+                .ToListAsync(cancellationToken))
+            .OrderBy(p => p.StartedUtc).ToLookup(p => p.Number, p => p.Data);
 
         var cart = await db.CartItems.AsNoTracking()
             .Where(i => i.Cart.CustomerId == userId)
@@ -58,15 +65,20 @@ public sealed class PersonalDataService(
                 (r, p) => new ReviewData(p.PublicNumber, p.Name, r.Rating, r.Title, r.Body, r.Status.ToString(), r.CreatedUtc))
             .ToListAsync(cancellationToken);
 
+        var devices = (await db.PushSubscriptions.AsNoTracking().Where(s => s.CustomerId == userId).OrderBy(s => s.CreatedUtc)
+                .Select(s => new { s.Endpoint, s.Locale, s.CreatedUtc }).ToListAsync(cancellationToken))
+            .Select(s => new NotificationDeviceData(new Uri(s.Endpoint).Host, s.Locale, s.CreatedUtc)).ToList();
+
         return new PersonalDataExport(
             clock.GetUtcNow().UtcDateTime,
             account,
             await addresses.ListAsync(userId, cancellationToken),
-            orders.Select(o => new OrderData(o.Number, o.OrderedUtc, o.Status.ToString(), o.Subtotal, o.Discount, o.Tax, o.Shipping, o.Total, o.Currency, o.Contact, o.Items)).ToList(),
+            orders.Select(o => new OrderData(o.Number, o.OrderedUtc, o.Status.ToString(), o.Subtotal, o.Discount, o.Tax, o.Shipping, o.Total, o.Currency, o.Contact, o.Items, payments[o.Number].ToList())).ToList(),
             cart,
             compare,
             wishlist,
-            reviews);
+            reviews,
+            devices);
     }
 
     /// <param name="signedInAt">When this session's sign-in happened (<see cref="AccountClaims.AuthTime"/>), if known.</param>
@@ -97,6 +109,7 @@ public sealed class PersonalDataService(
         await db.Carts.IgnoreQueryFilters().Where(c => c.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.CompareItems.Where(c => c.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.WishlistItems.Where(w => w.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.PushSubscriptions.Where(s => s.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);
         // Reviews are the customer's own words: erased, and the products' ratings recomputed without them.
         var reviewed = await db.ProductReviews.IgnoreQueryFilters().Where(r => r.CustomerId == userId).Select(r => r.ProductId).ToListAsync(cancellationToken);
         await db.ProductReviews.IgnoreQueryFilters().Where(r => r.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);
@@ -116,6 +129,8 @@ public sealed class PersonalDataService(
             .SetProperty(o => o.Line2, (string?)null)
             .SetProperty(o => o.PostalCode, (string?)null)
             .SetProperty(o => o.Note, (string?)null), cancellationToken);
+        await db.Payments.Where(p => db.Orders.IgnoreQueryFilters().Any(o => o.Id == p.OrderId && o.CustomerId == userId))
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.CardMask, (string?)null), cancellationToken);
 
         await data.EraseAsync(userId);
         return true;

@@ -43,12 +43,15 @@ public sealed record OrderAddressView(string? CountryCode, string? Region, strin
 public sealed record OrderEventView(DateTime AtUtc, OrderEventKind Kind, OrderStatus? Status, string? Text, bool IsInternal, bool ByStaff);
 
 /// <summary>What changes are possible now (the admin's buttons and the customer's view follow it).</summary>
-public sealed record OrderActions(bool CanMarkPaid, bool CanShip, bool CanComplete, bool CanCancel, bool CanRequestReturn = false, bool CanRefund = false);
+/// <param name="CanPay">The customer can pay online now (the order waits, its time has not run out, a gateway takes its currency).</param>
+public sealed record OrderActions(
+    bool CanMarkPaid, bool CanShip, bool CanComplete, bool CanCancel, bool CanRequestReturn = false, bool CanRefund = false, bool CanPay = false);
 
 /// <summary>One order with its lines, amounts, delivery, history and the possible next steps.</summary>
 /// <param name="CustomerId">For staff: the ordering account (null: a guest; always null in customer views).</param>
 /// <param name="Refundable">What may still be paid back: the paid total minus the refunds (0 before payment).</param>
 /// <param name="ReturnableUntilUtc">The customer may ask for a return until then (null: not delivered, period over or returns off).</param>
+/// <param name="Payments">Online payments: customers see the ones that went through, staff every attempt.</param>
 public sealed record OrderView(
     long Number,
     OrderStatus Status,
@@ -82,7 +85,8 @@ public sealed record OrderView(
     IReadOnlyList<RefundView> Refunds,
     decimal RefundedTotal,
     decimal Refundable,
-    DateTime? ReturnableUntilUtc);
+    DateTime? ReturnableUntilUtc,
+    IReadOnlyList<Payments.PaymentView> Payments);
 
 /// <summary>A row of an order list.</summary>
 public sealed record OrderSummary(long Number, OrderStatus Status, DateTime OrderedUtc, string RecipientName, string? Email, int ItemCount, decimal Total, string Currency, string? ImageUrl);

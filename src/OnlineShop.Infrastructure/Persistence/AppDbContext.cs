@@ -31,6 +31,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     internal const string NotDeletedFilter = "is_deleted = false";
 
     internal const string OrderStatusCheckConstraintName = "CK_Orders_Status";
+    internal const string PaymentStatusCheckConstraintName = "CK_Payments_Status";
     internal const string StockMovementKindCheckConstraintName = "CK_StockMovements_Kind";
 
     public DbSet<Category> Categories => Set<Category>();
@@ -55,7 +56,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ReturnRequest> ReturnRequests => Set<ReturnRequest>();
     public DbSet<ReturnLine> ReturnLines => Set<ReturnLine>();
     public DbSet<Refund> Refunds => Set<Refund>();
+
+    public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<SalesSettings> SalesSettings => Set<SalesSettings>();
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
     public DbSet<PhoneVerificationCode> PhoneVerificationCodes => Set<PhoneVerificationCode>();
     public DbSet<CustomerAddress> CustomerAddresses => Set<CustomerAddress>();
     public DbSet<CompareItem> CompareItems => Set<CompareItem>();
@@ -137,6 +141,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     /// <summary>The SQL check that keeps the Status column in sync with every <see cref="ReviewStatus"/> value.</summary>
     internal static string BuildReviewStatusCheckSql() =>
         $"status IN ({string.Join(", ", Enum.GetNames<ReviewStatus>().Select(n => $"'{n}'"))})";
+
+    /// <summary>The SQL check that keeps the Status column in sync with every <see cref="PaymentStatus"/> value.</summary>
+    internal static string BuildPaymentStatusCheckSql() =>
+        $"status IN ({string.Join(", ", Enum.GetNames<PaymentStatus>().Select(n => $"'{n}'"))})";
 
     /// <summary>The SQL check that keeps the Status column in sync with every <see cref="OrderStatus"/> value.</summary>
     internal static string BuildOrderStatusCheckSql() =>
@@ -918,6 +926,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     private static void ConfigureCheckout(ModelBuilder b)
     {
+        b.Entity<PushSubscription>(e =>
+        {
+            e.ToTable("push_subscriptions");
+            e.Property(x => x.CustomerId).HasMaxLength(450);
+            e.Property(x => x.Endpoint).HasMaxLength(2048);
+            e.Property(x => x.P256dh).HasMaxLength(200);
+            e.Property(x => x.Auth).HasMaxLength(200);
+            e.Property(x => x.Locale).HasMaxLength(8);
+            e.HasIndex(x => x.Endpoint).IsUnique();
+            e.HasIndex(x => x.CustomerId);
+            // Personal data: gone with the account.
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
+        });
         b.Entity<Invoice>(e =>
         {
             e.ToTable("invoices");
@@ -955,6 +976,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.ActorUserId).HasMaxLength(450);
             e.HasOne<Order>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<ReturnRequest>().WithMany().HasForeignKey(x => x.ReturnRequestId).OnDelete(DeleteBehavior.SetNull);
+        });
+        b.Entity<Payment>(e =>
+        {
+            e.ToTable("payments", tb => tb.HasCheckConstraint(PaymentStatusCheckConstraintName, BuildPaymentStatusCheckSql()));
+            e.Property(x => x.Gateway).HasMaxLength(32);
+            e.Property(x => x.Currency).HasMaxLength(3);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(32);
+            e.Property(x => x.Locale).HasMaxLength(10);
+            e.Property(x => x.Reference).HasMaxLength(200);
+            e.Property(x => x.TransactionId).HasMaxLength(200);
+            e.Property(x => x.CardMask).HasMaxLength(32);
+            e.Property(x => x.Failure).HasMaxLength(200);
+            e.HasIndex(x => x.OrderId);
+            e.HasIndex(x => new { x.Status, x.StartedUtc });
+            e.HasIndex(x => new { x.Gateway, x.Reference });
+            e.HasOne<Order>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<OrderEvent>(e =>
         {

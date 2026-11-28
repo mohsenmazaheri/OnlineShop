@@ -157,6 +157,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the shop sends notifications, and its VAPID public key for subscribing. */
+        get: operations["GetPushSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/gateways": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The gateways an amount in the currency (default: the shop's) can be paid with; empty: no online payment. */
+        get: operations["ListPaymentGateways"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/orders/{number}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start paying one of the customer's orders with a gateway; answers where the browser goes. */
+        post: operations["PayMyOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{number}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A guest starts paying an order through its signed link; answers where the browser goes. */
+        post: operations["PayOrderByLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/currencies": {
         parameters: {
             query?: never;
@@ -1034,6 +1102,40 @@ export interface paths {
         put?: never;
         /** Add a note to the order's history for staff only. */
         post: operations["AddOrderNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch notifications on for this browser (its push subscription). */
+        put: operations["SubscribePush"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/push/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Switch notifications off for this browser. */
+        post: operations["UnsubscribePush"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3593,6 +3695,12 @@ export interface components {
             /** Format: date-time */
             expiresUtc: string;
         };
+        NotificationDeviceData: {
+            pushService: string;
+            locale: string;
+            /** Format: date-time */
+            subscribedUtc: string;
+        };
         OpenStocktakeRequest: {
             /** Format: uuid */
             warehouseId: string;
@@ -3614,6 +3722,8 @@ export interface components {
             canRequestReturn: boolean;
             /** @default false */
             canRefund: boolean;
+            /** @default false */
+            canPay: boolean;
         };
         OrderAddressView: {
             countryCode: null | string;
@@ -3654,6 +3764,7 @@ export interface components {
             currency: string;
             contact: components["schemas"]["OrderContactData"];
             items: components["schemas"]["OrderItemData"][];
+            payments: components["schemas"]["OrderPaymentData"][];
         };
         /** @enum {unknown} */
         OrderEventKind: "Placed" | "StatusChanged" | "TrackingSet" | "Note" | "PaymentExpired" | "Invoiced" | "ReturnRequested" | "ReturnApproved" | "ReturnRejected" | "ReturnReceived" | "Refunded";
@@ -3702,6 +3813,17 @@ export interface components {
             page: number;
             /** Format: int32 */
             pageSize: number;
+        };
+        OrderPaymentData: {
+            /** Format: date-time */
+            startedUtc: string;
+            gateway: string;
+            /** Format: double */
+            amount: number;
+            currency: string;
+            status: string;
+            transactionId: null | string;
+            cardMask: null | string;
         };
         /** @enum {unknown} */
         OrderStatus: "Pending" | "Paid" | "Shipped" | "Completed" | "Canceled";
@@ -3766,6 +3888,35 @@ export interface components {
             refundable: number;
             /** Format: date-time */
             returnableUntilUtc: null | string;
+            payments: components["schemas"]["PaymentView"][];
+        };
+        PaymentGatewayView: {
+            key: string;
+            name: string;
+        };
+        PaymentRedirect: {
+            url: string;
+            method: components["schemas"]["PaymentRedirectMethod"];
+            fields: {
+                [key: string]: string;
+            };
+        };
+        /** @enum {unknown} */
+        PaymentRedirectMethod: "Get" | "Post";
+        /** @enum {unknown} */
+        PaymentStatus: "Started" | "Verifying" | "Succeeded" | "Failed" | "Canceled" | "Expired";
+        PaymentView: {
+            /** Format: date-time */
+            startedUtc: string;
+            gateway: string;
+            gatewayName: string;
+            /** Format: double */
+            amount: number;
+            currency: string;
+            status: components["schemas"]["PaymentStatus"];
+            transactionId: null | string;
+            cardMask: null | string;
+            failure: null | string;
         };
         PersonalDataExport: {
             /** Format: date-time */
@@ -3777,6 +3928,7 @@ export interface components {
             compare: components["schemas"]["SavedProductData"][];
             wishlist: components["schemas"]["SavedProductData"][];
             reviews: components["schemas"]["ReviewData"][];
+            notificationDevices: components["schemas"]["NotificationDeviceData"][];
         };
         PhoneCodeSent: {
             /** Format: int32 */
@@ -4075,6 +4227,19 @@ export interface components {
         };
         /** @enum {unknown} */
         PurchaseReceiptStatus: "Draft" | "Posted" | "Cancelled";
+        PushSettingsView: {
+            enabled: boolean;
+            publicKey: null | string;
+        };
+        PushSubscriptionRequest: {
+            endpoint: string;
+            p256dh: string;
+            auth: string;
+            locale: null | string;
+        };
+        PushUnsubscribeRequest: {
+            endpoint: string;
+        };
         RateSyncResult: {
             /** Format: int32 */
             updated: number;
@@ -4726,6 +4891,10 @@ export interface components {
             members: components["schemas"]["StaffMember"][];
             invitations: components["schemas"]["StaffInvitationView"][];
         };
+        StartPaymentRequest: {
+            gateway: string;
+            locale: null | string;
+        };
         /** @enum {unknown} */
         StockMovementKind: "Opening" | "Receipt" | "Issue" | "Sale" | "Return" | "Adjustment" | "TransferOut" | "TransferIn";
         StockPage: {
@@ -5277,6 +5446,156 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    GetPushSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSettingsView"];
+                };
+            };
+        };
+    };
+    ListPaymentGateways: {
+        parameters: {
+            query?: {
+                currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentGatewayView"][];
+                };
+            };
+        };
+    };
+    PayMyOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRedirect"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PayOrderByLink: {
+        parameters: {
+            query?: {
+                key?: string;
+            };
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRedirect"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -7134,6 +7453,72 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    SubscribePush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": boolean;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    UnsubscribePush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushUnsubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": boolean;
+                };
+            };
             /** @description Bad Request */
             400: {
                 headers: {
