@@ -308,6 +308,12 @@ public static class DependencyInjection
         services.AddHostedService<Sales.SalesMaintenanceWorker>();
         // Payment gateways (each one is offered only when configured).
         services.AddSingleton<Application.Payments.IPaymentGateway, Payments.TestPaymentGateway>();
+        services.AddOptions<Payments.ZarinPalOptions>()
+            .Bind(configuration.GetSection(Payments.ZarinPalOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddHttpClient<Payments.ZarinPalGateway>(c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddScoped<Application.Payments.IPaymentGateway>(sp => sp.GetRequiredService<Payments.ZarinPalGateway>());
         services.AddSingleton<OnlineShop.Application.Sales.IOrderLinks, Sales.DataProtectionOrderLinks>();
         services.AddHostedService<Search.SearchIndexWorker>();
         AddSearchEngine(services);
