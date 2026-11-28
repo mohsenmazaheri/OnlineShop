@@ -314,6 +314,12 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddHttpClient<Payments.ZarinPalGateway>(c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddScoped<Application.Payments.IPaymentGateway>(sp => sp.GetRequiredService<Payments.ZarinPalGateway>());
+        services.AddOptions<Payments.MellatOptions>().Bind(configuration.GetSection(Payments.MellatOptions.SectionName));
+        services.AddHttpClient<Payments.MellatGateway>(c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddScoped<Application.Payments.IPaymentGateway>(sp => sp.GetRequiredService<Payments.MellatGateway>());
+        services.AddOptions<Payments.SadadOptions>().Bind(configuration.GetSection(Payments.SadadOptions.SectionName));
+        services.AddHttpClient<Payments.SadadGateway>(c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddScoped<Application.Payments.IPaymentGateway>(sp => sp.GetRequiredService<Payments.SadadGateway>());
         services.AddSingleton<OnlineShop.Application.Sales.IOrderLinks, Sales.DataProtectionOrderLinks>();
         services.AddHostedService<Search.SearchIndexWorker>();
         AddSearchEngine(services);

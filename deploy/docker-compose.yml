@@ -89,6 +89,12 @@ services:
       # Online payment (optional): ZarinPal with a merchant id
       Payments__ZarinPal__MerchantId: ${ZARINPAL_MERCHANT_ID:-}
       Payments__ZarinPal__Sandbox: ${ZARINPAL_SANDBOX:-false}
+      Payments__Mellat__TerminalId: ${MELLAT_TERMINAL_ID:-0}
+      Payments__Mellat__UserName: ${MELLAT_USERNAME:-}
+      Payments__Mellat__Password: ${MELLAT_PASSWORD:-}
+      Payments__Sadad__MerchantId: ${SADAD_MERCHANT_ID:-}
+      Payments__Sadad__TerminalId: ${SADAD_TERMINAL_ID:-}
+      Payments__Sadad__TerminalKey: ${SADAD_TERMINAL_KEY:-}
       # Web Push (optional): off without keys
       WebPush__PublicKey: ${WEBPUSH_PUBLIC_KEY:-}
       WebPush__PrivateKey: ${WEBPUSH_PRIVATE_KEY:-}

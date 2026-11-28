@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–7, 8a–8c (payment core, order currency, ZarinPal); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–7, 8a–8d (payment core, order currency, ZarinPal, Mellat/Sadad); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -191,7 +191,9 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   `lib/payments/{client,server}.ts`, payments list in `OrderDetails`. Gateways live in `Infrastructure/Payments`
   (typed `HttpClient`, options `Payments:{Gateway}`, registered scoped as `IPaymentGateway`): `ZarinPalGateway` (REST v4,
   IRR/IRT whole amounts, `Status=OK` + matching `Authority` before verify, 100/101 = paid, 5xx = Unknown; sandbox by
-  `Payments:ZarinPal:Sandbox`).
+  `Payments:ZarinPal:Sandbox`), `MellatGateway` (SOAP pay → POST form, verify 0/43 → settle 0/45, reversal when
+  settling fails; `form-action` in `lib/security/headers.ts` allows its page) and `SadadGateway` (TripleDES `SignData`,
+  token, verify with amount/order check). Shared `IranianBanks`: rials (IRT × 10), 15-digit `OrderId(paymentId)`, Iran time.
 - **Web Push** (optional, off without `WebPush:PublicKey/PrivateKey`; keys from `dotnet run --project src/OnlineShop.Api
   -- generate-vapid-keys`): `PushSubscriptionService` (`push_subscriptions`, personal data, ≤20 per customer, one per
   endpoint, moves to the signed-in account), `IWebPushSender` = `WebPushSender` (RFC 8291 `aes128gcm` + RFC 8292 VAPID

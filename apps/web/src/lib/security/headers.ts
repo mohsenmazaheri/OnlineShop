@@ -13,6 +13,12 @@ export type HeaderOptions = {
   https: boolean;
 };
 
+/**
+ * Bank payment pages that only take a posted form (Behpardakht Mellat's startpay page): the pay button posts the
+ * bank's reference there, so form-action must allow it. Nothing else may receive a form.
+ */
+export const paymentFormTargets = ["https://bpm.shaparak.ir"];
+
 export function contentSecurityPolicy({ isDev, https }: HeaderOptions): string {
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
@@ -26,7 +32,7 @@ export function contentSecurityPolicy({ isDev, https }: HeaderOptions): string {
     "worker-src": ["'self'"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
-    "form-action": ["'self'"],
+    "form-action": ["'self'", ...paymentFormTargets],
     "frame-ancestors": ["'none'"],
   };
 

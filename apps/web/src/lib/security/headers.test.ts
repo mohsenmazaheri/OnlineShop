@@ -23,9 +23,13 @@ describe("security headers", () => {
   });
 
   it("loads no third-party fonts, scripts or images", () => {
-    for (const directive of contentSecurityPolicy(production).split("; ")) {
+    for (const directive of contentSecurityPolicy(production).split("; ").filter((d) => !d.startsWith("form-action"))) {
       expect(directive).not.toMatch(/https?:\/\//);
     }
+  });
+
+  it("lets forms post only to the shop and to the bank page that needs a posted form", () => {
+    expect(contentSecurityPolicy(production)).toContain("form-action 'self' https://bpm.shaparak.ir;");
   });
 
   it("upgrades insecure requests and sends HSTS only on an HTTPS site", () => {
