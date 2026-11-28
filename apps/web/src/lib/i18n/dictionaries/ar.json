@@ -1378,7 +1378,7 @@
     "placedTitle": "شكرًا لك! تم تسجيل طلبك.",
     "placedNumber": "رقم الطلب: {number}",
     "placedTotal": "المبلغ المستحق: {total}",
-    "placedPayment": "الدفع عبر الإنترنت متاح قريبًا. منتجاتك محجوزة لك حتى {time}.",
+    "placedPayment": "منتجاتك محجوزة لك حتى {time}.",
     "continueShopping": "متابعة التسوق",
     "errors": {
       "generic": "حدث خطأ ما. يُرجى المحاولة مرة أخرى.",
@@ -1399,9 +1399,11 @@
       "discount_invalid": "رمز الخصم هذا غير صالح.",
       "discount_min_subtotal": "هذا الرمز لطلب أكبر.",
       "discount_used_up": "نفد رمز الخصم هذا.",
-      "discount_already_used": "لقد استخدمت رمز الخصم هذا من قبل."
+      "discount_already_used": "لقد استخدمت رمز الخصم هذا من قبل.",
+      "currency_invalid": "لا يمكن تقديم الطلب بهذه العملة. اختر عملة أخرى."
     },
-    "viewOrder": "عرض الطلب"
+    "viewOrder": "عرض الطلب",
+    "currencyLabel": "عملة الطلب"
   },
   "orders": {
     "title": "طلباتي",

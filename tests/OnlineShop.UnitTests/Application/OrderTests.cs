@@ -276,6 +276,7 @@ public sealed class OrderPartsTests
         Assert.False(OrderMessages.HasSms(OrderNotice.Paid));
         Assert.Equal("1,047,900 IRR", OrderNotifier.FormatTotal(1_047_900m, "IRR", "en"));
         Assert.Equal("12.50 EUR", OrderNotifier.FormatTotal(12.5m, "EUR", "en"));
+        Assert.Equal("104,790 تومان", OrderNotifier.FormatTotal(104_790m, "IRT", "en", "تومان"));
     }
 
     [Fact]

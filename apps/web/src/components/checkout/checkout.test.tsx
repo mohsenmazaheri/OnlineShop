@@ -46,6 +46,7 @@ const view = (over: Partial<CheckoutView> = {}): CheckoutView => ({
   countries: ["IR", "DE"],
   shippingMethods: [post, shop],
   tax: { rate: 10, pricesIncludeTax: true },
+  currencies: [{ code: "EUR", symbol: null, decimals: 2, roundingStep: 0.01, rate: 1, gateways: [] }],
   ...over,
 });
 
@@ -83,7 +84,9 @@ describe("CheckoutForm", () => {
     renderForm();
 
     expect(await screen.findByText("€205")).toBeTruthy();
-    expect(bodyOf(0)).toEqual({ countryCode: "IR", shippingMethodId: "m-post", discountCode: null });
+    expect(bodyOf(0)).toEqual({ countryCode: "IR", shippingMethodId: "m-post", discountCode: null, currency: "EUR" });
+    // Only one currency: no choice is offered.
+    expect(screen.queryByLabelText(en.checkout.currencyLabel)).toBeNull();
     expect(screen.getByText(en.checkout.taxIncluded.replace("{amount}", "€18.64").replace("{rate}", "10"))).toBeTruthy();
     expect(screen.getByText("Tracked · 2–4 working days")).toBeTruthy();
     expect(screen.getByRole("link", { name: en.checkout.signIn }).getAttribute("href")).toContain("returnUrl");
@@ -120,7 +123,31 @@ describe("CheckoutForm", () => {
       address: { recipientName: "Sara", countryCode: "IR", city: "Tehran", line1: "Valiasr 10" },
       email: "a@example.com",
       expectedTotal: 205,
+      currency: "EUR",
     });
+  });
+
+  it("orders in the visitor's currency when it can, converting lines and costs like the shop shows them", async () => {
+    const usd = { code: "USD", symbol: null, decimals: 2, roundingStep: 0.01, rate: 1.08, gateways: [{ key: "test", name: "Test payment" }] };
+    const inUsd = quote({ currency: "USD", totals: { subtotal: 216, discount: 0, shipping: 5.4, tax: 20.13, total: 221.4, taxRate: 10, pricesIncludeTax: true } });
+    fetchMock.mockImplementation(async (_url: string, init: RequestInit) => json(JSON.parse(String(init.body)).currency === "USD" ? inUsd : quote()));
+    const v = view({ currencies: [view().currencies[0], usd] });
+    render(
+      <CheckoutForm locale="en" view={v} money={eur} preferredCurrency="USD" texts={en.checkout} addressTexts={en.account} errors={errors} signInHref="/x" />,
+    );
+
+    expect(await screen.findByText("$221.40")).toBeTruthy();
+    expect(bodyOf(0).currency).toBe("USD");
+    // The line: €100 converted to $108, times two; the post: €5 → $5.40.
+    // (shown for the line and as the subtotal; whole amounts drop their ".00")
+    expect(screen.getAllByText("$216").length).toBe(2);
+    // (the method's cost and the shipping total)
+    expect(screen.getAllByText("$5.40").length).toBe(2);
+    expect(screen.getByText(en.checkout.currencyNote.replace("{currency}", "USD"))).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(en.checkout.currencyLabel), { target: { value: "EUR" } });
+    expect(await screen.findByText("€205")).toBeTruthy();
+    expect(bodyOf(fetchMock.mock.calls.length - 1).currency).toBe("EUR");
   });
 
   it("uses a saved address and explains a refused order", async () => {

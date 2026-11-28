@@ -117,9 +117,10 @@ public sealed class OrderQueries(
             })
             .ToListAsync(cancellationToken);
         var images = await ImagesAsync(rows.Where(r => r.FirstProduct != null).Select(r => r.FirstProduct!.Value).ToList(), cancellationToken);
+        var symbols = await SymbolsAsync(db, cancellationToken);
         var items = rows.Select(r => new OrderSummary(
             r.Number, r.Status, r.OrderedUtc, r.RecipientName, r.Email, r.ItemCount, r.Total, r.Currency,
-            r.FirstProduct is { } id ? images.GetValueOrDefault(id) : null)).ToList();
+            r.FirstProduct is { } id ? images.GetValueOrDefault(id) : null, symbols.GetValueOrDefault(r.Currency))).ToList();
         return new OrderPage(items, total, page, PageSize);
     }
 
@@ -190,13 +191,14 @@ public sealed class OrderQueries(
             CanPay = !staff && order.Status == OrderStatus.Pending && order.PaymentDueUtc > clock.GetUtcNow().UtcDateTime
                 && Payments.PaymentService.Offered(gateways, order.Currency).Count > 0,
         };
+        var symbol = (await SymbolsAsync(db, cancellationToken)).GetValueOrDefault(order.Currency);
         var address = order.IsPickup ? null : new OrderAddressView(order.CountryCode, order.Region, order.City, order.Line1, order.Line2, order.PostalCode);
         return new OrderView(
             order.Number, order.Status, order.OrderedUtc, order.Status == OrderStatus.Pending ? order.PaymentDueUtc : null, order.Locale,
             order.Email, order.RecipientName, order.PhoneNumber, address, order.IsPickup, order.ShippingMethodName, order.TrackingCarrier,
             order.TrackingCode, order.Note, order.DiscountCodeText, order.Currency, order.Subtotal, order.Discount, order.Shipping, order.Tax,
             order.TaxRate, order.PricesIncludeTax, order.Total, lines, events, actions,
-            staff ? order.CustomerId : null, invoice, returnViews, refundViews, refunded, refundable, returnableUntil, payments);
+            staff ? order.CustomerId : null, invoice, returnViews, refundViews, refunded, refundable, returnableUntil, payments, symbol);
     }
 
     /// <summary>
@@ -211,6 +213,15 @@ public sealed class OrderQueries(
         var share = goods * (order.Subtotal - order.Discount) / order.Subtotal;
         var decimals = CheckoutPricing.DefaultDecimals(order.Currency);
         return CheckoutPricing.Round(share, decimals);
+    }
+
+    /// <summary>The symbols the shop set for its currencies ("تومان" for IRT); a currency without one is written by its code.</summary>
+    public static async Task<Dictionary<string, string>> SymbolsAsync(IApplicationDbContext db, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        var rows = await db.Currencies.AsNoTracking().Where(c => c.Symbol != null && c.Symbol != "")
+            .Select(c => new { c.Code, c.Symbol }).ToListAsync(cancellationToken);
+        return rows.ToDictionary(c => c.Code, c => c.Symbol!, StringComparer.Ordinal);
     }
 
     /// <summary>Each product's first image (deleted products too: the order still shows what was bought).</summary>

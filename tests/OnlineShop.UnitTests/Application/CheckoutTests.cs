@@ -352,4 +352,76 @@ public sealed class CheckoutServiceTests : DemoCatalogTestBase
         Assert.False(validator.Validate(ok with { Note = new string('x', 1001) }).IsValid);
         Assert.False(validator.Validate(ok with { Address = Address() with { City = "" } }).IsValid);
     }
+
+    [Fact]
+    public async Task An_order_in_another_currency_is_converted_like_the_shop_shows_it()
+    {
+        await SeedDemoAsync();
+        var phone = await NumberOfAsync("DEMO-PHN-001");
+        await using var db = Database.CreateContext();
+        db.Currencies.AddRange(
+            new OnlineShop.Domain.Pricing.Currency { Code = "USD", Decimals = 2, RoundingStep = 0.01m, Rate = 1.08m, IsEnabled = true, SortOrder = 1 },
+            // Enabled, but no gateway takes it: an order cannot be in it.
+            new OnlineShop.Domain.Pricing.Currency { Code = "AMD", Decimals = 0, RoundingStep = 10, Rate = 420, IsEnabled = true, SortOrder = 2 });
+        await db.SaveChangesAsync();
+        Kit.Gateway.Currencies.Remove("AMD");
+        var guest = new CartOwner(null, CartService.NewGuestToken());
+        await new CartService(db, Options.Create(Store)).AddAsync(guest, new AddToCartRequest(phone, null, 3), "en");
+        await new TaxSettingsService(db).SaveAsync(new SaveTaxRequest(10, false));
+        await new DiscountCodeService(db, Database.Clock).CreateAsync(new SaveDiscountCodeRequest("TEN", DiscountKind.Percent, 10, null, null, null, null, null, false, true, null));
+        var post = await MethodAsync(db, "پست", 7.35m);
+        var price = await db.Products.Where(p => p.PublicNumber == phone).Select(p => p.Price).SingleAsync();
+        var checkout = Service(db);
+
+        var view = await checkout.GetAsync(guest, "en");
+        Assert.Equal(["EUR", "USD"], view.Currencies.Select(c => c.Code));
+        Assert.Equal(("fake", 1.08m), (Assert.Single(view.Currencies[1].Gateways).Key, view.Currencies[1].Rate));
+
+        // The base totals, then each amount converted as the storefront converts it, the tax on the converted amounts.
+        var inBase = (await checkout.QuoteAsync(guest, new CheckoutQuoteRequest("IR", post, "TEN"), "en")).Totals;
+        var unit = Math.Round(price * 1.08m, 2, MidpointRounding.AwayFromZero);
+        var subtotal = unit * 3;
+        var discount = Math.Round(inBase.Discount * 1.08m, 2, MidpointRounding.AwayFromZero);
+        var shipping = Math.Round(7.35m * 1.08m, 2, MidpointRounding.AwayFromZero);
+        var expected = CheckoutPricing.Totals(subtotal, discount, shipping, new TaxView(10, false), 2);
+        var quote = await checkout.QuoteAsync(guest, new CheckoutQuoteRequest("IR", post, "TEN", "usd"), "en");
+        Assert.Equal(("USD", expected), (quote.Currency, quote.Totals));
+        // Shipping options stay in the base currency (the page converts them like prices).
+        Assert.Equal(7.35m, quote.ShippingMethods.Single(m => m.Id == post).Cost);
+
+        // A currency the order cannot be in: the quote stays in the base currency, placing is refused.
+        var amd = await checkout.QuoteAsync(guest, new CheckoutQuoteRequest("IR", post, "TEN", "AMD"), "en");
+        Assert.Equal(("EUR", inBase), (amd.Currency, amd.Totals));
+        Assert.Equal(CheckoutErrors.CurrencyInvalid,
+            (await checkout.PlaceAsync(guest, Order(post, expected.Total, code: "TEN") with { Currency = "AMD" }, "en")).Error!.Code);
+        Assert.Equal(CheckoutErrors.TotalChanged,
+            (await checkout.PlaceAsync(guest, Order(post, inBase.Total, code: "TEN") with { Currency = "USD" }, "en")).Error!.Code);
+
+        var placed = (await checkout.PlaceAsync(guest, Order(post, expected.Total, code: "TEN") with { Currency = "USD" }, "en")).Value;
+        Assert.Equal((expected.Total, "USD"), (placed.Total, placed.Currency));
+        var order = await db.Orders.AsNoTracking().Include(o => o.Items).SingleAsync();
+        Assert.Equal(("USD", 1.08m, subtotal, discount, shipping, expected.Tax, expected.Total),
+            (order.Currency, order.ExchangeRate, order.Subtotal, order.Discount, order.Shipping, order.Tax, order.Total));
+        Assert.Equal(unit, Assert.Single(order.Items).UnitPrice);
+
+        // It is paid in its own currency.
+        var orderId = order.Id;
+        Assert.True((await Kit.Payments(db).StartAsync(orderId, new OnlineShop.Application.Payments.StartPaymentRequest("fake", "en"))).IsSuccess);
+        Assert.Equal((expected.Total, "USD"), (Kit.Gateway.Started[0].Amount, Kit.Gateway.Started[0].Currency));
+    }
+}
+
+public sealed class CurrencyConversionTests
+{
+    [Theory]
+    [InlineData(19.99, 1.08, 0.01, 2, 21.59)]     // 21.5892 → 21.59
+    [InlineData(10, 1.0825, 0.01, 2, 10.83)]      // 10.825 → half away from zero
+    [InlineData(2500000, 0.0000238, 0.01, 2, 59.5)]
+    [InlineData(19.99, 420, 10, 0, 8400)]         // 8395.8 → step of 10
+    [InlineData(1.2, 1, 0.05, 2, 1.2)]
+    [InlineData(1.23, 1, 0.05, 2, 1.25)]
+    [InlineData(5, 1.5, 0, 2, 7.5)]               // no step set: cents
+    public void Converts_and_rounds_to_the_step_like_the_storefront(double amount, double rate, double step, int decimals, double expected) =>
+        Assert.Equal((decimal)expected, OnlineShop.Application.Pricing.CurrencyConversion.Convert(
+            (decimal)amount, new OnlineShop.Application.Pricing.PublicCurrency("XXX", null, decimals, (decimal)step, (decimal)rate)));
 }

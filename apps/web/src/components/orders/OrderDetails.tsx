@@ -36,7 +36,8 @@ export function OrderStatusBadge({ status, texts }: { status: OrderView["status"
  * the order (the customer's own, a guest's signed link, or any for staff).
  */
 export function OrderDetails({ order, locale, texts, staff = false, invoiceHref, returnForm }: Props) {
-  const money = (amount: number) => formatMoney(amount, order.currency, locale);
+  // A shop-defined currency (IRT) is written with the symbol the shop gave it ("تومان").
+  const money = (amount: number) => formatMoney(amount, order.currency, locale, { symbol: order.currencySymbol });
   const section = "flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4";
   const address = order.address;
   return (
@@ -140,7 +141,7 @@ export function OrderDetails({ order, locale, texts, staff = false, invoiceHref,
                     {staff && p.failure && ` · ${p.failure}`}
                   </span>
                 </span>
-                <span className="font-bold">{formatMoney(p.amount, p.currency, locale)}</span>
+                <span className="font-bold">{p.currency === order.currency ? money(p.amount) : formatMoney(p.amount, p.currency, locale)}</span>
               </p>
             ))}
           </section>

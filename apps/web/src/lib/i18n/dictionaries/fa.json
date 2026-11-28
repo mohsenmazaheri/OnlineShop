@@ -1378,7 +1378,7 @@
     "placedTitle": "سپاس! سفارش شما ثبت شد.",
     "placedNumber": "شمارهٔ سفارش: {number}",
     "placedTotal": "مبلغ قابل پرداخت: {total}",
-    "placedPayment": "پرداخت آنلاین به‌زودی فعال می‌شود. کالاهای شما تا {time} برایتان نگه داشته می‌شوند.",
+    "placedPayment": "کالاهای شما تا {time} برایتان نگه داشته می‌شوند.",
     "continueShopping": "ادامهٔ خرید",
     "errors": {
       "generic": "خطایی رخ داد. لطفاً دوباره تلاش کنید.",
@@ -1399,9 +1399,11 @@
       "discount_invalid": "این کد تخفیف معتبر نیست.",
       "discount_min_subtotal": "این کد برای سفارش بزرگ‌تری است.",
       "discount_used_up": "ظرفیت این کد تخفیف تمام شده است.",
-      "discount_already_used": "شما قبلاً از این کد تخفیف استفاده کرده‌اید."
+      "discount_already_used": "شما قبلاً از این کد تخفیف استفاده کرده‌اید.",
+      "currency_invalid": "سفارش با این ارز ثبت نمی‌شود. ارز دیگری انتخاب کنید."
     },
-    "viewOrder": "دیدن سفارش"
+    "viewOrder": "دیدن سفارش",
+    "currencyLabel": "ارز سفارش"
   },
   "orders": {
     "title": "سفارش‌های من",

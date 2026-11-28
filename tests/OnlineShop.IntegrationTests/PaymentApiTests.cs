@@ -134,4 +134,42 @@ public sealed class PaymentApiTests(PaymentApiTests.PaymentFactory factory) : IC
         Assert.Equal(HttpStatusCode.Conflict, (await guest.PostAsJsonAsync($"/api/v1/orders/{placed.Number}/payments?key={key}", new StartPaymentRequest("bank", "en"))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/v1/payments/{Guid.NewGuid()}/return")).StatusCode);
     }
+
+    [Fact]
+    public async Task An_order_in_toman_is_converted_and_paid_in_toman()
+    {
+        using var admin = factory.CreateClient();
+        (await admin.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(PaymentFactory.Email, PaymentFactory.Password, false))).EnsureSuccessStatusCode();
+        // The shop's prices are in rial; customers may also order in toman (a tenth, whole tomans).
+        (await admin.PostAsJsonAsync("/api/v1/admin/currencies", new OnlineShop.Application.Pricing.SaveCurrencyRequest("IRT", "تومان", 0, 1, 0.1m, false, true, 1)))
+            .EnsureSuccessStatusCode();
+        var word = Guid.NewGuid().ToString("N")[..6];
+        var category = await ReadAsync<CatalogNodeView>(await admin.PostAsJsonAsync("/api/v1/admin/catalog/categories", new SaveCatalogNodeRequest([new("fa", $"تومان {word}", null, null)])));
+        var sub = await ReadAsync<CatalogNodeView>(await admin.PostAsJsonAsync($"/api/v1/admin/catalog/categories/{category.Id}/subcategories", new SaveCatalogNodeRequest([new("fa", "زیر", null, null)])));
+        var group = await ReadAsync<CatalogNodeView>(await admin.PostAsJsonAsync($"/api/v1/admin/catalog/subcategories/{sub.Id}/groups", new SaveCatalogNodeRequest([new("fa", "گروه", null, null)])));
+        var product = await ReadAsync<ProductEditView>(await admin.PostAsJsonAsync("/api/v1/admin/products", new SaveProductRequest(
+            $"IRT-{word}", 125, null, 5, true, group.Id, [new("fa", $"فنجان {word}", null, null)], [])));
+        var post = await ReadAsync<ShippingMethodAdminView>(await admin.PostAsJsonAsync("/api/v1/admin/shipping",
+            new SaveShippingMethodRequest([new("fa", $"پیک {word}", null, null)], false, 30, 0, null, [], null, null, true, 0)));
+
+        using var guest = factory.CreateClient();
+        (await guest.PostAsJsonAsync("/api/v1/cart/items", new AddToCartRequest(product.Number, null, 2))).EnsureSuccessStatusCode();
+        var view = await ReadAsync<CheckoutView>(await guest.GetAsync("/api/v1/checkout?locale=fa"));
+        Assert.Equal(["IRR", "IRT"], view.Currencies.Select(c => c.Code));
+
+        // 125 rial → 12.5 → 13 toman (whole tomans, half away from zero) × 2; shipping 30 → 3.
+        var quote = await ReadAsync<CheckoutQuote>(await guest.PostAsJsonAsync("/api/v1/checkout/quote?locale=fa", new CheckoutQuoteRequest("IR", post.Id, null, "IRT")));
+        Assert.Equal(("IRT", 26m, 3m, 29m), (quote.Currency, quote.Totals.Subtotal, quote.Totals.Shipping, quote.Totals.Total));
+
+        var placed = await ReadAsync<PlacedOrderView>(await guest.PostAsJsonAsync("/api/v1/checkout/orders?locale=fa", new PlaceOrderRequest(
+            post.Id, null, new AddressInput(null, "Sara", "09121234567", "IR", null, "Tehran", "Valiasr 10", null, null, false), false,
+            $"toman-{word}@example.com", null, null, null, null, 29, "IRT")));
+        Assert.Equal((29m, "IRT"), (placed.Total, placed.Currency));
+        var key = placed.Path[(placed.Path.IndexOf("key=", StringComparison.Ordinal) + 4)..];
+        var order = await ReadAsync<OrderView>(await guest.GetAsync($"/api/v1/orders/{placed.Number}?key={key}"));
+        Assert.Equal(("IRT", 13m), (order.Currency, Assert.Single(order.Lines).UnitPrice));
+
+        await ReadAsync<PaymentRedirect>(await guest.PostAsJsonAsync($"/api/v1/orders/{placed.Number}/payments?key={key}", new StartPaymentRequest("bank", "fa")));
+        Assert.Equal((29m, "IRT"), (factory.Bank.Started[^1].Amount, factory.Bank.Started[^1].Currency));
+    }
 }

@@ -5,12 +5,11 @@ import { Suspense } from "react";
 import { CheckoutForm } from "@/components/checkout/CheckoutForm";
 import { Skeleton } from "@/components/ui/Surface";
 import { routeLocale } from "@/lib/account/page-helpers";
-import { getCurrencySettings } from "@/lib/api/storefront";
 import { getCheckout } from "@/lib/checkout/server";
-import { baseCurrency, type CurrencySettings } from "@/lib/currency/display";
+import { baseCurrency } from "@/lib/currency/display";
+import { loadDisplayCurrency } from "@/lib/currency/load";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary, type Dictionary } from "@/lib/i18n/dictionaries";
-import { getPaymentGateways } from "@/lib/payments/server";
 import { loadStore } from "@/lib/store/load";
 
 // Checkout is private to the visitor: never indexed (robots.txt disallows it as well).
@@ -27,19 +26,19 @@ async function Checkout({ locale, dict }: { locale: Locale; dict: Dictionary }) 
   if (view.cart.lines.length === 0) redirect(`/${locale}/cart`);
   const signInHref = `/${locale}/account/login?returnUrl=${encodeURIComponent(`/${locale}/checkout`)}`;
   if (!view.signedIn && !view.guestCheckout) redirect(signInHref);
-  const settings = await getCurrencySettings().catch((): CurrencySettings => ({ base: store.currency, currencies: [], localeDefaults: {} }));
-  // Orders are in the base currency: the gateways that take it are offered once the order is placed.
-  const gateways = await getPaymentGateways(store.currency);
+  // The order starts in the visitor's display currency when it can be in it (a gateway takes it), else the base one.
+  const { money, settings } = await loadDisplayCurrency(locale, store.currency);
   return (
     <CheckoutForm
       locale={locale}
       view={view}
       money={baseCurrency(settings)}
+      preferredCurrency={money.code}
       texts={dict.checkout}
       addressTexts={dict.account}
       errors={{ ...dict.account.errors, ...dict.checkout.errors }}
       signInHref={signInHref}
-      payment={gateways.length > 0 ? { gateways, texts: dict.orders, errors: dict.orders.errors } : undefined}
+      payment={{ texts: dict.orders, errors: dict.orders.errors }}
     />
   );
 }

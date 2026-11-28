@@ -10,19 +10,21 @@ import { messageFor, problemMessage, type ErrorTexts, type Problem } from "@/lib
 import { notifyCartChanged } from "@/lib/cart/count";
 import { addressFieldOf, addressFrom, deliveryDays, keepMethod, methodsFor, type CheckoutQuote, type PlacedOrder } from "@/lib/checkout/form";
 import type { CheckoutView } from "@/lib/checkout/server";
-import type { DisplayCurrency } from "@/lib/currency/display";
+import { checkoutCurrencies, convertedLineTotal, preferredCurrency } from "@/lib/checkout/currency";
+import { convertAmount, type DisplayCurrency } from "@/lib/currency/display";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney } from "@/lib/i18n/format-money";
 import { joinParts } from "@/lib/i18n/format-list";
 import { regionName } from "@/lib/i18n/display-names";
-import type { PaymentGateway } from "@/lib/payments/client";
 import { CheckoutPlaced } from "./CheckoutPlaced";
 
 type Props = {
   locale: string;
   view: CheckoutView;
-  /** The base currency: checkout shows what is charged, unconverted. */
+  /** The base currency (the view's prices are in it). */
   money: DisplayCurrency;
+  /** The visitor's display currency: the order starts in it when it can be in it. */
+  preferredCurrency?: string;
   texts: Dictionary["checkout"];
   addressTexts: Pick<Dictionary["account"], "recipientName" | "recipientPhone" | "country" | "region" | "city" | "line1" | "line2" | "postalCode">;
   errors: ErrorTexts;
@@ -32,9 +34,8 @@ type Props = {
   payment?: CheckoutPayment;
 };
 
-/** The gateways that take the order's currency, with the texts of the pay button. */
+/** The texts of the pay button shown after placing (the gateways come with each currency of the view). */
 export type CheckoutPayment = {
-  gateways: PaymentGateway[];
   texts: ComponentProps<typeof PayButton>["texts"];
   errors: ErrorTexts;
 };
@@ -46,7 +47,10 @@ const NEW = "new";
  * note, and the summary. Every total comes from the API's quote for the current choices; placing the order sends the
  * total the customer saw, so a price change in between is refused instead of charged.
  */
-export function CheckoutForm({ locale, view, money, texts, addressTexts, errors, signInHref, payment }: Props) {
+export function CheckoutForm({ locale, view, money, preferredCurrency: preferred, texts, addressTexts, errors, signInHref, payment }: Props) {
+  const currencies = checkoutCurrencies(view.currencies, money);
+  const [currencyCode, setCurrencyCode] = useState(() => preferredCurrency(currencies, preferred).code);
+  const shown = currencies.find((c) => c.code === currencyCode) ?? currencies[0];
   const defaultAddress = view.addresses.find((a) => a.isDefault) ?? view.addresses[0];
   const [addressId, setAddressId] = useState<string>(defaultAddress?.id ?? NEW);
   const [newCountry, setNewCountry] = useState(view.countries[0] ?? "");
@@ -59,11 +63,12 @@ export function CheckoutForm({ locale, view, money, texts, addressTexts, errors,
   const [problem, setProblem] = useState<Problem | null>(null);
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
 
-  async function requote(next: { country: string; methodId: string | null; code: string | null }) {
+  async function requote(next: { country: string; methodId: string | null; code: string | null; currency: string }) {
     const result = await sendJson<CheckoutQuote>("POST", `/api/v1/checkout/quote?locale=${locale}`, {
       countryCode: next.country || null,
       shippingMethodId: next.methodId,
       discountCode: next.code,
+      currency: next.currency,
     });
     if (!result.ok) return;
     setQuote(result.data);
@@ -74,16 +79,22 @@ export function CheckoutForm({ locale, view, money, texts, addressTexts, errors,
   useEffect(() => {
     // The totals follow the choices; the first quote arrives right after the page shows.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the quote is external data fetched for the current choices
-    void requote({ country, methodId, code });
+    void requote({ country, methodId, code, currency: currencyCode });
     // requote only reads its argument and stable setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [country, methodId, code]);
+  }, [country, methodId, code, currencyCode]);
 
-  if (placed) return <CheckoutPlaced locale={locale} order={placed} money={money} texts={texts} payment={payment} />;
+  if (placed) {
+    const inOrder = currencies.find((c) => c.code === placed.currency) ?? shown;
+    const pay = payment && inOrder.gateways.length > 0 ? { ...payment, gateways: inOrder.gateways } : undefined;
+    return <CheckoutPlaced locale={locale} order={placed} money={inOrder} texts={texts} payment={pay} />;
+  }
 
   const methods = quote?.shippingMethods ?? methodsFor(view.shippingMethods, country);
   const method = methods.find((m) => m.id === methodId) ?? null;
-  const format = (amount: number) => formatMoney(amount, money.code, locale, { symbol: money.symbol, decimals: money.decimals });
+  const format = (amount: number) => formatMoney(amount, shown.code, locale, { symbol: shown.symbol, decimals: shown.decimals });
+  // The quote answers for the currency it was asked in: until the new one arrives, nothing is placed.
+  const current = quote !== null && quote.currency === shown.code;
   const fieldError = (field: string) => {
     const entry = Object.entries(problem?.fieldErrors ?? {}).find(([key]) => key === field || addressFieldOf(key) === field);
     return entry ? messageFor(entry[1][0], errors) : undefined;
@@ -109,6 +120,7 @@ export function CheckoutForm({ locale, view, money, texts, addressTexts, errors,
       discountCode: quote.discountApplied ? code : null,
       note: text("note"),
       expectedTotal: quote.totals.total,
+      currency: shown.code,
     });
     setBusy(false);
     if (result.ok) {
@@ -119,7 +131,7 @@ export function CheckoutForm({ locale, view, money, texts, addressTexts, errors,
     }
     setProblem(result.problem);
     // Prices or the code changed meanwhile: show the new totals with the message.
-    if (result.problem.code === "checkout.total_changed" || result.problem.code?.startsWith("checkout.discount")) void requote({ country, methodId, code });
+    if (result.problem.code === "checkout.total_changed" || result.problem.code?.startsWith("checkout.discount")) void requote({ country, methodId, code, currency: currencyCode });
   }
 
   const section = "flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4";
@@ -168,7 +180,7 @@ export function CheckoutForm({ locale, view, money, texts, addressTexts, errors,
                   <span className="flex flex-1 flex-col gap-0.5">
                     <span className="flex justify-between gap-2 font-medium">
                       <span>{m.name}</span>
-                      <span>{m.cost === 0 ? texts.free : format(m.cost)}</span>
+                      <span>{m.cost === 0 ? texts.free : format(convertAmount(m.cost, shown))}</span>
                     </span>
                     {(m.description || days) && <span className="text-xs text-muted">{[m.description, days].filter(Boolean).join(" · ")}</span>}
                   </span>
@@ -265,7 +277,7 @@ export function CheckoutForm({ locale, view, money, texts, addressTexts, errors,
                   {[l.variantLabel, `× ${new Intl.NumberFormat(locale).format(l.quantity)}`].filter(Boolean).join(" · ")}
                 </span>
               </span>
-              <span className="shrink-0">{format(l.lineTotal)}</span>
+              <span className="shrink-0">{format(convertedLineTotal(l.unitPrice, l.quantity, shown))}</span>
             </li>
           ))}
         </ul>
@@ -311,7 +323,20 @@ export function CheckoutForm({ locale, view, money, texts, addressTexts, errors,
           )}
         </div>
 
-        {quote && (
+        {currencies.length > 1 && (
+          <div className="border-t border-border pt-3">
+            <SelectField
+              label={texts.currencyLabel}
+              name="currency"
+              id="checkout-currency"
+              value={shown.code}
+              onChange={(e) => setCurrencyCode(e.target.value)}
+              options={currencies.map((c) => ({ value: c.code, label: c.code }))}
+            />
+          </div>
+        )}
+
+        {quote && current && (
           <dl className="flex flex-col gap-1.5 border-t border-border pt-3 text-sm">
             <div className="flex justify-between">
               <dt className="text-muted">{texts.subtotal}</dt>
@@ -344,9 +369,9 @@ export function CheckoutForm({ locale, view, money, texts, addressTexts, errors,
             )}
           </dl>
         )}
-        <p className="text-xs text-muted">{texts.currencyNote.replace("{currency}", money.code)}</p>
+        <p className="text-xs text-muted">{texts.currencyNote.replace("{currency}", shown.code)}</p>
         {formError && <FormAlert kind="error">{formError}</FormAlert>}
-        <Button type="submit" size="lg" disabled={busy || !quote || !method || quote.hasProblems}>
+        <Button type="submit" size="lg" disabled={busy || !quote || !current || !method || quote.hasProblems}>
           {busy ? texts.placing : texts.place}
         </Button>
         <Link href={`/${locale}/cart`} className="text-center text-sm text-primary hover:underline">

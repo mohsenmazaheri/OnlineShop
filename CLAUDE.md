@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–7 and 8a (payment core); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–7, 8a (payment core) and 8b (order currency); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -172,6 +172,13 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   ledger `Return` movements). `ReturnService`: customer requests within `SalesSettings.ReturnDays` of `CompletedUtc`
   (quantities ≤ ordered − non-rejected returns), staff approve/reject/receive (receive restocks), `RefundAsync` records
   refunds (paid orders only, total ≤ order total). Addresses are joined with `joinParts` (never `formatList`: it adds "and").
+- **Order currency**: an order is in the base currency or an enabled one that an enabled gateway takes
+  (`CheckoutService.CurrenciesAsync`, view `currencies` with their gateways). Priced in base first (discount rules,
+  thresholds), then `CheckoutService.Converted`: unit prices via `CurrencyConversion.Convert` (must equal web
+  `convertAmount`) × quantity, discount and shipping converted, tax recomputed with the currency's decimals. Quote and
+  order take `currency` (quote falls back to base; placing refuses `checkout.currency_invalid`); the order stores
+  `Currency` + `ExchangeRate` and converted amounts. Shipping options stay in base (the web converts them). Order
+  views/emails write a shop symbol (`OrderQueries.SymbolsAsync`, `currencySymbol`). Web: `lib/checkout/currency.ts`.
 - **Payments** (`Application/Payments`, `PaymentEndpoints`, codes `payment.*` → web `orders.errors`): each gateway is an
   `IPaymentGateway` (key, `IsEnabled` only when configured, `Supports(currency)`, `StartAsync` → `PaymentRedirect`
   GET or POST form, `VerifyAsync` = confirm/settle/capture on the server). `PaymentService`: start (order Pending and

@@ -9309,6 +9309,46 @@
           }
         }
       },
+      "CheckoutCurrency": {
+        "required": [
+          "code",
+          "symbol",
+          "decimals",
+          "roundingStep",
+          "rate",
+          "gateways"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decimals": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "roundingStep": {
+            "type": "number",
+            "format": "double"
+          },
+          "rate": {
+            "type": "number",
+            "format": "double"
+          },
+          "gateways": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentGatewayView"
+            }
+          }
+        }
+      },
       "CheckoutQuote": {
         "required": [
           "totals",
@@ -9376,6 +9416,12 @@
             "format": "uuid"
           },
           "discountCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currency": {
             "type": [
               "null",
               "string"
@@ -9453,7 +9499,8 @@
           "addresses",
           "countries",
           "shippingMethods",
-          "tax"
+          "tax",
+          "currencies"
         ],
         "type": "object",
         "properties": {
@@ -9499,6 +9546,12 @@
           },
           "tax": {
             "$ref": "#/components/schemas/TaxView"
+          },
+          "currencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckoutCurrency"
+            }
           }
         }
       },
@@ -11654,7 +11707,8 @@
           "itemCount",
           "total",
           "currency",
-          "imageUrl"
+          "imageUrl",
+          "currencySymbol"
         ],
         "type": "object",
         "properties": {
@@ -11690,6 +11744,12 @@
             "type": "string"
           },
           "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currencySymbol": {
             "type": [
               "null",
               "string"
@@ -11732,7 +11792,8 @@
           "refundedTotal",
           "refundable",
           "returnableUntilUtc",
-          "payments"
+          "payments",
+          "currencySymbol"
         ],
         "type": "object",
         "properties": {
@@ -11902,6 +11963,12 @@
             "items": {
               "$ref": "#/components/schemas/PaymentView"
             }
+          },
+          "currencySymbol": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -12251,6 +12318,12 @@
           "expectedTotal": {
             "type": "number",
             "format": "double"
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

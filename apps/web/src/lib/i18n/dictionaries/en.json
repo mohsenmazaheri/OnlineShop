@@ -1378,7 +1378,7 @@
     "placedTitle": "Thank you! Your order is placed.",
     "placedNumber": "Order number: {number}",
     "placedTotal": "Amount to pay: {total}",
-    "placedPayment": "Online payment opens soon. Your items are held until {time}.",
+    "placedPayment": "Your items are held for you until {time}.",
     "continueShopping": "Continue shopping",
     "errors": {
       "generic": "Something went wrong. Please try again.",
@@ -1399,9 +1399,11 @@
       "discount_invalid": "This discount code is not valid.",
       "discount_min_subtotal": "This code needs a larger order.",
       "discount_used_up": "This discount code has been used up.",
-      "discount_already_used": "You have already used this discount code."
+      "discount_already_used": "You have already used this discount code.",
+      "currency_invalid": "The order cannot be placed in this currency. Choose another one."
     },
-    "viewOrder": "View your order"
+    "viewOrder": "View your order",
+    "currencyLabel": "Currency of the order"
   },
   "orders": {
     "title": "My orders",

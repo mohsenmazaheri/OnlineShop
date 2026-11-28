@@ -5,6 +5,8 @@ using OnlineShop.Application.Common;
 using OnlineShop.Application.Customers;
 using OnlineShop.Application.Inventory;
 using OnlineShop.Application.Notifications;
+using OnlineShop.Application.Payments;
+using OnlineShop.Application.Pricing;
 using OnlineShop.Domain.Sales;
 
 namespace OnlineShop.Application.Sales;
@@ -13,7 +15,13 @@ namespace OnlineShop.Application.Sales;
 /// Checkout: what the page starts with, the totals for the customer's choices, and placing the order. Every amount
 /// is computed here from the live cart (rule 5). Placing an order reserves its stock (all or nothing, see
 /// <see cref="StockReservationService"/>), counts the discount code's use, copies everything into the order and
-/// empties the cart, in one transaction. The order then waits for its payment (phase 8) until the reservation ends.
+/// empties the cart, in one transaction. The order then waits for its payment until the reservation ends.
+/// <para>
+/// The order is in the base currency or in another enabled currency that a payment gateway takes. Everything is first
+/// priced in the base currency (discount rules, free-shipping thresholds); then each unit price, the discount and the
+/// shipping are converted like the storefront shows them (<see cref="CurrencyConversion"/>), and the tax is worked
+/// out on the converted amounts. The order keeps the currency and its rate.
+/// </para>
 /// </summary>
 public sealed class CheckoutService(
     IApplicationDbContext db,
@@ -27,12 +35,44 @@ public sealed class CheckoutService(
     IPhoneNumberNormalizer phones,
     ISmsCapability sms,
     OrderNotifier notifier,
+    CurrencyService currencies,
+    IEnumerable<IPaymentGateway> gateways,
     TimeProvider clock,
     IOptions<StoreOptions> store)
 {
     public const long FirstOrderNumber = 1001;
 
-    private sealed record Priced(CheckoutTotals Totals, IReadOnlyList<ShippingOption> Options, ShippingMethod? Method, DiscountCode? Discount, AppError? DiscountError);
+    /// <param name="Currency">What the totals are in (null: the base currency, unconverted).</param>
+    private sealed record Priced(
+        CheckoutTotals Totals, IReadOnlyList<ShippingOption> Options, ShippingMethod? Method, DiscountCode? Discount, AppError? DiscountError, PublicCurrency? Currency);
+
+    /// <summary>The base currency first, then every enabled currency (with a rate) that an enabled gateway takes.</summary>
+    public async Task<IReadOnlyList<CheckoutCurrency>> CurrenciesAsync(CancellationToken cancellationToken = default)
+    {
+        var settings = await currencies.GetPublicAsync(cancellationToken);
+        var baseCode = store.Value.Currency;
+        return settings.Currencies
+            .Select(c => (Currency: c, Gateways: PaymentService.Offered(gateways, c.Code)))
+            .Where(c => c.Currency.Code == baseCode || c.Gateways.Count > 0)
+            .OrderBy(c => c.Currency.Code == baseCode ? 0 : 1)
+            .Select(c => new CheckoutCurrency(c.Currency.Code, c.Currency.Symbol, c.Currency.Decimals, c.Currency.RoundingStep, c.Currency.Rate, c.Gateways))
+            .ToList();
+    }
+
+    /// <summary>
+    /// The currency asked for when the order can be in it; null for the base currency, and for one it cannot be in
+    /// unless <paramref name="strict"/> (placing the order) refuses that.
+    /// </summary>
+    private async Task<Result<PublicCurrency?>> CurrencyAsync(string? code, bool strict, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(code) || CurrencyCodes.Normalize(code) == store.Value.Currency)
+            return (PublicCurrency?)null;
+        var wanted = CurrencyCodes.Normalize(code);
+        var offered = (await CurrenciesAsync(cancellationToken)).FirstOrDefault(c => c.Code == wanted);
+        if (offered is not null)
+            return new PublicCurrency(offered.Code, offered.Symbol, offered.Decimals, offered.RoundingStep, offered.Rate);
+        return strict ? AppError.Validation(CheckoutErrors.CurrencyInvalid, "The order cannot be placed in this currency.") : (PublicCurrency?)null;
+    }
 
     public async Task<CheckoutView> GetAsync(CartOwner owner, string locale, CancellationToken cancellationToken = default)
     {
@@ -46,10 +86,10 @@ public sealed class CheckoutService(
             contact = account is null ? null : new CheckoutContact(account.DisplayName, account.Email, account.PhoneNumber);
             book = await addresses.ListAsync(userId, cancellationToken);
         }
-        var priced = await PriceAsync(cart, null, null, null, new DiscountCustomer(owner.UserId, null, null), locale, cancellationToken);
+        var priced = await PriceAsync(cart, null, null, null, new DiscountCustomer(owner.UserId, null, null), locale, null, cancellationToken);
         return new CheckoutView(
             cart.View, owner.UserId is not null, store.Value.GuestCheckout, owner.UserId is null && !sms.IsEnabled, contact, book,
-            store.Value.ShippingCountryList, priced.Options, await taxes.GetAsync(cancellationToken));
+            store.Value.ShippingCountryList, priced.Options, await taxes.GetAsync(cancellationToken), await CurrenciesAsync(cancellationToken));
     }
 
     public async Task<CheckoutQuote> QuoteAsync(CartOwner owner, CheckoutQuoteRequest request, string locale, CancellationToken cancellationToken = default)
@@ -58,9 +98,10 @@ public sealed class CheckoutService(
         ArgumentNullException.ThrowIfNull(request);
         var cart = await carts.GetForCheckoutAsync(owner, locale, cancellationToken);
         var country = string.IsNullOrWhiteSpace(request.CountryCode) ? null : request.CountryCode.Trim().ToUpperInvariant();
-        var priced = await PriceAsync(cart, country, request.ShippingMethodId, request.DiscountCode, new DiscountCustomer(owner.UserId, null, null), locale, cancellationToken);
+        var currency = (await CurrencyAsync(request.Currency, strict: false, cancellationToken)).Value;
+        var priced = await PriceAsync(cart, country, request.ShippingMethodId, request.DiscountCode, new DiscountCustomer(owner.UserId, null, null), locale, currency, cancellationToken);
         return new CheckoutQuote(
-            priced.Totals, store.Value.Currency, priced.Options, priced.Method?.Id, priced.Discount is not null, priced.DiscountError?.Code, cart.View.HasProblems);
+            priced.Totals, currency?.Code ?? store.Value.Currency, priced.Options, priced.Method?.Id, priced.Discount is not null, priced.DiscountError?.Code, cart.View.HasProblems);
     }
 
     public async Task<Result<PlacedOrderView>> PlaceAsync(CartOwner owner, PlaceOrderRequest request, string locale, CancellationToken cancellationToken = default)
@@ -91,7 +132,10 @@ public sealed class CheckoutService(
         if (email is null && userId is null && !sms.IsEnabled)
             return AppError.Validation(CheckoutErrors.ContactRequired, "Give an email address for the order confirmation.");
 
-        var priced = await PriceAsync(cart, address?.CountryCode, method.Id, request.DiscountCode, new DiscountCustomer(userId, email, phone), locale, cancellationToken);
+        var currency = await CurrencyAsync(request.Currency, strict: true, cancellationToken);
+        if (!currency.IsSuccess)
+            return currency.Error!;
+        var priced = await PriceAsync(cart, address?.CountryCode, method.Id, request.DiscountCode, new DiscountCustomer(userId, email, phone), locale, currency.Value, cancellationToken);
         if (priced.DiscountError is { } discountError)
             return discountError;
         if (priced.Totals.Total != request.ExpectedTotal)
@@ -163,8 +207,8 @@ public sealed class CheckoutService(
             IsPickup = option.IsPickup,
             DiscountCodeId = priced.Discount?.Id,
             DiscountCodeText = priced.Discount?.Code,
-            Currency = store.Value.Currency,
-            ExchangeRate = 1,
+            Currency = priced.Currency?.Code ?? store.Value.Currency,
+            ExchangeRate = priced.Currency?.Rate ?? 1,
             Subtotal = totals.Subtotal,
             Discount = totals.Discount,
             Shipping = totals.Shipping,
@@ -183,7 +227,7 @@ public sealed class CheckoutService(
                 ProductName = item.Line.Name,
                 Sku = item.Sku,
                 VariantLabel = item.Line.VariantLabel,
-                UnitPrice = item.Line.UnitPrice,
+                UnitPrice = priced.Currency is { } c ? CurrencyConversion.Convert(item.Line.UnitPrice, c) : item.Line.UnitPrice,
                 Quantity = item.Line.Quantity,
             });
         }
@@ -232,7 +276,8 @@ public sealed class CheckoutService(
     }
 
     private async Task<Priced> PriceAsync(
-        CheckoutCart cart, string? country, Guid? methodId, string? code, DiscountCustomer customer, string locale, CancellationToken cancellationToken)
+        CheckoutCart cart, string? country, Guid? methodId, string? code, DiscountCustomer customer, string locale, PublicCurrency? currency,
+        CancellationToken cancellationToken)
     {
         var decimals = await DecimalsAsync(cancellationToken);
         var subtotal = cart.View.Subtotal;
@@ -255,8 +300,26 @@ public sealed class CheckoutService(
         var options = methods.Select(m => ShippingMethodService.Option(m, locale, goods, weight, freeShipping)).ToList();
         var method = methods.FirstOrDefault(m => m.Id == methodId);
         var shippingCost = method is null ? 0 : CheckoutPricing.ShippingCost(method, goods, weight, freeShipping);
-        var totals = CheckoutPricing.Totals(subtotal, discountAmount, shippingCost, await taxes.GetAsync(cancellationToken), decimals);
-        return new Priced(totals, options, method, discount, discountError);
+        var tax = await taxes.GetAsync(cancellationToken);
+        var totals = CheckoutPricing.Totals(subtotal, discountAmount, shippingCost, tax, decimals);
+        if (currency is not null)
+            totals = Converted(cart, totals, tax, currency);
+        return new Priced(totals, options, method, discount, discountError, currency);
+    }
+
+    /// <summary>
+    /// The base totals in another currency: each unit price converted (then times the quantity, as the cart shows it),
+    /// the discount and the shipping converted, and the tax worked out again on the converted amounts.
+    /// </summary>
+    public static CheckoutTotals Converted(CheckoutCart cart, CheckoutTotals inBase, TaxView tax, PublicCurrency currency)
+    {
+        ArgumentNullException.ThrowIfNull(cart);
+        ArgumentNullException.ThrowIfNull(inBase);
+        var subtotal = cart.Items.Where(i => i.Line.Problem == CartLineProblem.None)
+            .Sum(i => CurrencyConversion.Convert(i.Line.UnitPrice, currency) * i.Line.Quantity);
+        var discount = Math.Min(CurrencyConversion.Convert(inBase.Discount, currency), subtotal);
+        var shipping = CurrencyConversion.Convert(inBase.Shipping, currency);
+        return CheckoutPricing.Totals(subtotal, discount, shipping, tax, currency.Decimals);
     }
 
     /// <summary>Decimals of the base currency: as the admin set the currency up, else 0 for rial-like currencies and 2 otherwise.</summary>

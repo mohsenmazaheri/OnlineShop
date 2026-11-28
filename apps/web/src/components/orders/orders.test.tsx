@@ -47,6 +47,7 @@ export const sampleOrder = (over: Partial<OrderView> = {}): OrderView => ({
   refundable: 0,
   returnableUntilUtc: null,
   payments: [],
+  currencySymbol: null,
   ...over,
 });
 
@@ -76,6 +77,11 @@ describe("OrderDetails", () => {
     expect(screen.getByText(/Waiting for payment/)).toBeTruthy();
   });
 
+  it("writes a shop-defined currency with its symbol", () => {
+    render(<OrderDetails order={sampleOrder({ currency: "IRT", currencySymbol: "تومان", total: 124990000 })} locale="en" texts={en.orders} />);
+    expect(screen.getByText("124,990,000 تومان")).toBeTruthy();
+  });
+
   it("shows pickup orders without an address", () => {
     render(<OrderDetails order={sampleOrder({ isPickup: true, address: null, trackingCode: null })} locale="en" texts={en.orders} />);
     expect(screen.getByText(en.orders.pickup)).toBeTruthy();
@@ -85,7 +91,7 @@ describe("OrderDetails", () => {
 
 describe("OrderList", () => {
   const page = (over: Partial<OrderPage> = {}): OrderPage => ({
-    items: [{ number: 1002, status: "Pending", orderedUtc: "2026-11-27T09:00:00Z", recipientName: "Sara", email: null, itemCount: 3, total: 50, currency: "EUR", imageUrl: null }],
+    items: [{ number: 1002, status: "Pending", orderedUtc: "2026-11-27T09:00:00Z", recipientName: "Sara", email: null, itemCount: 3, total: 50, currency: "EUR", imageUrl: null, currencySymbol: null }],
     total: 45,
     page: 2,
     pageSize: 20,

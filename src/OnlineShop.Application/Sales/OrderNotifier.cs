@@ -44,9 +44,10 @@ public sealed partial class OrderNotifier(
         var options = store.Value;
         var locale = options.LocaleList.Contains(order.Locale, StringComparer.Ordinal) ? order.Locale : options.DefaultLocale;
         var link = new Uri($"{options.PublicUrl.TrimEnd('/')}/{locale}/{PathFor(order.Id, order.Number, order.CustomerId)}");
+        var symbol = (await OrderQueries.SymbolsAsync(db, cancellationToken)).GetValueOrDefault(order.Currency);
         if (notice == OrderNotice.Refunded && decimal.TryParse(detail, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
-            detail = FormatTotal(amount, order.Currency, locale);
-        var data = new OrderMessageData(order.Number, FormatTotal(order.Total, order.Currency, locale), order.TrackingCarrier, order.TrackingCode, link, detail, note);
+            detail = FormatTotal(amount, order.Currency, locale, symbol);
+        var data = new OrderMessageData(order.Number, FormatTotal(order.Total, order.Currency, locale, symbol), order.TrackingCarrier, order.TrackingCode, link, detail, note);
 
         if (!string.IsNullOrWhiteSpace(order.Email))
         {
@@ -84,8 +85,8 @@ public sealed partial class OrderNotifier(
         }
     }
 
-    /// <summary>"1,047,900 IRR": grouped in the language's way, decimals only when there are any.</summary>
-    public static string FormatTotal(decimal total, string currency, string locale)
+    /// <summary>"1,047,900 IRR" (or the shop's symbol: "104,790 تومان"): grouped in the language's way, decimals only when there are any.</summary>
+    public static string FormatTotal(decimal total, string currency, string locale, string? symbol = null)
     {
         CultureInfo culture;
         try
@@ -96,7 +97,7 @@ public sealed partial class OrderNotifier(
         {
             culture = CultureInfo.InvariantCulture;
         }
-        return $"{total.ToString(decimal.Truncate(total) == total ? "N0" : "N2", culture)} {currency}";
+        return $"{total.ToString(decimal.Truncate(total) == total ? "N0" : "N2", culture)} {(string.IsNullOrWhiteSpace(symbol) ? currency : symbol)}";
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The email about order {Number} ({Notice}) could not be sent.")]
