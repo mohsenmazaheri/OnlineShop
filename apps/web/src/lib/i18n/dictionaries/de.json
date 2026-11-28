@@ -1124,7 +1124,10 @@
     "salesInvoiceNote": "Zeile unter jeder Rechnung",
     "salesReturnDays": "Rückgabefrist (Tage)",
     "salesReturnDaysHint": "Ab Lieferung gezählt; 0 schaltet Rücksendungen ab. EU-Recht: mindestens 14.",
-    "salesSave": "Speichern"
+    "salesSave": "Speichern",
+    "refundHow": "Erstatten",
+    "refundByHand": "Von Hand (Überweisung, bar …)",
+    "refundThroughGateway": "Zurück über {gateway} · {reference} (bis {amount})"
   },
   "footer": {
     "shopping": "Einkaufen",
@@ -1468,7 +1471,9 @@
       "not_payable": "Diese Bestellung kann nicht mehr bezahlt werden.",
       "gateway_invalid": "Wählen Sie eine der angebotenen Zahlungsarten.",
       "too_many": "Zu viele Zahlungsversuche für diese Bestellung. Bitte wenden Sie sich an den Shop.",
-      "gateway_failed": "Die Zahlungsseite konnte nicht geöffnet werden. Versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart."
+      "gateway_failed": "Die Zahlungsseite konnte nicht geöffnet werden. Versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart.",
+      "refund_payment_invalid": "Wählen Sie eine der Zahlungen dieser Bestellung.",
+      "refund_gateway_failed": "Der Zahlungsanbieter hat nicht erstattet, nichts wurde erfasst. Versuchen Sie es erneut oder erstatten Sie von Hand."
     },
     "invoiceTitle": "Rechnung",
     "invoiceDate": "Datum",

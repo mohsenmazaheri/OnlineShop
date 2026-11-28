@@ -1124,7 +1124,10 @@
     "salesInvoiceNote": "Line under every invoice",
     "salesReturnDays": "Return period (days)",
     "salesReturnDaysHint": "Counted from delivery; 0 switches returns off. EU law: at least 14.",
-    "salesSave": "Save"
+    "salesSave": "Save",
+    "refundHow": "Pay back",
+    "refundByHand": "By hand (bank transfer, cash …)",
+    "refundThroughGateway": "Back through {gateway} · {reference} (up to {amount})"
   },
   "footer": {
     "shopping": "Shopping",
@@ -1468,7 +1471,9 @@
       "not_payable": "This order cannot be paid any more.",
       "gateway_invalid": "Choose one of the offered payment methods.",
       "too_many": "Too many payment attempts for this order. Please contact the shop.",
-      "gateway_failed": "The payment page could not be opened. Try again or choose another method."
+      "gateway_failed": "The payment page could not be opened. Try again or choose another method.",
+      "refund_payment_invalid": "Choose one of the order's payments.",
+      "refund_gateway_failed": "The gateway did not pay it back, and nothing was recorded. Try again or refund by hand."
     },
     "invoiceTitle": "Invoice",
     "invoiceDate": "Date",

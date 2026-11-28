@@ -37,7 +37,7 @@ const request = (over: Partial<OrderView["returns"][number]> = {}): OrderView["r
 });
 
 const order = (over: Partial<OrderView>) =>
-  ({ number: 1001, currency: "EUR", refundable: 185, returns: [], actions: { canRefund: false }, ...over }) as unknown as OrderView;
+  ({ number: 1001, currency: "EUR", refundable: 185, returns: [], payments: [], actions: { canRefund: false }, ...over }) as unknown as OrderView;
 
 const call = (n: number) => {
   const [url, init] = fetchMock.mock.calls[n] as unknown as [string, RequestInit];
@@ -66,7 +66,39 @@ describe("OrderReturnsPanel", () => {
     fireEvent.change(screen.getByLabelText(en.admin.refundMethod), { target: { value: "Card" } });
     fireEvent.click(screen.getAllByRole("button", { name: en.admin.refundRecord }).at(-1)!);
     await waitFor(() => expect(router.refresh).toHaveBeenCalled());
-    expect(call(0)).toEqual({ url: "/api/v1/admin/orders/1001/refunds", body: { amount: 90, method: "Card", note: null, returnId: "r1" } });
+    expect(call(0)).toEqual({ url: "/api/v1/admin/orders/1001/refunds", body: { amount: 90, method: "Card", note: null, returnId: "r1", paymentId: null } });
+  });
+
+  it("pays back through the gateway of an online payment, at most what is left of it", async () => {
+    fetchMock.mockImplementation(async () => new Response("40"));
+    const payment = {
+      id: "p1", startedUtc: "2026-11-27T09:00:00Z", gateway: "stripe", gatewayName: "Stripe", amount: 185, currency: "EUR", status: "Succeeded",
+      transactionId: "pi_1", cardMask: null, failure: null, refundableOnline: 40,
+    } as OrderView["payments"][number];
+    render(
+      <OrderReturnsPanel
+        order={order({ payments: [payment], actions: { canRefund: true } as OrderView["actions"] })}
+        texts={en.admin}
+        errors={en.orders.errors}
+        canManage
+        gatewayNames={en.orders.gateways}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: en.admin.refundRecord }));
+    const how = screen.getByLabelText(en.admin.refundHow) as HTMLSelectElement;
+    expect(how.options[0].text).toBe(en.admin.refundThroughGateway.replace("{gateway}", en.orders.gateways.stripe).replace("{reference}", "pi_1").replace("{amount}", "40"));
+    // Through the gateway: no method to type, the amount at most what is left of the payment.
+    expect(screen.queryByLabelText(en.admin.refundMethod)).toBeNull();
+    expect((screen.getByLabelText(`${en.admin.refundAmount} (EUR)`) as HTMLInputElement).value).toBe("40");
+    fireEvent.click(screen.getAllByRole("button", { name: en.admin.refundRecord }).at(-1)!);
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    expect(call(0).body).toEqual({ amount: 40, method: null, note: null, returnId: null, paymentId: "p1" });
+
+    // By hand instead: the method field comes back.
+    fireEvent.click(screen.getByRole("button", { name: en.admin.refundRecord }));
+    fireEvent.change(screen.getByLabelText(en.admin.refundHow), { target: { value: "" } });
+    expect(screen.getByLabelText(en.admin.refundMethod)).toBeTruthy();
   });
 
   it("shows nothing without returns, refunds or orders.manage", () => {

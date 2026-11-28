@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using OnlineShop.Application.Common;
 using OnlineShop.Application.Inventory;
 using OnlineShop.Application.Notifications;
+using OnlineShop.Application.Payments;
 using OnlineShop.Domain.Inventory;
 using OnlineShop.Domain.Sales;
 
@@ -11,9 +12,9 @@ namespace OnlineShop.Application.Sales;
 /// <summary>
 /// Returns and refunds. A customer asks to send items of a delivered order back within the shop's return period (never
 /// more than was ordered, counting earlier returns that were not rejected); staff approve or reject it, and mark the
-/// items received, which puts them back into stock. Refunds are recorded by staff (by hand until the gateways of
-/// phase 8 can refund): never more than was paid in all. Every step goes into the order's history and the customer
-/// is told.
+/// items received, which puts them back into stock. Refunds are recorded by staff, paid back by hand or through the
+/// gateway of an online payment (where its API can): never more than was paid in all, nor more than that payment.
+/// Every step goes into the order's history and the customer is told.
 /// </summary>
 public sealed class ReturnService(
     IApplicationDbContext db,
@@ -21,6 +22,7 @@ public sealed class ReturnService(
     SalesSettingsService settings,
     OrderNotifier notifier,
     ICurrentUser currentUser,
+    IEnumerable<IPaymentGateway> gateways,
     TimeProvider clock)
 {
     public static string ReturnName(long number) => $"R-{number}";
@@ -105,7 +107,9 @@ public sealed class ReturnService(
 
     /// <summary>
     /// Records money paid back. Only for a paid order (it has an invoice), never more than what is still refundable,
-    /// and for a return only once it was received.
+    /// and for a return only once it was received. With <see cref="RecordRefundRequest.PaymentId"/> the gateway pays it
+    /// back first (at most what is left of that payment; also for a payment that arrived for an order that could not
+    /// take it) and the refund is recorded only when the gateway accepted it.
     /// </summary>
     public async Task<Result<decimal>> RefundAsync(long orderNumber, RecordRefundRequest request, CancellationToken cancellationToken = default)
     {
@@ -113,30 +117,79 @@ public sealed class ReturnService(
         var order = await db.Orders.AsNoTracking().Where(o => o.Number == orderNumber).Select(o => new { o.Id, o.Total }).FirstOrDefaultAsync(cancellationToken);
         if (order is null)
             return AppError.NotFound(OrderErrors.NotFound, "Order not found.");
-        if (!await db.Invoices.AnyAsync(i => i.OrderId == order.Id, cancellationToken))
+        var paid = await db.Invoices.AnyAsync(i => i.OrderId == order.Id, cancellationToken);
+        if (!paid && request.PaymentId is null)
             return AppError.Conflict(OrderErrors.NoInvoice, "The order was never paid.");
         if (request.ReturnId is { } returnId
             && !await db.ReturnRequests.AnyAsync(r => r.Id == returnId && r.OrderId == order.Id && r.Status == ReturnStatus.Received, cancellationToken))
             return AppError.Conflict(OrderErrors.ReturnStatusInvalid, "Refund a return once its items were received.");
 
         var refunded = await db.Refunds.Where(r => r.OrderId == order.Id).SumAsync(r => (decimal?)r.Amount, cancellationToken) ?? 0;
-        if (request.Amount > order.Total - refunded)
+        if (paid && request.Amount > order.Total - refunded)
             return AppError.Validation(OrderErrors.RefundTooMuch, "The refunds would exceed what was paid.");
+
+        var method = request.Method?.Trim() ?? "";
+        Guid? paymentId = null;
+        string? reference = null;
+        if (request.PaymentId is { } id)
+        {
+            var online = await RefundOnlineAsync(order.Id, id, request.Amount, cancellationToken);
+            if (!online.IsSuccess)
+                return online.Error!;
+            (method, reference) = online.Value;
+            paymentId = id;
+        }
 
         db.Refunds.Add(new Refund
         {
             OrderId = order.Id,
             ReturnRequestId = request.ReturnId,
             Amount = request.Amount,
-            Method = request.Method.Trim(),
+            Method = method,
             Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
             ActorUserId = currentUser.UserId,
+            PaymentId = paymentId,
+            GatewayReference = reference,
         });
         var amount = request.Amount.ToString(CultureInfo.InvariantCulture);
         db.OrderEvents.Add(new OrderEvent { OrderId = order.Id, Kind = OrderEventKind.Refunded, Text = amount, ActorUserId = currentUser.UserId });
         await db.SaveChangesAsync(cancellationToken);
         await notifier.NotifyAsync(order.Id, OrderNotice.Refunded, amount, null, cancellationToken);
         return refunded + request.Amount;
+    }
+
+    /// <summary>The idempotency key of the next refund of a payment: a retry (after a lost answer) asks for the same one.</summary>
+    public static string RefundKey(Guid paymentId, int earlierRefunds) => $"refund-{paymentId:N}-{earlierRefunds + 1}";
+
+    /// <summary>The gateway pays back (part of) one of the order's confirmed payments; answers the method and the gateway's reference.</summary>
+    private async Task<Result<(string Method, string? Reference)>> RefundOnlineAsync(Guid orderId, Guid paymentId, decimal amount, CancellationToken cancellationToken)
+    {
+        var payment = await db.Payments.AsNoTracking()
+            .Where(p => p.Id == paymentId && p.OrderId == orderId && p.Status == PaymentStatus.Succeeded)
+            .Select(p => new { p.Id, p.Gateway, p.Amount, p.Currency, p.TransactionId, p.Reference })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (payment is null)
+            return AppError.Validation(OrderErrors.RefundPaymentInvalid, "Choose one of the order's payments.");
+        var gateway = gateways.FirstOrDefault(g => g.Key == payment.Gateway && g.IsEnabled && g.CanRefund);
+        if (gateway is null)
+            return AppError.Conflict(OrderErrors.RefundGatewayFailed, "This gateway cannot pay back online; refund by hand.");
+        var earlier = await db.Refunds.Where(r => r.PaymentId == payment.Id).Select(r => r.Amount).ToListAsync(cancellationToken);
+        if (amount > payment.Amount - earlier.Sum())
+            return AppError.Validation(OrderErrors.RefundTooMuch, "The refunds would exceed this payment.");
+
+        GatewayRefundResult result;
+        try
+        {
+            result = await gateway.RefundAsync(new GatewayRefundRequest(
+                payment.Id, RefundKey(payment.Id, earlier.Count), payment.TransactionId, payment.Reference, amount, payment.Currency), cancellationToken);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            result = new GatewayRefundResult(RefundOutcome.Unknown, Failure: "unreachable");
+        }
+        return result.Outcome is RefundOutcome.Refunded or RefundOutcome.Pending
+            ? (gateway.Name, result.Reference)
+            : AppError.Conflict(OrderErrors.RefundGatewayFailed, $"The gateway did not pay back ({result.Failure}); nothing was recorded, try again or refund by hand.");
     }
 
     private sealed record Target(Guid Id, Guid OrderId, long Number, ReturnStatus Status);

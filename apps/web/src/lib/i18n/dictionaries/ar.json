@@ -1124,7 +1124,10 @@
     "salesInvoiceNote": "سطر أسفل كل فاتورة",
     "salesReturnDays": "مهلة الإرجاع (أيام)",
     "salesReturnDaysHint": "تُحسب من التسليم؛ 0 يوقف الإرجاع. القانون الأوروبي: 14 على الأقل.",
-    "salesSave": "حفظ"
+    "salesSave": "حفظ",
+    "refundHow": "طريقة الاسترداد",
+    "refundByHand": "يدويًا (تحويل بنكي، نقدًا …)",
+    "refundThroughGateway": "إعادة عبر {gateway} · {reference} (حتى {amount})"
   },
   "footer": {
     "shopping": "التسوق",
@@ -1468,7 +1471,9 @@
       "not_payable": "لم يعد من الممكن دفع هذا الطلب.",
       "gateway_invalid": "اختر إحدى طرق الدفع المعروضة.",
       "too_many": "محاولات دفع كثيرة جدًا لهذا الطلب. يرجى التواصل مع المتجر.",
-      "gateway_failed": "تعذّر فتح صفحة الدفع. حاول مرة أخرى أو اختر طريقة أخرى."
+      "gateway_failed": "تعذّر فتح صفحة الدفع. حاول مرة أخرى أو اختر طريقة أخرى.",
+      "refund_payment_invalid": "اختر إحدى مدفوعات هذا الطلب.",
+      "refund_gateway_failed": "لم تُعِد بوابة الدفع المبلغ ولم يُسجَّل شيء. حاول مرة أخرى أو استرد يدويًا."
     },
     "invoiceTitle": "فاتورة",
     "invoiceDate": "التاريخ",

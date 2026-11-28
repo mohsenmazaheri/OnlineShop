@@ -27,6 +27,15 @@ public sealed class PaymentApiTests(PaymentApiTests.PaymentFactory factory) : IC
         public bool IsEnabled => true;
         public List<GatewayStartRequest> Started { get; } = [];
         public int Verified { get; private set; }
+        public List<GatewayRefundRequest> Refunds { get; } = [];
+
+        public bool CanRefund => true;
+
+        public Task<GatewayRefundResult> RefundAsync(GatewayRefundRequest request, CancellationToken cancellationToken = default)
+        {
+            Refunds.Add(request);
+            return Task.FromResult(new GatewayRefundResult(RefundOutcome.Refunded, $"BANK-R-{Refunds.Count}"));
+        }
 
         public bool Supports(string currency) => true;
 
@@ -131,6 +140,17 @@ public sealed class PaymentApiTests(PaymentApiTests.PaymentFactory factory) : IC
         Assert.Equal(("Test Bank", PaymentStatus.Succeeded, "RRN-77"), (payment.GatewayName, payment.Status, payment.TransactionId));
         Assert.NotNull(order.Invoice);
         Assert.False(order.Actions.CanPay);
+
+        // Staff pay part of it back through the bank, then the rest is refused (more than the payment).
+        var staffView = await ReadAsync<OrderView>(await admin.GetAsync($"/api/v1/admin/orders/{placed.Number}"));
+        var paid = Assert.Single(staffView.Payments);
+        Assert.Equal(110m, paid.RefundableOnline);
+        Assert.Equal(30m, await ReadAsync<decimal>(await admin.PostAsJsonAsync($"/api/v1/admin/orders/{placed.Number}/refunds", new RecordRefundRequest(30, null, "damaged", null, paid.Id))));
+        var refund = Assert.Single(factory.Bank.Refunds);
+        Assert.Equal(("RRN-77", 30m, "IRR"), (refund.TransactionId, refund.Amount, refund.Currency));
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync($"/api/v1/admin/orders/{placed.Number}/refunds", new RecordRefundRequest(81, null, null, null, paid.Id))).StatusCode);
+        staffView = await ReadAsync<OrderView>(await admin.GetAsync($"/api/v1/admin/orders/{placed.Number}"));
+        Assert.Equal((80m, "Test Bank"), (staffView.Payments[0].RefundableOnline, Assert.Single(staffView.Refunds).Method));
         Assert.Equal(HttpStatusCode.Conflict, (await guest.PostAsJsonAsync($"/api/v1/orders/{placed.Number}/payments?key={key}", new StartPaymentRequest("bank", "en"))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/v1/payments/{Guid.NewGuid()}/return")).StatusCode);
     }

@@ -87,4 +87,10 @@ public sealed class Refund : BaseEntity
     public string? Note { get; set; }
 
     public string? ActorUserId { get; set; }
+
+    /// <summary>The online payment it went back through (null: paid back by hand).</summary>
+    public Guid? PaymentId { get; set; }
+
+    /// <summary>The gateway's id of the refund.</summary>
+    public string? GatewayReference { get; set; }
 }

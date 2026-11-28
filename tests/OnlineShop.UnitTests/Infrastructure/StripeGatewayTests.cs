@@ -160,6 +160,45 @@ public sealed class StripeGatewayTests
     }
 }
 
+public sealed class StripeRefundTests
+{
+    private static readonly Guid PaymentId = Guid.Parse("0190a1b2-0000-7000-8000-000000000003");
+
+    private sealed class OneReply(HttpStatusCode status, string body) : HttpMessageHandler
+    {
+        public (string Url, string? Body, string? Idempotency)? Call { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Call = (request.RequestUri!.ToString(), await request.Content!.ReadAsStringAsync(cancellationToken),
+                request.Headers.TryGetValues("Idempotency-Key", out var keys) ? keys.Single() : null);
+            return new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        }
+    }
+
+    private static async Task<(GatewayRefundResult Result, OneReply Stripe)> RefundAsync(HttpStatusCode status, string body, decimal amount = 25.5m)
+    {
+        var stripe = new OneReply(status, body);
+        var gateway = new StripeGateway(new HttpClient(stripe), Options.Create(new StripeOptions { SecretKey = "sk_test_stub" }), TimeProvider.System);
+        Assert.True(gateway.CanRefund);
+        return (await gateway.RefundAsync(new GatewayRefundRequest(PaymentId, "refund-x-1", "pi_1", "cs_test_1", amount, "EUR")), stripe);
+    }
+
+    [Fact]
+    public async Task Refunds_the_payment_intent_once_per_key()
+    {
+        var (result, stripe) = await RefundAsync(HttpStatusCode.OK, """{"id":"re_1","status":"succeeded"}""");
+        Assert.Equal(new GatewayRefundResult(RefundOutcome.Refunded, "re_1"), result);
+        Assert.Equal(("https://api.stripe.com/v1/refunds", "refund-x-1"), (stripe.Call!.Value.Url, stripe.Call.Value.Idempotency));
+        Assert.Contains("payment_intent=pi_1&amount=2550", stripe.Call.Value.Body, StringComparison.Ordinal);
+
+        Assert.Equal(RefundOutcome.Pending, (await RefundAsync(HttpStatusCode.OK, """{"id":"re_2","status":"pending"}""")).Result.Outcome);
+        Assert.Equal("charge_already_refunded", (await RefundAsync(HttpStatusCode.BadRequest, """{"error":{"code":"charge_already_refunded"}}""")).Result.Failure);
+        Assert.Equal(RefundOutcome.Unknown, (await RefundAsync(HttpStatusCode.BadGateway, "")).Result.Outcome);
+        Assert.Equal("amount_invalid", (await RefundAsync(HttpStatusCode.OK, "{}", amount: 0.001m)).Result.Failure);
+    }
+}
+
 public sealed class StripeWebhookTests
 {
     // A made-up signing secret for the test; never a real endpoint's.

@@ -41,7 +41,13 @@ async function Order({ params }: { params: Params }) {
             <span className="text-xs text-muted">{order.customerId ? texts.orderCustomer : texts.orderGuest}</span>
           </div>
           <OrderActionsPanel order={order} texts={texts} errors={dict.orders.errors} canManage={user.permissions.includes("orders.manage")} />
-          <OrderReturnsPanel order={order} texts={texts} errors={dict.orders.errors} canManage={user.permissions.includes("orders.manage")} />
+          <OrderReturnsPanel
+            order={order}
+            texts={texts}
+            errors={dict.orders.errors}
+            canManage={user.permissions.includes("orders.manage")}
+            gatewayNames={dict.orders.gateways}
+          />
           <OrderDetails order={order} locale={locale} texts={dict.orders} staff invoiceHref={`/${locale}/admin/orders/${order.number}/invoice`} />
         </>
       )}

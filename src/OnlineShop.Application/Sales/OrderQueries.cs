@@ -145,12 +145,15 @@ public sealed class OrderQueries(
         var refunds = await db.Refunds.AsNoTracking().Where(r => r.OrderId == order.Id).OrderBy(r => r.CreatedUtc).ToListAsync(cancellationToken);
         // Customers see the payments that went through; staff every attempt with why it failed.
         var names = gateways.ToDictionary(g => g.Key, g => g.Name, StringComparer.Ordinal);
+        var refunding = gateways.Where(g => g.IsEnabled && g.CanRefund).Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
         var payments = (await db.Payments.AsNoTracking()
                 .Where(p => p.OrderId == order.Id && (staff || p.Status == PaymentStatus.Succeeded))
                 .OrderBy(p => p.StartedUtc).ToListAsync(cancellationToken))
             .Select(p => new Payments.PaymentView(
-                p.StartedUtc, p.Gateway, names.GetValueOrDefault(p.Gateway, p.Gateway), p.Amount, p.Currency, p.Status, p.TransactionId, p.CardMask,
-                staff ? p.Failure : null))
+                p.Id, p.StartedUtc, p.Gateway, names.GetValueOrDefault(p.Gateway, p.Gateway), p.Amount, p.Currency, p.Status, p.TransactionId, p.CardMask,
+                staff ? p.Failure : null,
+                staff && p.Status == PaymentStatus.Succeeded && refunding.Contains(p.Gateway)
+                    ? Math.Max(0, p.Amount - refunds.Where(r => r.PaymentId == p.Id).Sum(r => r.Amount)) : 0))
             .ToList();
 
         // What is still out there to ask back: ordered minus what is in returns that were not rejected.
@@ -187,7 +190,8 @@ public sealed class OrderQueries(
         var actions = OrderTransitions.For(order.Status, order.IsPickup) with
         {
             CanRequestReturn = !staff && returnableUntil is not null && lines.Any(l => l.Returnable > 0),
-            CanRefund = staff && refundable > 0,
+            // Also for money that arrived for an order that could not take it (no invoice): it goes back through its gateway.
+            CanRefund = staff && (refundable > 0 || payments.Any(p => p.RefundableOnline > 0)),
             CanPay = !staff && order.Status == OrderStatus.Pending && order.PaymentDueUtc > clock.GetUtcNow().UtcDateTime
                 && Payments.PaymentService.Offered(gateways, order.Currency).Count > 0,
         };
