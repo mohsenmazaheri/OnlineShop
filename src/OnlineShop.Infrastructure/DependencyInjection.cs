@@ -324,6 +324,10 @@ public static class DependencyInjection
         services.AddHttpClient<Payments.StripeGateway>(c => c.Timeout = TimeSpan.FromSeconds(30));
         services.AddScoped<Application.Payments.IPaymentGateway>(sp => sp.GetRequiredService<Payments.StripeGateway>());
         services.AddSingleton<Payments.StripeWebhook>();
+        services.AddOptions<Payments.PayPalOptions>().Bind(configuration.GetSection(Payments.PayPalOptions.SectionName));
+        services.AddSingleton<Payments.PayPalAccessTokens>();
+        services.AddHttpClient<Payments.PayPalGateway>(c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped<Application.Payments.IPaymentGateway>(sp => sp.GetRequiredService<Payments.PayPalGateway>());
         services.AddSingleton<OnlineShop.Application.Sales.IOrderLinks, Sales.DataProtectionOrderLinks>();
         services.AddHostedService<Search.SearchIndexWorker>();
         AddSearchEngine(services);

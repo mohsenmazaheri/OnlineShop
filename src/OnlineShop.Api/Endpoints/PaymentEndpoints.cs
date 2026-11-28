@@ -102,6 +102,21 @@ public static class PaymentEndpoints
             })
             .ExcludeFromDescription();
 
+        // PayPal's webhook: checked with PayPal itself (404 without a webhook id), then the attempt is completed.
+        app.MapPost($"{Prefix}/paypal/webhook", async (HttpContext http, PayPalGateway paypal, PaymentService payments, CancellationToken ct) =>
+            {
+                if (!paypal.WebhooksConfigured)
+                    return Results.NotFound();
+                using var reader = new StreamReader(http.Request.Body, System.Text.Encoding.UTF8);
+                var payload = await reader.ReadToEndAsync(ct);
+                if (!await paypal.IsSignedAsync(payload, name => http.Request.Headers[name].FirstOrDefault(), ct))
+                    return Results.BadRequest();
+                if (PayPalGateway.Read(payload) is { } e)
+                    await payments.CompleteAsync(e.PaymentId, e.Callback, ct);
+                return Results.Ok();
+            })
+            .ExcludeFromDescription();
+
         // The fake gateway's bank page (development only: 404 unless the test gateway is on).
         app.MapGet($"{Prefix}/{{id:guid}}/test", async (Guid id, IEnumerable<IPaymentGateway> gateways, PaymentService payments, CancellationToken ct) =>
             {

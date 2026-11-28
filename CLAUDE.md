@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–7, 8a–8e (payment core, order currency, ZarinPal, Mellat/Sadad, Stripe); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–7, 8a–8f (payment core, order currency, ZarinPal, Mellat/Sadad, Stripe, PayPal); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -196,7 +196,10 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   token, verify with amount/order check). Shared `IranianBanks`: rials (IRT × 10), 15-digit `OrderId(paymentId)`, Iran time.
   `StripeGateway`: Checkout Session with `capture_method=manual` (minor units, Idempotency-Key), verify always reads the
   stored session (client_reference_id, amount, currency) then captures; `StripeWebhook` (signature check) drives
-  `POST /api/v1/payments/stripe/webhook` → `PaymentService.CompleteAsync`.
+  `POST /api/v1/payments/stripe/webhook` → `PaymentService.CompleteAsync`. `PayPalGateway`: Orders v2 intent CAPTURE
+  (`custom_id` = attempt, `PayPal-Request-Id`, OAuth token cached in `PayPalAccessTokens`), captures only APPROVED,
+  PENDING capture = Unknown; webhook `POST /api/v1/payments/paypal/webhook` checked with PayPal's
+  verify-webhook-signature (raw event inserted unchanged).
 - **Web Push** (optional, off without `WebPush:PublicKey/PrivateKey`; keys from `dotnet run --project src/OnlineShop.Api
   -- generate-vapid-keys`): `PushSubscriptionService` (`push_subscriptions`, personal data, ≤20 per customer, one per
   endpoint, moves to the signed-in account), `IWebPushSender` = `WebPushSender` (RFC 8291 `aes128gcm` + RFC 8292 VAPID
