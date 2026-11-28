@@ -95,6 +95,9 @@ services:
       Payments__Sadad__MerchantId: ${SADAD_MERCHANT_ID:-}
       Payments__Sadad__TerminalId: ${SADAD_TERMINAL_ID:-}
       Payments__Sadad__TerminalKey: ${SADAD_TERMINAL_KEY:-}
+      Payments__Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
+      Payments__Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
+      Payments__Stripe__Currencies: ${STRIPE_CURRENCIES:-EUR,USD,AMD,GBP,CHF,AED}
       # Web Push (optional): off without keys
       WebPush__PublicKey: ${WEBPUSH_PUBLIC_KEY:-}
       WebPush__PrivateKey: ${WEBPUSH_PRIVATE_KEY:-}
