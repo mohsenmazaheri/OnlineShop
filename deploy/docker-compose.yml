@@ -98,6 +98,11 @@ services:
       Payments__Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
       Payments__Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
       Payments__Stripe__Currencies: ${STRIPE_CURRENCIES:-EUR,USD,AMD,GBP,CHF,AED}
+      Payments__PayPal__ClientId: ${PAYPAL_CLIENT_ID:-}
+      Payments__PayPal__ClientSecret: ${PAYPAL_CLIENT_SECRET:-}
+      Payments__PayPal__WebhookId: ${PAYPAL_WEBHOOK_ID:-}
+      Payments__PayPal__Sandbox: ${PAYPAL_SANDBOX:-false}
+      Payments__PayPal__Currencies: ${PAYPAL_CURRENCIES:-EUR,USD,GBP,CHF}
       # Web Push (optional): off without keys
       WebPush__PublicKey: ${WEBPUSH_PUBLIC_KEY:-}
       WebPush__PrivateKey: ${WEBPUSH_PRIVATE_KEY:-}

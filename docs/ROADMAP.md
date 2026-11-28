@@ -792,7 +792,7 @@ deploy/                                     Dockerfileها، docker-compose، ن
   - **۸ج ✅** زرین‌پال (محیط Sandbox).
   - **۸د ✅** به‌پرداخت ملت و سداد.
   - **۸هـ ✅** Stripe (Checkout با capture دستی و Webhook امضاشده).
-  - **۸و ⬜** PayPal (Orders v2 و Webhook).
+  - **۸و ✅** PayPal (Orders v2 و Webhook).
   - **۸ز ⬜** بازپرداخت از راه درگاه (هرجا API آن را دارد) کنار بازپرداخت دستی ۷د.
 - **۸الف ✅:** هستهٔ پرداخت.
   - **درگاه (Strategy):** هر درگاه `IPaymentGateway` است: کلید پایدار (`zarinpal`)، نام، `IsEnabled` (فقط با کلیدهای پیکربندی‌شده)، ارزهایی که می‌پذیرد، `StartAsync` و `VerifyAsync`.
@@ -883,6 +883,24 @@ deploy/                                     Dockerfileها، docker-compose، ن
     - رویدادهای تکراری چیزی را دو بار capture نمی‌کنند و رویدادهای دیگر فقط پذیرفته می‌شوند.
   - شمارهٔ پیگیری همان شناسهٔ PaymentIntent است (`pi_…`) و کارت به شکل «visa •••• 4242» نمایش داده می‌شود.
   - ⚠️ آزمون با Stripe واقعی نیاز به کلید آزمایشی خود فروشگاه دارد. صفحهٔ پرداخت Stripe را یک انسان پر کند (کارت آزمایشی Stripe).
+- **۸و ✅:** PayPal.
+  - **تنظیم** (`Payments:PayPal`؛ در Docker `PAYPAL_*`):
+    - `ClientId` و `ClientSecret` یک REST app (راز). `Sandbox` برای app آزمایشی.
+    - `WebhookId` برای Webhook.
+    - `Currencies`: پیش‌فرض EUR، USD، GBP و CHF (PayPal نه ریال می‌گیرد نه درام).
+  - **Orders v2 (intent CAPTURE):**
+    - توکن دسترسی OAuth یک‌بار گرفته و تا کمی پیش از پایانش نگه داشته می‌شود.
+    - شروع، سفارشی به مبلغ (با `custom_id` = شناسهٔ تلاش، بدون نشانی ارسال) می‌سازد و مشتری به صفحهٔ تأیید PayPal می‌رود. بازگشت با `?token=` یا `?canceled=1`.
+    - تأیید همیشه سفارشِ ثبت‌شدهٔ همین تلاش را می‌خواند و `custom_id`، مبلغ و ارز را می‌سنجد. فقط سفارش «APPROVED» را capture می‌کند؛ «COMPLETED» یعنی قبلاً پرداخت شده.
+    - PayPal پیش از capture چیزی نمی‌گیرد، پس سفارشی که دیگر نمی‌خواهیم خودش منقضی می‌شود.
+    - `PayPal-Request-Id` برای ساخت و capture: تکرار، دو بار انجام نمی‌شود. «ORDER_ALREADY_CAPTURED» دوباره خوانده می‌شود.
+    - capture در انتظار بررسی PayPal (PENDING) «نامعلوم» است و Webhook آن را تمام می‌کند. 429 یا 5xx هم «نامعلوم» است.
+  - **Webhook** (`POST /api/v1/payments/paypal/webhook`، برای `CHECKOUT.ORDER.APPROVED` و `PAYMENT.CAPTURE.COMPLETED`):
+    - هر رویداد با API خود PayPal (`verify-webhook-signature`) بررسی می‌شود و رویداد دقیقاً همان‌طور که رسیده (بدون بازنویسی) فرستاده می‌شود.
+    - بدون `WebhookId`، ۴۰۴ برمی‌گرداند. رویداد تأییدنشده ۴۰۰ می‌گیرد.
+    - مشتری‌ای که پس از تأیید مرورگر را بسته، از همین راه پرداخت‌شده می‌شود.
+  - شمارهٔ پیگیری، شناسهٔ capture در PayPal است.
+  - ⚠️ آزمون با PayPal واقعی به یک app آزمایشی (Sandbox) خود فروشگاه نیاز دارد. ورود و تأیید در صفحهٔ PayPal را یک انسان انجام دهد.
 
 ## فاز ۹ — حسابداری ⬜
 
