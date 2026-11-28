@@ -33,6 +33,13 @@ public sealed class PersonalDataService(
                 Items = o.Items.Select(i => new OrderItemData(i.ProductName, i.UnitPrice, i.Quantity)).ToList()
             })
             .ToListAsync(cancellationToken);
+        var payments = (await db.Payments.AsNoTracking()
+                .Join(db.Orders.Where(o => o.CustomerId == userId), p => p.OrderId, o => o.Id, (p, o) => new
+                {
+                    o.Number, p.StartedUtc, Data = new OrderPaymentData(p.StartedUtc, p.Gateway, p.Amount, p.Currency, p.Status.ToString(), p.TransactionId, p.CardMask),
+                })
+                .ToListAsync(cancellationToken))
+            .OrderBy(p => p.StartedUtc).ToLookup(p => p.Number, p => p.Data);
 
         var cart = await db.CartItems.AsNoTracking()
             .Where(i => i.Cart.CustomerId == userId)
@@ -66,7 +73,7 @@ public sealed class PersonalDataService(
             clock.GetUtcNow().UtcDateTime,
             account,
             await addresses.ListAsync(userId, cancellationToken),
-            orders.Select(o => new OrderData(o.Number, o.OrderedUtc, o.Status.ToString(), o.Subtotal, o.Discount, o.Tax, o.Shipping, o.Total, o.Currency, o.Contact, o.Items)).ToList(),
+            orders.Select(o => new OrderData(o.Number, o.OrderedUtc, o.Status.ToString(), o.Subtotal, o.Discount, o.Tax, o.Shipping, o.Total, o.Currency, o.Contact, o.Items, payments[o.Number].ToList())).ToList(),
             cart,
             compare,
             wishlist,
@@ -122,6 +129,8 @@ public sealed class PersonalDataService(
             .SetProperty(o => o.Line2, (string?)null)
             .SetProperty(o => o.PostalCode, (string?)null)
             .SetProperty(o => o.Note, (string?)null), cancellationToken);
+        await db.Payments.Where(p => db.Orders.IgnoreQueryFilters().Any(o => o.Id == p.OrderId && o.CustomerId == userId))
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.CardMask, (string?)null), cancellationToken);
 
         await data.EraseAsync(userId);
         return true;

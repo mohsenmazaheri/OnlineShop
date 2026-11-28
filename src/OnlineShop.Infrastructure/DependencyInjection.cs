@@ -306,6 +306,8 @@ public static class DependencyInjection
         services.AddHostedService<Inventory.ReservationExpiryWorker>();
         services.AddHostedService<Catalog.SaleExpiryWorker>();
         services.AddHostedService<Sales.SalesMaintenanceWorker>();
+        // Payment gateways (each one is offered only when configured).
+        services.AddSingleton<Application.Payments.IPaymentGateway, Payments.TestPaymentGateway>();
         services.AddSingleton<OnlineShop.Application.Sales.IOrderLinks, Sales.DataProtectionOrderLinks>();
         services.AddHostedService<Search.SearchIndexWorker>();
         AddSearchEngine(services);

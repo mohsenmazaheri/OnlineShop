@@ -38,7 +38,7 @@ export const sampleOrder = (over: Partial<OrderView> = {}): OrderView => ({
     { atUtc: "2026-11-27T10:00:00Z", kind: "StatusChanged", status: "Paid", text: null, isInternal: false, byStaff: true },
     { atUtc: "2026-11-27T10:05:00Z", kind: "Note", status: null, text: "Packed by Ali", isInternal: true, byStaff: true },
   ],
-  actions: { canMarkPaid: false, canShip: false, canComplete: true, canCancel: false, canRequestReturn: false, canRefund: false },
+  actions: { canMarkPaid: false, canShip: false, canComplete: true, canCancel: false, canRequestReturn: false, canRefund: false, canPay: false },
   customerId: null,
   invoice: null,
   returns: [],
@@ -46,6 +46,7 @@ export const sampleOrder = (over: Partial<OrderView> = {}): OrderView => ({
   refundedTotal: 0,
   refundable: 0,
   returnableUntilUtc: null,
+  payments: [],
   ...over,
 });
 

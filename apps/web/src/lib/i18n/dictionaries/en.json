@@ -1462,7 +1462,11 @@
       "return_not_found": "This return was not found.",
       "return_status_invalid": "The return is no longer in a state that allows this; reload the page.",
       "refund_invalid": "Enter an amount above zero and how it was paid back.",
-      "refund_too_much": "The refunds would exceed what was paid."
+      "refund_too_much": "The refunds would exceed what was paid.",
+      "not_payable": "This order cannot be paid any more.",
+      "gateway_invalid": "Choose one of the offered payment methods.",
+      "too_many": "Too many payment attempts for this order. Please contact the shop.",
+      "gateway_failed": "The payment page could not be opened. Try again or choose another method."
     },
     "invoiceTitle": "Invoice",
     "invoiceDate": "Date",
@@ -1501,6 +1505,34 @@
     "historyReturnApproved": "Return {number} approved",
     "historyReturnRejected": "Return {number} not accepted",
     "historyReturnReceived": "Return {number} received",
-    "historyRefunded": "Refunded {amount}"
+    "historyRefunded": "Refunded {amount}",
+    "payTitle": "Pay online",
+    "payChoose": "Payment method",
+    "payNow": "Pay now",
+    "payGoing": "Going to the payment page…",
+    "gateways": {
+      "test": "Test payment",
+      "zarinpal": "ZarinPal",
+      "mellat": "Bank Mellat (Behpardakht)",
+      "sadad": "Sadad (Bank Melli)",
+      "stripe": "Card (Stripe)",
+      "paypal": "PayPal"
+    },
+    "paymentNotice": {
+      "paid": "Thank you: your payment was received.",
+      "failed": "The payment did not go through. You can try again.",
+      "canceled": "The payment was canceled. You can try again.",
+      "pending": "The payment could not be confirmed yet. Money taken without confirmation is given back automatically."
+    },
+    "paymentsTitle": "Payments",
+    "paymentReference": "Reference",
+    "paymentStatus": {
+      "Started": "Started",
+      "Verifying": "Being confirmed",
+      "Succeeded": "Paid",
+      "Failed": "Failed",
+      "Canceled": "Canceled",
+      "Expired": "Not completed"
+    }
   }
 }

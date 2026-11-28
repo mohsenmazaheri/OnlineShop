@@ -43,6 +43,8 @@ public interface IApplicationDbContext
     DbSet<ReturnRequest> ReturnRequests { get; }
     DbSet<ReturnLine> ReturnLines { get; }
     DbSet<Refund> Refunds { get; }
+
+    DbSet<Payment> Payments { get; }
     DbSet<SalesSettings> SalesSettings { get; }
     DbSet<PushSubscription> PushSubscriptions { get; }
     DbSet<PhoneVerificationCode> PhoneVerificationCodes { get; }

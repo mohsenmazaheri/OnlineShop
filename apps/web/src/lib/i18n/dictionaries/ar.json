@@ -1462,7 +1462,11 @@
       "return_not_found": "لم يُعثر على هذا الإرجاع.",
       "return_status_invalid": "لم تعد حالة الإرجاع تسمح بذلك؛ أعد تحميل الصفحة.",
       "refund_invalid": "أدخل مبلغًا أكبر من صفر وطريقة الاسترداد.",
-      "refund_too_much": "ستتجاوز المبالغ المستردة ما دُفع."
+      "refund_too_much": "ستتجاوز المبالغ المستردة ما دُفع.",
+      "not_payable": "لم يعد من الممكن دفع هذا الطلب.",
+      "gateway_invalid": "اختر إحدى طرق الدفع المعروضة.",
+      "too_many": "محاولات دفع كثيرة جدًا لهذا الطلب. يرجى التواصل مع المتجر.",
+      "gateway_failed": "تعذّر فتح صفحة الدفع. حاول مرة أخرى أو اختر طريقة أخرى."
     },
     "invoiceTitle": "فاتورة",
     "invoiceDate": "التاريخ",
@@ -1501,6 +1505,34 @@
     "historyReturnApproved": "قُبل الإرجاع {number}",
     "historyReturnRejected": "لم يُقبل الإرجاع {number}",
     "historyReturnReceived": "استُلمت منتجات الإرجاع {number}",
-    "historyRefunded": "استُرد {amount}"
+    "historyRefunded": "استُرد {amount}",
+    "payTitle": "الدفع عبر الإنترنت",
+    "payChoose": "طريقة الدفع",
+    "payNow": "ادفع الآن",
+    "payGoing": "جارٍ الانتقال إلى صفحة الدفع…",
+    "gateways": {
+      "test": "دفع تجريبي",
+      "zarinpal": "ZarinPal",
+      "mellat": "بنك ملت (Behpardakht)",
+      "sadad": "سداد (بنك ملي)",
+      "stripe": "بطاقة (Stripe)",
+      "paypal": "PayPal"
+    },
+    "paymentNotice": {
+      "paid": "شكرًا لك: تم استلام دفعتك.",
+      "failed": "لم تتم عملية الدفع. يمكنك المحاولة مرة أخرى.",
+      "canceled": "أُلغيت عملية الدفع. يمكنك المحاولة مرة أخرى.",
+      "pending": "لم يتم تأكيد الدفع بعد. أي مبلغ اقتُطع دون تأكيد يُعاد تلقائيًا."
+    },
+    "paymentsTitle": "المدفوعات",
+    "paymentReference": "المرجع",
+    "paymentStatus": {
+      "Started": "بدأ",
+      "Verifying": "قيد التأكيد",
+      "Succeeded": "مدفوع",
+      "Failed": "فشل",
+      "Canceled": "ملغى",
+      "Expired": "غير مكتمل"
+    }
   }
 }

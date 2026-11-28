@@ -231,11 +231,16 @@ public sealed class OrderLifecycleTests : DemoCatalogTestBase
             var carts = new CartService(db, Options.Create(Store));
             await carts.AddAsync(new CartOwner(null, CartService.NewGuestToken()), new AddToCartRequest(number, null, 1), "en");
             await carts.AddAsync(new CartOwner("u-1", null), new AddToCartRequest(number, null, 1), "en");
+            // A payment the customer never came back from.
+            var orderId = await db.Orders.Where(o => o.Number == order.Number).Select(o => o.Id).SingleAsync();
+            db.Payments.Add(new Payment { OrderId = orderId, Gateway = "fake", Amount = order.Total, Currency = order.Currency, Locale = "en", StartedUtc = Database.Clock.GetUtcNow().UtcDateTime });
+            await db.SaveChangesAsync();
         }
         var services = new ServiceCollection();
         services.AddScoped(_ => Database.CreateContext());
         services.AddScoped(sp => Kit.Lifecycle(sp.GetRequiredService<AppDbContext>()));
         services.AddScoped(sp => new CartService(sp.GetRequiredService<AppDbContext>(), Options.Create(Store)));
+        services.AddScoped(sp => Kit.Payments(sp.GetRequiredService<AppDbContext>()));
         await using var provider = services.BuildServiceProvider();
         var worker = new SalesMaintenanceWorker(provider.GetRequiredService<IServiceScopeFactory>(), Database.Clock, NullLogger<SalesMaintenanceWorker>.Instance);
 
@@ -245,6 +250,7 @@ public sealed class OrderLifecycleTests : DemoCatalogTestBase
         await using var check = Database.CreateContext();
         Assert.Equal(OrderStatus.Canceled, await check.Orders.Where(o => o.Number == order.Number).Select(o => o.Status).SingleAsync());
         Assert.Equal(["u-1"], await check.Carts.Select(c => c.CustomerId).ToListAsync());
+        Assert.Equal(PaymentStatus.Expired, await check.Payments.Select(p => p.Status).SingleAsync());
 
         // Without the services the run logs and returns.
         await using var empty = new ServiceCollection().BuildServiceProvider();

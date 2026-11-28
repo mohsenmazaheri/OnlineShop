@@ -10,6 +10,7 @@ import { joinParts } from "@/lib/i18n/format-list";
 import { formatMoney, formatNumber } from "@/lib/i18n/format-money";
 import { imageVariant } from "@/lib/media/image";
 import { formatOrderNumber, historyText, statusTint } from "@/lib/orders/format";
+import { gatewayLabel } from "@/lib/payments/client";
 
 type Texts = Dictionary["orders"];
 
@@ -108,6 +109,38 @@ export function OrderDetails({ order, locale, texts, staff = false, invoiceHref,
                   </span>
                 </span>
                 <span className="font-bold">{money(refund.amount)}</span>
+              </p>
+            ))}
+          </section>
+        )}
+
+        {order.payments.length > 0 && (
+          <section className={section} aria-labelledby="order-payments">
+            <h2 id="order-payments" className="font-bold">
+              {texts.paymentsTitle}
+            </h2>
+            {order.payments.map((p, index) => (
+              <p key={index} className="flex flex-wrap justify-between gap-2 text-sm">
+                <span>
+                  {gatewayLabel({ key: p.gateway, name: p.gatewayName }, texts.gateways as Record<string, string>)} · {texts.paymentStatus[p.status]}
+                  <span className="block text-xs text-muted">
+                    {formatDate(p.startedUtc, locale, true)}
+                    {p.transactionId && (
+                      <>
+                        {` · ${texts.paymentReference}: `}
+                        <span dir="ltr">{p.transactionId}</span>
+                      </>
+                    )}
+                    {p.cardMask && (
+                      <>
+                        {" · "}
+                        <span dir="ltr">{p.cardMask}</span>
+                      </>
+                    )}
+                    {staff && p.failure && ` · ${p.failure}`}
+                  </span>
+                </span>
+                <span className="font-bold">{formatMoney(p.amount, p.currency, locale)}</span>
               </p>
             ))}
           </section>

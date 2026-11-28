@@ -30,7 +30,7 @@ const delivered = (over: Partial<OrderView> = {}): OrderView =>
     status: "Completed",
     invoice: { number: 7, issuedUtc: "2026-11-27T10:00:00Z" },
     returnableUntilUtc: "2026-12-11T10:00:00Z",
-    actions: { canMarkPaid: false, canShip: false, canComplete: false, canCancel: false, canRequestReturn: true, canRefund: false },
+    actions: { canMarkPaid: false, canShip: false, canComplete: false, canCancel: false, canRequestReturn: true, canRefund: false, canPay: false },
     ...over,
   });
 

@@ -6,7 +6,8 @@ using OnlineShop.Application.Sales;
 namespace OnlineShop.Infrastructure.Sales;
 
 /// <summary>
-/// Every minute: cancels the unpaid orders whose payment time ran out; once an hour: deletes guest carts nobody touched
+/// Every minute: cancels the unpaid orders whose payment time ran out and closes payment attempts nobody came back
+/// from; once an hour: deletes guest carts nobody touched
 /// for <see cref="CartService.AbandonedGuestCartDays"/> days. Failures are logged and retried at the next tick.
 /// </summary>
 public sealed partial class SalesMaintenanceWorker(IServiceScopeFactory scopes, TimeProvider clock, ILogger<SalesMaintenanceWorker> logger) : BackgroundService
@@ -44,6 +45,7 @@ public sealed partial class SalesMaintenanceWorker(IServiceScopeFactory scopes, 
             var canceled = await scope.ServiceProvider.GetRequiredService<OrderLifecycleService>().CancelExpiredAsync(cancellationToken);
             if (canceled > 0)
                 LogCanceled(logger, canceled);
+            await scope.ServiceProvider.GetRequiredService<Application.Payments.PaymentService>().ExpireStaleAsync(cancellationToken);
 
             var now = clock.GetUtcNow();
             if (now - _lastCartCleanup >= CartCleanupInterval)

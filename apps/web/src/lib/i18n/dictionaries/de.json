@@ -1462,7 +1462,11 @@
       "return_not_found": "Diese Rücksendung wurde nicht gefunden.",
       "return_status_invalid": "Der Status der Rücksendung erlaubt das nicht mehr; laden Sie die Seite neu.",
       "refund_invalid": "Geben Sie einen Betrag über null und den Erstattungsweg ein.",
-      "refund_too_much": "Die Erstattungen würden den bezahlten Betrag übersteigen."
+      "refund_too_much": "Die Erstattungen würden den bezahlten Betrag übersteigen.",
+      "not_payable": "Diese Bestellung kann nicht mehr bezahlt werden.",
+      "gateway_invalid": "Wählen Sie eine der angebotenen Zahlungsarten.",
+      "too_many": "Zu viele Zahlungsversuche für diese Bestellung. Bitte wenden Sie sich an den Shop.",
+      "gateway_failed": "Die Zahlungsseite konnte nicht geöffnet werden. Versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart."
     },
     "invoiceTitle": "Rechnung",
     "invoiceDate": "Datum",
@@ -1501,6 +1505,34 @@
     "historyReturnApproved": "Rücksendung {number} genehmigt",
     "historyReturnRejected": "Rücksendung {number} nicht angenommen",
     "historyReturnReceived": "Rücksendung {number} eingegangen",
-    "historyRefunded": "{amount} erstattet"
+    "historyRefunded": "{amount} erstattet",
+    "payTitle": "Online bezahlen",
+    "payChoose": "Zahlungsart",
+    "payNow": "Jetzt bezahlen",
+    "payGoing": "Weiter zur Zahlungsseite…",
+    "gateways": {
+      "test": "Testzahlung",
+      "zarinpal": "ZarinPal",
+      "mellat": "Bank Mellat (Behpardakht)",
+      "sadad": "Sadad (Bank Melli)",
+      "stripe": "Karte (Stripe)",
+      "paypal": "PayPal"
+    },
+    "paymentNotice": {
+      "paid": "Danke: Ihre Zahlung ist eingegangen.",
+      "failed": "Die Zahlung ist nicht durchgegangen. Sie können es erneut versuchen.",
+      "canceled": "Die Zahlung wurde abgebrochen. Sie können es erneut versuchen.",
+      "pending": "Die Zahlung konnte noch nicht bestätigt werden. Ohne Bestätigung abgebuchtes Geld wird automatisch zurückgegeben."
+    },
+    "paymentsTitle": "Zahlungen",
+    "paymentReference": "Referenz",
+    "paymentStatus": {
+      "Started": "Begonnen",
+      "Verifying": "Wird bestätigt",
+      "Succeeded": "Bezahlt",
+      "Failed": "Fehlgeschlagen",
+      "Canceled": "Abgebrochen",
+      "Expired": "Nicht abgeschlossen"
+    }
   }
 }

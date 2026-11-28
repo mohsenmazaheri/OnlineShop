@@ -33,14 +33,32 @@ public sealed class OrderLifecycleService(
 {
     public static string ReservationReference(long number) => $"order:{number}";
 
+    /// <summary>Staff record a payment made outside the shop (card to card, cash).</summary>
     public Task<Result<OrderStatus>> MarkPaidAsync(long number, OrderActionRequest request, CancellationToken cancellationToken = default) =>
-        ChangeAsync(number, OrderStatus.Pending, OrderStatus.Paid, request?.Text, OrderNotice.Paid, cancellationToken, async (order, ct) =>
+        PayAsync(number, request?.Text, bySystem: false, cancellationToken);
+
+    /// <summary>A payment gateway confirmed the money (no staff member acts); <paramref name="reference"/> is for staff.</summary>
+    public Task<Result<OrderStatus>> MarkPaidByGatewayAsync(long number, string reference, CancellationToken cancellationToken = default) =>
+        PayAsync(number, reference, bySystem: true, cancellationToken);
+
+    private Task<Result<OrderStatus>> PayAsync(long number, string? text, bool bySystem, CancellationToken cancellationToken) =>
+        ChangeAsync(number, OrderStatus.Pending, OrderStatus.Paid, text, OrderNotice.Paid, cancellationToken, async (order, ct) =>
         {
             var error = await SellAsync(order, ct);
             if (error is null)
                 await IssueInvoiceAsync(order, ct);
             return error;
-        });
+        }, bySystem);
+
+    /// <summary>A note of the shop itself for staff (a payment that needs attention).</summary>
+    public async Task AddSystemNoteAsync(long number, string text, CancellationToken cancellationToken = default)
+    {
+        var id = await db.Orders.Where(o => o.Number == number).Select(o => (Guid?)o.Id).FirstOrDefaultAsync(cancellationToken);
+        if (id is null)
+            return;
+        db.OrderEvents.Add(new OrderEvent { OrderId = id.Value, Kind = OrderEventKind.Note, Text = text.Length > 1000 ? text[..1000] : text, IsInternal = true });
+        await db.SaveChangesAsync(cancellationToken);
+    }
 
     public Task<Result<OrderStatus>> CompleteAsync(long number, OrderActionRequest request, CancellationToken cancellationToken = default) =>
         ChangeAsync(number, null, OrderStatus.Completed, request?.Text, null, cancellationToken, async (order, ct) =>

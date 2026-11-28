@@ -51,7 +51,10 @@ public sealed record AccountData(
     IReadOnlyList<string> Roles);
 
 public sealed record OrderData(long Number, DateTime OrderedUtc, string Status, decimal Subtotal, decimal Discount, decimal Tax, decimal Shipping,
-    decimal Total, string Currency, OrderContactData Contact, IReadOnlyList<OrderItemData> Items);
+    decimal Total, string Currency, OrderContactData Contact, IReadOnlyList<OrderItemData> Items, IReadOnlyList<OrderPaymentData> Payments);
+
+/// <summary>An online payment attempt of an order (the card number only as the gateway masked it).</summary>
+public sealed record OrderPaymentData(DateTime StartedUtc, string Gateway, decimal Amount, string Currency, string Status, string? TransactionId, string? CardMask);
 
 /// <summary>Who an order went to and where (empty after the account was erased).</summary>
 public sealed record OrderContactData(

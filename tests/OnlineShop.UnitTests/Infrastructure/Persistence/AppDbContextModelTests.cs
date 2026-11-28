@@ -97,6 +97,14 @@ public sealed class AppDbContextModelTests : IDisposable
     }
 
     [Fact]
+    public void Payment_status_check_constraint_lists_every_enum_value()
+    {
+        var sql = AppDbContext.BuildPaymentStatusCheckSql();
+
+        Assert.All(Enum.GetNames<PaymentStatus>(), name => Assert.Contains($"'{name}'", sql));
+    }
+
+    [Fact]
     public async Task Soft_deleted_rows_are_hidden_from_queries_unless_filters_are_ignored()
     {
         await using (var db = _database.CreateContext())
