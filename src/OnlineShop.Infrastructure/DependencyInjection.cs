@@ -320,6 +320,10 @@ public static class DependencyInjection
         services.AddOptions<Payments.SadadOptions>().Bind(configuration.GetSection(Payments.SadadOptions.SectionName));
         services.AddHttpClient<Payments.SadadGateway>(c => c.Timeout = TimeSpan.FromSeconds(20));
         services.AddScoped<Application.Payments.IPaymentGateway>(sp => sp.GetRequiredService<Payments.SadadGateway>());
+        services.AddOptions<Payments.StripeOptions>().Bind(configuration.GetSection(Payments.StripeOptions.SectionName));
+        services.AddHttpClient<Payments.StripeGateway>(c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped<Application.Payments.IPaymentGateway>(sp => sp.GetRequiredService<Payments.StripeGateway>());
+        services.AddSingleton<Payments.StripeWebhook>();
         services.AddSingleton<OnlineShop.Application.Sales.IOrderLinks, Sales.DataProtectionOrderLinks>();
         services.AddHostedService<Search.SearchIndexWorker>();
         AddSearchEngine(services);

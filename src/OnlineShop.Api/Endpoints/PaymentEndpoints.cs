@@ -86,6 +86,22 @@ public static class PaymentEndpoints
             })
             .ExcludeFromDescription();
 
+        // Stripe's webhook: completes payments whose customer never came back (signed by Stripe; 404 without a secret).
+        app.MapPost($"{Prefix}/stripe/webhook", async (HttpContext http, StripeWebhook webhook, PaymentService payments, CancellationToken ct) =>
+            {
+                if (!webhook.IsConfigured)
+                    return Results.NotFound();
+                using var reader = new StreamReader(http.Request.Body, System.Text.Encoding.UTF8);
+                var payload = await reader.ReadToEndAsync(ct);
+                if (!webhook.IsSigned(payload, http.Request.Headers["Stripe-Signature"]))
+                    return Results.BadRequest();
+                // Other events, and attempts the shop does not know, are acknowledged and left alone.
+                if (StripeWebhook.Read(payload) is { } session)
+                    await payments.CompleteAsync(session.PaymentId, session.Callback, ct);
+                return Results.Ok();
+            })
+            .ExcludeFromDescription();
+
         // The fake gateway's bank page (development only: 404 unless the test gateway is on).
         app.MapGet($"{Prefix}/{{id:guid}}/test", async (Guid id, IEnumerable<IPaymentGateway> gateways, PaymentService payments, CancellationToken ct) =>
             {
