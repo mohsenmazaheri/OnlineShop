@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using OnlineShop.Domain.Accounting;
 using OnlineShop.Domain.Accounts;
 using OnlineShop.Domain.Catalog;
 using OnlineShop.Domain.Content;
@@ -45,6 +46,14 @@ public interface IApplicationDbContext
     DbSet<Refund> Refunds { get; }
 
     DbSet<Payment> Payments { get; }
+
+    DbSet<LedgerAccount> LedgerAccounts { get; }
+
+    DbSet<JournalEntry> JournalEntries { get; }
+
+    DbSet<JournalLine> JournalLines { get; }
+
+    DbSet<AccountingSettings> AccountingSettings { get; }
     DbSet<SalesSettings> SalesSettings { get; }
     DbSet<PushSubscription> PushSubscriptions { get; }
     DbSet<PhoneVerificationCode> PhoneVerificationCodes { get; }

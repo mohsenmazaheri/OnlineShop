@@ -146,6 +146,7 @@ app.MapCheckoutEndpoints();
 app.MapOrderEndpoints();
 app.MapPushEndpoints();
 app.MapPaymentEndpoints();
+app.MapAccountingEndpoints();
 app.MapCurrencyEndpoints();
 app.MapBrandingEndpoints();
 app.MapCatalogAdminEndpoints();

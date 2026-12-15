@@ -1142,6 +1142,148 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/accounting/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The chart of accounts in tree order with what was posted up to a date (headers add up their children). */
+        get: operations["ListLedgerAccounts"];
+        put?: never;
+        /** Add an account (a sub-account goes under a header of the same kind). */
+        post: operations["CreateLedgerAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounting/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The journal: drafts first, then the newest posted entries, by dates, account, text or number. */
+        get: operations["ListJournalEntries"];
+        put?: never;
+        /** Write a draft entry (not yet in the books). */
+        post: operations["CreateJournalEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounting/entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One entry with its lines and what may still be done with it. */
+        get: operations["GetJournalEntry"];
+        /** Change a draft entry (a posted one never changes). */
+        put: operations["UpdateJournalEntry"];
+        post?: never;
+        /** Delete a draft entry. */
+        delete: operations["DeleteJournalEntry"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounting/trial-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every account's posted debits, credits and balance up to a date (today by default). */
+        get: operations["GetTrialBalance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounting/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The closed period and the books' currency. */
+        get: operations["GetAccountingSettings"];
+        /** Close the books up to a date (nothing posted on or before it); empty opens them. */
+        put: operations["SaveAccountingSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounting/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an account; one with entries keeps its kind and side, the shop's own accounts stay active. */
+        put: operations["UpdateLedgerAccount"];
+        post?: never;
+        /** Delete an account nothing was booked to, without sub-accounts and not one of the shop's own. */
+        delete: operations["DeleteLedgerAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounting/entries/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put a balanced draft into the books; answers its number. */
+        post: operations["PostJournalEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounting/entries/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo a posted entry with a reversing entry (today by default); answers its number. */
+        post: operations["ReverseJournalEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/currencies": {
         parameters: {
             query?: never;
@@ -3028,6 +3170,34 @@ export interface components {
             externalLogins: string[];
             roles: string[];
         };
+        AccountingSettingsView: {
+            /** Format: date */
+            lockedUntil: null | string;
+            currency: string;
+        };
+        /** @enum {unknown} */
+        AccountType: "Asset" | "Liability" | "Equity" | "Income" | "Expense";
+        AccountView: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            type: components["schemas"]["AccountType"];
+            /** Format: uuid */
+            parentId: null | string;
+            isPostable: boolean;
+            isActive: boolean;
+            isContra: boolean;
+            systemRole: null | string;
+            /** Format: int32 */
+            depth: number;
+            /** Format: double */
+            debit: number;
+            /** Format: double */
+            credit: number;
+            /** Format: double */
+            balance: number;
+        };
         ActiveReservationView: {
             /** Format: uuid */
             id: string;
@@ -3493,6 +3663,71 @@ export interface components {
         };
         /** @enum {unknown} */
         DiscountKind: "Percent" | "Amount" | "FreeShipping";
+        EntryLineView: {
+            /** Format: uuid */
+            accountId: string;
+            accountCode: string;
+            accountName: string;
+            /** Format: double */
+            debit: number;
+            /** Format: double */
+            credit: number;
+            memo: null | string;
+            currency: null | string;
+            /** Format: double */
+            currencyAmount: null | number;
+        };
+        EntryPage: {
+            items: components["schemas"]["EntrySummary"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+        };
+        EntrySummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            number: null | number;
+            /** Format: date */
+            date: string;
+            description: string;
+            status: components["schemas"]["JournalEntryStatus"];
+            /** Format: double */
+            total: number;
+            automatic: boolean;
+            reversed: boolean;
+            isReversal: boolean;
+        };
+        EntryView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            number: null | number;
+            /** Format: date */
+            date: string;
+            description: string;
+            status: components["schemas"]["JournalEntryStatus"];
+            sourceKey: null | string;
+            automatic: boolean;
+            /** Format: uuid */
+            reversesId: null | string;
+            /** Format: int64 */
+            reversesNumber: null | number;
+            /** Format: uuid */
+            reversedById: null | string;
+            /** Format: int64 */
+            reversedByNumber: null | number;
+            /** Format: date-time */
+            postedUtc: null | string;
+            /** Format: double */
+            total: number;
+            lines: components["schemas"]["EntryLineView"][];
+            canEdit: boolean;
+            canReverse: boolean;
+        };
         ExternalLoginsView: {
             available: string[];
             linked: string[];
@@ -3607,6 +3842,17 @@ export interface components {
             minimumStock: null | number;
             /** Format: double */
             averageCost: null | number;
+        };
+        /** @enum {unknown} */
+        JournalEntryStatus: "Draft" | "Posted";
+        JournalLineInput: {
+            /** Format: uuid */
+            accountId: string;
+            /** Format: double */
+            debit: number;
+            /** Format: double */
+            credit: number;
+            memo: null | string;
         };
         LandingAlternate: {
             locale: string;
@@ -4438,6 +4684,11 @@ export interface components {
             canReject: boolean;
             canReceive: boolean;
         };
+        ReverseEntryRequest: {
+            /** Format: date */
+            date: null | string;
+            reason: null | string;
+        };
         ReviewAdminList: {
             items: components["schemas"]["ReviewAdminRow"][];
             /** Format: int32 */
@@ -4507,6 +4758,20 @@ export interface components {
             /** Format: int32 */
             returnDays: number;
         };
+        SaveAccountingSettingsRequest: {
+            /** Format: date */
+            lockedUntil: null | string;
+        };
+        SaveAccountRequest: {
+            code: string;
+            name: string;
+            type: components["schemas"]["AccountType"];
+            /** Format: uuid */
+            parentId: null | string;
+            isPostable: boolean;
+            isActive: boolean;
+            isContra: boolean;
+        };
         SaveBrandingRequest: {
             primaryColor: string;
             corners: components["schemas"]["CornerStyle"];
@@ -4571,6 +4836,12 @@ export interface components {
             productName: string;
             /** Format: date-time */
             addedUtc: string;
+        };
+        SaveEntryRequest: {
+            /** Format: date */
+            date: string;
+            description: string;
+            lines: components["schemas"]["JournalLineInput"][];
         };
         SaveItemSettingsRequest: {
             sku: string;
@@ -5100,6 +5371,31 @@ export interface components {
             quantity: number;
             reference: null | string;
             note: null | string;
+        };
+        TrialBalance: {
+            /** Format: date */
+            asOf: string;
+            currency: string;
+            rows: components["schemas"]["TrialBalanceRow"][];
+            /** Format: double */
+            totalDebit: number;
+            /** Format: double */
+            totalCredit: number;
+        };
+        TrialBalanceRow: {
+            /** Format: uuid */
+            accountId: string;
+            code: string;
+            name: string;
+            type: components["schemas"]["AccountType"];
+            /** Format: double */
+            debit: number;
+            /** Format: double */
+            credit: number;
+            /** Format: double */
+            debitBalance: number;
+            /** Format: double */
+            creditBalance: number;
         };
         TwoFactorCodeRequest: {
             code: string;
@@ -7542,6 +7838,385 @@ export interface operations {
                 };
                 content: {
                     "application/json": boolean;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ListLedgerAccounts: {
+        parameters: {
+            query?: {
+                asOf?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountView"][];
+                };
+            };
+        };
+    };
+    CreateLedgerAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ListJournalEntries: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                accountId?: string;
+                q?: string;
+                status?: components["schemas"]["JournalEntryStatus"];
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryPage"];
+                };
+            };
+        };
+    };
+    CreateJournalEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    GetJournalEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateJournalEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    DeleteJournalEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetTrialBalance: {
+        parameters: {
+            query?: {
+                asOf?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialBalance"];
+                };
+            };
+        };
+    };
+    GetAccountingSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingSettingsView"];
+                };
+            };
+        };
+    };
+    SaveAccountingSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveAccountingSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountingSettingsView"];
+                };
+            };
+        };
+    };
+    UpdateLedgerAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    DeleteLedgerAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PostJournalEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
+                };
+            };
+        };
+    };
+    ReverseJournalEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReverseEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
                 };
             };
             /** @description Bad Request */

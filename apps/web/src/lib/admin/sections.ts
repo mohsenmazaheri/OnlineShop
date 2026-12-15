@@ -1,7 +1,7 @@
 import type { IconName } from "@/components/ui/Icon";
 
-export type AdminSection = "home" | "orders" | "products" | "import" | "catalog" | "brands" | "specs" | "seo" | "landing" | "content" | "reviews" | "staff" | "currencies" | "branding" | "shipping" | "discounts" | "inventory" | "movements" | "purchases" | "reservations" | "stocktakes" | "suppliers" | "warehouses";
-export type AdminGroup = "sales" | "catalog" | "inventory" | "store" | "team";
+export type AdminSection = "home" | "orders" | "products" | "import" | "catalog" | "brands" | "specs" | "seo" | "landing" | "content" | "reviews" | "staff" | "currencies" | "branding" | "shipping" | "discounts" | "inventory" | "movements" | "purchases" | "reservations" | "stocktakes" | "suppliers" | "warehouses" | "accounting" | "journal" | "trialBalance";
+export type AdminGroup = "sales" | "catalog" | "inventory" | "accounting" | "store" | "team";
 
 type SectionDefinition = {
   section: Exclude<AdminSection, "home">;
@@ -33,6 +33,9 @@ export const adminSections: readonly SectionDefinition[] = [
   { section: "stocktakes", path: "/stocktakes", label: "navStocktakes", icon: "clipboard", group: "inventory", permission: "inventory.view" },
   { section: "suppliers", path: "/suppliers", label: "navSuppliers", icon: "truck", group: "inventory", permission: "inventory.view" },
   { section: "warehouses", path: "/warehouses", label: "navWarehouses", icon: "warehouse", group: "inventory", permission: "inventory.view" },
+  { section: "accounting", path: "/accounting", label: "navAccounting", icon: "list", group: "accounting", permission: "accounting.view" },
+  { section: "journal", path: "/accounting/journal", label: "navJournal", icon: "receipt", group: "accounting", permission: "accounting.view" },
+  { section: "trialBalance", path: "/accounting/trial-balance", label: "navTrialBalance", icon: "dashboard", group: "accounting", permission: "accounting.view" },
   { section: "branding", path: "/branding", label: "navBranding", icon: "palette", group: "store", permission: "settings.manage" },
   { section: "currencies", path: "/currencies", label: "navCurrencies", icon: "coin", group: "store", permission: "settings.manage" },
   { section: "shipping", path: "/shipping", label: "navShipping", icon: "truck", group: "sales", permission: "settings.manage" },
@@ -40,7 +43,7 @@ export const adminSections: readonly SectionDefinition[] = [
   { section: "staff", path: "/staff", label: "navStaff", icon: "users", group: "team", permission: "staff.manage" },
 ];
 
-export const adminGroups: readonly AdminGroup[] = ["sales", "catalog", "inventory", "store", "team"];
+export const adminGroups: readonly AdminGroup[] = ["sales", "catalog", "inventory", "accounting", "store", "team"];
 
 /** The sections this user may open. */
 export function visibleSections(permissions: readonly string[]): SectionDefinition[] {

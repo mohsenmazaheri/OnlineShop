@@ -324,3 +324,40 @@ export function getAdminInvoice(number: number, fetchImpl: typeof fetch = fetch)
 export function getSalesSettings(fetchImpl: typeof fetch = fetch): Promise<SalesSettings | null> {
   return getForUser<SalesSettings>("/api/v1/admin/shipping/sales", fetchImpl);
 }
+
+export type LedgerAccount = components["schemas"]["AccountView"];
+export type JournalPage = components["schemas"]["EntryPage"];
+export type JournalEntryView = components["schemas"]["EntryView"];
+export type TrialBalanceView = components["schemas"]["TrialBalance"];
+export type AccountingSettings = components["schemas"]["AccountingSettingsView"];
+
+/** The chart of accounts with balances up to a date (accounting.view), or null. */
+export function getLedgerAccounts(asOf?: string, fetchImpl: typeof fetch = fetch): Promise<LedgerAccount[] | null> {
+  return getForUser<LedgerAccount[]>(`/api/v1/admin/accounting/accounts${asOf ? `?asOf=${encodeURIComponent(asOf)}` : ""}`, fetchImpl);
+}
+
+/** One page of the journal (accounting.view), or null. */
+export function getJournal(
+  query: { from?: string; to?: string; accountId?: string; q?: string; status?: string; page?: number },
+  fetchImpl: typeof fetch = fetch,
+): Promise<JournalPage | null> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== "") params.set(key, String(value));
+  const search = params.toString();
+  return getForUser<JournalPage>(`/api/v1/admin/accounting/entries${search ? `?${search}` : ""}`, fetchImpl);
+}
+
+/** One journal entry with its lines (accounting.view), or null. */
+export function getJournalEntry(id: string, fetchImpl: typeof fetch = fetch): Promise<JournalEntryView | null> {
+  return getForUser<JournalEntryView>(`/api/v1/admin/accounting/entries/${encodeURIComponent(id)}`, fetchImpl);
+}
+
+/** The trial balance up to a date (accounting.view), or null. */
+export function getTrialBalance(asOf?: string, fetchImpl: typeof fetch = fetch): Promise<TrialBalanceView | null> {
+  return getForUser<TrialBalanceView>(`/api/v1/admin/accounting/trial-balance${asOf ? `?asOf=${encodeURIComponent(asOf)}` : ""}`, fetchImpl);
+}
+
+/** The closed period and the books' currency (accounting.view), or null. */
+export function getAccountingSettings(fetchImpl: typeof fetch = fetch): Promise<AccountingSettings | null> {
+  return getForUser<AccountingSettings>("/api/v1/admin/accounting/settings", fetchImpl);
+}

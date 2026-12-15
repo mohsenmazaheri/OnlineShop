@@ -28,7 +28,7 @@ public sealed class AppDbContextModelTests : IDisposable
     }
 
     private static readonly HashSet<(string, string)> NotMoney =
-        [("Order", "ExchangeRate"), ("Order", "TaxRate"), ("TaxSettings", "Rate"), ("DiscountCode", "Value")];
+        [("Order", "ExchangeRate"), ("Order", "TaxRate"), ("TaxSettings", "Rate"), ("DiscountCode", "Value"), ("JournalLine", "ExchangeRate")];
 
     [Fact]
     public void Every_money_property_has_money_precision()

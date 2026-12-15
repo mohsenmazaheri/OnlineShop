@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0 and 2–8 (8: payments, order currency, ZarinPal, Mellat/Sadad, Stripe, PayPal, gateway refunds); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–8 and 9a (chart of accounts, journal); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -87,8 +87,9 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   languages, SVGs in `apps/web/public/demo/`, EUR prices converted) only when `DemoCatalog:Enabled` (dev, or
   `DEMO_CATALOG=true` demo deployments; never a real shop); runs once (`DEMO-*` SKUs); edit `DemoCatalogData`.
 - No Docker locally (CI builds images). .NET SDK 11.0.100 builds the net10.0 projects; builds fail during VS installs.
-- WinNAT may reserve 2984–3083 so port 3000 fails (`listen EACCES`): check `netsh interface ipv4 show
-  excludedportrange protocol=tcp`; meanwhile use another port with `Store__PublicUrl` set to it.
+- WinNAT may reserve port ranges (2984–3083 hit port 3000, 5041–5140 hit the API's 5087): check `netsh interface ipv4
+  show excludedportrange protocol=tcp`; meanwhile run the API with `-- --urls http://localhost:5300` and the web with
+  `API_INTERNAL_URL=http://localhost:5300` (or move the web port with `Store__PublicUrl` set to it).
 - Browser pane: no service workers (test PWA in a real browser); while hidden, `<Suspense>` content stays unrevealed
   (use `curl`). `.claude/launch.json`: `api` (5087), `web` (3000).
 
@@ -203,6 +204,16 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   not supported; Stripe, PayPal, test do), `RecordRefundRequest.PaymentId` → `ReturnService` asks the gateway first
   (≤ what is left of that payment, key `ReturnService.RefundKey`) and records `Refund.PaymentId/GatewayReference`
   only when it accepted; also for paid-but-refused payments without an invoice.
+- **Accounting** (`Application/Accounting/LedgerService`, `AccountingEndpoints` `/api/v1/admin/accounting/*`,
+  accounting.view/manage, codes `accounting.*` → web `admin.accountingErrors`): `LedgerAccount` tree (only `IsPostable`
+  takes lines, children under a header of the same `AccountType`, `IsContra` flips the side, `SystemRole` = the
+  `AccountRoles` automatic entries use; `DefaultChart` seeded by `DataSeeder` in the default language). `JournalEntry`
+  Draft → Posted (balanced, active postable accounts, after `AccountingSettings.LockedUntil`; gapless `Number`); posted
+  entries never change, `ReverseAsync` books the opposite lines once. `PostAutomaticAsync(AutomaticEntry)` = roles,
+  unique `SourceKey`, closed-period dates move to the first open day. Rules in `Ledger` (pure). Amounts in base
+  currency (numeric(18,2)); lines keep `Currency/CurrencyAmount/ExchangeRate`. Web: admin group "accounting"
+  (`/admin/accounting`, `/journal`, `/journal/[id]`, `/journal/new`, `/trial-balance`), `components/admin/accounting/*`,
+  `lib/accounting/entry.ts`.
 - **Web Push** (optional, off without `WebPush:PublicKey/PrivateKey`; keys from `dotnet run --project src/OnlineShop.Api
   -- generate-vapid-keys`): `PushSubscriptionService` (`push_subscriptions`, personal data, ≤20 per customer, one per
   endpoint, moves to the signed-in account), `IWebPushSender` = `WebPushSender` (RFC 8291 `aes128gcm` + RFC 8292 VAPID
