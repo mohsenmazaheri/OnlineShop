@@ -614,6 +614,37 @@
         }
       }
     },
+    "/api/v1/admin/dashboard": {
+      "get": {
+        "tags": [
+          "Admin: dashboard"
+        ],
+        "summary": "Sales, orders waiting for action, stock warnings and pending reviews; parts without permission are null.",
+        "operationId": "GetDashboard",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/currencies": {
       "get": {
         "tags": [
@@ -11675,6 +11706,192 @@
           }
         }
       },
+      "DashboardDay": {
+        "required": [
+          "date",
+          "sales",
+          "orders"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "sales": {
+            "type": "number",
+            "format": "double"
+          },
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DashboardOrders": {
+        "required": [
+          "awaitingPayment",
+          "toShip",
+          "readyForPickup",
+          "returnsRequested",
+          "returnsToReceive",
+          "recent"
+        ],
+        "type": "object",
+        "properties": {
+          "awaitingPayment": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "toShip": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "readyForPickup": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returnsRequested": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returnsToReceive": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecentOrder"
+            }
+          }
+        }
+      },
+      "DashboardSales": {
+        "required": [
+          "currency",
+          "today",
+          "todayOrders",
+          "last30",
+          "last30Orders",
+          "previous30",
+          "averageOrder",
+          "refunds30",
+          "days",
+          "topProducts"
+        ],
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "today": {
+            "type": "number",
+            "format": "double"
+          },
+          "todayOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "last30": {
+            "type": "number",
+            "format": "double"
+          },
+          "last30Orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "previous30": {
+            "type": "number",
+            "format": "double"
+          },
+          "averageOrder": {
+            "type": "number",
+            "format": "double"
+          },
+          "refunds30": {
+            "type": "number",
+            "format": "double"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardDay"
+            }
+          },
+          "topProducts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopProduct"
+            }
+          }
+        }
+      },
+      "DashboardStock": {
+        "required": [
+          "lowStock",
+          "outOfStock"
+        ],
+        "type": "object",
+        "properties": {
+          "lowStock": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outOfStock": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DashboardView": {
+        "required": [
+          "sales",
+          "orders",
+          "stock",
+          "reviewsPending"
+        ],
+        "type": "object",
+        "properties": {
+          "sales": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DashboardSales"
+              }
+            ]
+          },
+          "orders": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DashboardOrders"
+              }
+            ]
+          },
+          "stock": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DashboardStock"
+              }
+            ]
+          },
+          "reviewsPending": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "DeleteAccountRequest": {
         "required": [
           "password"
@@ -15491,6 +15708,47 @@
           }
         }
       },
+      "RecentOrder": {
+        "required": [
+          "number",
+          "orderedUtc",
+          "recipientName",
+          "status",
+          "total",
+          "currency",
+          "currencySymbol"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "orderedUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recipientName": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "currencySymbol": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "RecordRefundRequest": {
         "required": [
           "amount",
@@ -18931,6 +19189,37 @@
           }
         }
       },
+      "TopProduct": {
+        "required": [
+          "productId",
+          "productNumber",
+          "name",
+          "quantity",
+          "revenue"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productNumber": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revenue": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "TransferStockRequest": {
         "required": [
           "sku",
@@ -19435,6 +19724,9 @@
     },
     {
       "name": "Payments"
+    },
+    {
+      "name": "Admin: dashboard"
     },
     {
       "name": "Admin: reviews"

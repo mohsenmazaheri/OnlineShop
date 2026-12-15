@@ -35,7 +35,7 @@ function Strong({ label, amount, colSpan = 2 }: { label: string; amount?: string
       <td className={cell} colSpan={colSpan}>
         {label}
       </td>
-      <td className={num} dir="ltr">
+      <td className={num}>
         {amount ?? ""}
       </td>
     </tr>
@@ -54,7 +54,7 @@ function StatementRows({ locale, lines, money, ledgerSearch }: { locale: string;
           {l.name}
         </Link>
       </td>
-      <td className={num} dir="ltr">
+      <td className={num}>
         {money(l.amount)}
       </td>
     </tr>
@@ -101,7 +101,7 @@ export function ProfitLossView({ locale, texts, report }: Common & { report: Pro
         <td className={cell} colSpan={2}>
           {texts.reportNetProfit}
         </td>
-        <td className={`${num} ${report.netProfit < 0 ? "text-danger" : "text-success"}`} dir="ltr">
+        <td className={`${num} ${report.netProfit < 0 ? "text-danger" : "text-success"}`}>
           {money(report.netProfit)}
         </td>
       </tr>
@@ -128,7 +128,7 @@ export function BalanceSheetView({ locale, texts, report }: Common & { report: B
         <tr>
           <td className={cell} />
           <td className={cell}>{texts.reportProfit}</td>
-          <td className={num} dir="ltr">
+          <td className={num}>
             {money(report.profit)}
           </td>
         </tr>
@@ -167,7 +167,7 @@ export function LedgerView({ locale, texts, report }: Common & { report: Account
           <td className={cell} colSpan={4}>
             {texts.reportOpening}
           </td>
-          <td className={num} dir="ltr">
+          <td className={num}>
             {money(report.opening)}
           </td>
         </tr>
@@ -183,13 +183,13 @@ export function LedgerView({ locale, texts, report }: Common & { report: Account
               {l.description}
               {l.memo && <span className="block text-xs text-muted">{l.memo}</span>}
             </td>
-            <td className={num} dir="ltr">
+            <td className={num}>
               {amount(l.debit)}
             </td>
-            <td className={num} dir="ltr">
+            <td className={num}>
               {amount(l.credit)}
             </td>
-            <td className={num} dir="ltr">
+            <td className={num}>
               {money(l.balance)}
             </td>
           </tr>
@@ -199,13 +199,13 @@ export function LedgerView({ locale, texts, report }: Common & { report: Account
           <td className={cell} colSpan={2}>
             {texts.reportClosing}
           </td>
-          <td className={num} dir="ltr">
+          <td className={num}>
             {money(report.totalDebit)}
           </td>
-          <td className={num} dir="ltr">
+          <td className={num}>
             {money(report.totalCredit)}
           </td>
-          <td className={num} dir="ltr">
+          <td className={num}>
             {money(report.closing)}
           </td>
         </tr>
@@ -243,7 +243,7 @@ export function SalesView({ locale, texts, report }: Common & { report: SalesRep
         <tr key={r.start} className="border-t border-border">
           <td className={`${cell} whitespace-nowrap`}>{periodLabel(r.start, report.groupBy, locale)}</td>
           {cells(r).map((v, i) => (
-            <td key={i} className={num} dir="ltr">
+            <td key={i} className={num}>
               {v}
             </td>
           ))}
@@ -252,7 +252,7 @@ export function SalesView({ locale, texts, report }: Common & { report: SalesRep
       <tr className="border-t-2 border-foreground font-bold">
         <td className={cell}>{texts.entryTotals}</td>
         {cells(report.total).map((v, i) => (
-          <td key={i} className={num} dir="ltr">
+          <td key={i} className={num}>
             {v}
           </td>
         ))}
@@ -280,33 +280,33 @@ export function TaxView({ locale, texts, report }: Common & { report: TaxReport 
         <td className={cell} colSpan={3}>
           {texts.reportOpening}
         </td>
-        <td className={num} dir="ltr">
+        <td className={num}>
           {money(report.opening)}
         </td>
       </tr>
       {report.rows.map((r) => (
         <tr key={r.start} className="border-t border-border">
           <td className={`${cell} whitespace-nowrap`}>{periodLabel(r.start, report.groupBy, locale)}</td>
-          <td className={num} dir="ltr">
+          <td className={num}>
             {money(r.collected)}
           </td>
-          <td className={num} dir="ltr">
+          <td className={num}>
             {money(r.paid)}
           </td>
-          <td className={num} dir="ltr">
+          <td className={num}>
             {money(r.balance)}
           </td>
         </tr>
       ))}
       <tr className="border-t-2 border-foreground font-bold">
         <td className={cell}>{texts.entryTotals}</td>
-        <td className={num} dir="ltr">
+        <td className={num}>
           {money(report.collected)}
         </td>
-        <td className={num} dir="ltr">
+        <td className={num}>
           {money(report.paid)}
         </td>
-        <td className={num} dir="ltr">
+        <td className={num}>
           {money(report.closing)}
         </td>
       </tr>
@@ -327,7 +327,7 @@ export function InventoryView({ locale, texts, report }: Common & { report: Inve
         ].map(([label, value], i) => (
           <div key={label} className="rounded-xl border border-border p-3">
             <dt className="text-sm text-muted">{label}</dt>
-            <dd className={`text-lg font-bold ${i === 2 && report.difference !== 0 ? "text-warning" : ""}`} dir="ltr">
+            <dd className={`text-lg font-bold ${i === 2 && report.difference !== 0 ? "text-warning" : ""}`}>
               {value}
             </dd>
           </div>
@@ -360,13 +360,13 @@ export function InventoryView({ locale, texts, report }: Common & { report: Inve
               <td className={cell} dir="ltr">
                 {r.sku}
               </td>
-              <td className={num} dir="ltr">
+              <td className={num}>
                 {formatNumber(r.quantity, locale)}
               </td>
-              <td className={num} dir="ltr">
+              <td className={num}>
                 {r.averageCost === null ? "—" : money(r.averageCost)}
               </td>
-              <td className={num} dir="ltr">
+              <td className={num}>
                 {money(r.value)}
               </td>
             </tr>
@@ -375,11 +375,11 @@ export function InventoryView({ locale, texts, report }: Common & { report: Inve
             <td className={cell} colSpan={2}>
               {texts.entryTotals}
             </td>
-            <td className={num} dir="ltr">
+            <td className={num}>
               {formatNumber(report.quantity, locale)}
             </td>
             <td className={num} />
-            <td className={num} dir="ltr">
+            <td className={num}>
               {money(report.value)}
             </td>
           </tr>

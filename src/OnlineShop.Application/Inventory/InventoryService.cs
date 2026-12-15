@@ -94,9 +94,7 @@ public sealed class InventoryService(
     }
 
     /// <summary>How many items (products without variants, and variants) are at or below their minimum stock.</summary>
-    public async Task<int> LowStockCountAsync(CancellationToken cancellationToken = default) =>
-        await db.Products.CountAsync(p => !p.Variants.Any() && db.StockItems.Any(i => i.ItemId == p.Id && i.MinimumStock != null && p.Stock <= i.MinimumStock), cancellationToken)
-        + await db.ProductVariants.CountAsync(v => !v.Product.IsDeleted && db.StockItems.Any(i => i.ItemId == v.Id && i.MinimumStock != null && v.Stock <= i.MinimumStock), cancellationToken);
+    public Task<int> LowStockCountAsync(CancellationToken cancellationToken = default) => StockAlerts.LowStockCountAsync(db, cancellationToken);
 
     /// <summary>Sets an item's minimum stock (null = no alert) and, when given, its average cost (for stock bought before the ledger).</summary>
     public async Task<Result<ItemSettingsView>> SaveItemSettingsAsync(SaveItemSettingsRequest request, CancellationToken cancellationToken = default)
