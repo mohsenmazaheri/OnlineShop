@@ -331,6 +331,23 @@ export type JournalEntryView = components["schemas"]["EntryView"];
 export type TrialBalanceView = components["schemas"]["TrialBalance"];
 export type AccountingSettings = components["schemas"]["AccountingSettingsView"];
 export type CashPage = components["schemas"]["CashPage"];
+export type ProfitAndLossReport = components["schemas"]["ProfitAndLoss"];
+export type BalanceSheetReport = components["schemas"]["BalanceSheet"];
+export type AccountLedgerReport = components["schemas"]["AccountLedger"];
+export type SalesReport = components["schemas"]["SalesReport"];
+export type TaxReport = components["schemas"]["TaxReport"];
+export type InventoryValueReport = components["schemas"]["InventoryValueReport"];
+export type StatementLine = components["schemas"]["StatementLine"];
+
+/** Each report's answer. */
+export type ReportData = {
+  "profit-loss": ProfitAndLossReport;
+  "balance-sheet": BalanceSheetReport;
+  ledger: AccountLedgerReport;
+  sales: SalesReport;
+  tax: TaxReport;
+  inventory: InventoryValueReport;
+};
 export type CashSummary = components["schemas"]["CashSummary"];
 
 /** The chart of accounts with balances up to a date (accounting.view), or null. */
@@ -368,6 +385,11 @@ export function getCashTransactions(
   for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== "") params.set(key, String(value));
   const search = params.toString();
   return getForUser<CashPage>(`/api/v1/admin/accounting/cash${search ? `?${search}` : ""}`, fetchImpl);
+}
+
+/** An accounting report (accounting.view) for the search built by reportSearch(), or null (also for a refused period). */
+export function getReport<K extends keyof ReportData>(kind: K, search: string, fetchImpl: typeof fetch = fetch): Promise<ReportData[K] | null> {
+  return getForUser<ReportData[K]>(`/api/v1/admin/accounting/reports/${kind}${search ? `?${search}` : ""}`, fetchImpl);
 }
 
 /** The closed period and the books' currency (accounting.view), or null. */

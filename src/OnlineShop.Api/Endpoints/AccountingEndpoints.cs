@@ -60,6 +60,35 @@ public static class AccountingEndpoints
             .Validate<SaveCashRequest>().WithName("CreateCashTransaction")
             .WithSummary("Book an expense, receipt, payment or transfer at once as a posted entry (reversing that entry voids it).").Produces<CashBooked>();
 
+        var reports = view.MapGroup("/reports");
+        reports.MapGet("/profit-loss", async (DateOnly? from, DateOnly? to, string? locale, AccountingReportService service, CancellationToken ct) =>
+                (await service.ProfitAndLossAsync(new ReportQuery(from, to), locale, ct)).ToHttpResult())
+            .WithName("GetProfitAndLoss").WithSummary("Income, expenses, gross and net profit of a period (default: this month of the reader's calendar).")
+            .Produces<ProfitAndLoss>();
+        reports.MapGet("/balance-sheet", async (DateOnly? asOf, AccountingReportService service, CancellationToken ct) =>
+                TypedResults.Ok(await service.BalanceSheetAsync(asOf, ct)))
+            .WithName("GetBalanceSheet").WithSummary("Assets, liabilities and equity (with the profit not yet closed) on a day (today by default).");
+        reports.MapGet("/ledger", async (Guid accountId, DateOnly? from, DateOnly? to, string? locale, AccountingReportService service, CancellationToken ct) =>
+                (await service.LedgerAsync(accountId, new ReportQuery(from, to), locale, ct)).ToHttpResult())
+            .WithName("GetAccountLedger").WithSummary("An account's posted lines in a period with opening, running and closing balance.")
+            .Produces<AccountLedger>();
+        reports.MapGet("/sales", async (DateOnly? from, DateOnly? to, ReportGrouping? groupBy, string? locale, AccountingReportService service, CancellationToken ct) =>
+                (await service.SalesAsync(new ReportQuery(from, to, GroupBy: groupBy), locale, ct)).ToHttpResult())
+            .WithName("GetSalesReport").WithSummary("Sales, discounts, returns, cost and tax by day or month, from the books.").Produces<SalesReport>();
+        reports.MapGet("/tax", async (DateOnly? from, DateOnly? to, ReportGrouping? groupBy, string? locale, AccountingReportService service, CancellationToken ct) =>
+                (await service.TaxAsync(new ReportQuery(from, to, GroupBy: groupBy), locale, ct)).ToHttpResult())
+            .WithName("GetTaxReport").WithSummary("Tax collected and paid by day or month, with what is owed.").Produces<TaxReport>();
+        reports.MapGet("/inventory", async (string? locale, AccountingReportService service, CancellationToken ct) =>
+                TypedResults.Ok(await service.InventoryValueAsync(locale, ct)))
+            .WithName("GetInventoryValue").WithSummary("Every item in stock at its average cost, against the inventory account.");
+        reports.MapGet("/{report}/xlsx", async (string report, DateOnly? from, DateOnly? to, DateOnly? asOf, Guid? accountId, ReportGrouping? groupBy, string? locale,
+                ReportExport export, CancellationToken ct) =>
+            {
+                var file = await export.ExportAsync(report, new ReportQuery(from, to, asOf, accountId, groupBy), locale, ct);
+                return file.IsSuccess ? TypedResults.File(file.Value.Content, file.Value.ContentType, file.Value.FileName) : file.ToHttpResult();
+            })
+            .WithName("ExportAccountingReport").WithSummary("A report (profit-loss, balance-sheet, ledger, sales, tax, inventory) as an Excel file in the reader's language.");
+
         view.MapGet("/settings", async (LedgerService ledger, CancellationToken ct) => TypedResults.Ok(await ledger.SettingsAsync(ct)))
             .WithName("GetAccountingSettings").WithSummary("The closed period and the books' currency.");
         manage.MapPut("/settings", async (SaveAccountingSettingsRequest request, LedgerService ledger, CancellationToken ct) =>

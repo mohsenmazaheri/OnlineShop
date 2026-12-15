@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { FormAlert, FormField, SelectField } from "@/components/account/FormParts";
@@ -139,7 +140,9 @@ export function AccountsEditor({ locale, texts, accounts, currency, canManage }:
                 </td>
                 <td className="p-2">
                   <span style={{ paddingInlineStart: `${a.depth * 1.25}rem` }} className="inline-flex flex-wrap items-center gap-2">
-                    {a.name}
+                    <Link href={`/${locale}/admin/accounting/reports/ledger?accountId=${a.id}`} className="hover:underline">
+                      {a.name}
+                    </Link>
                     {a.systemRole && <Badge tone="primary">{texts.accountRole}</Badge>}
                     {a.isMoney && <Badge>{texts.accountMoneyBadge}</Badge>}
                     {!a.isActive && <Badge tone="warning">{texts.accountInactive}</Badge>}
