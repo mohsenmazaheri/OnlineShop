@@ -8,6 +8,7 @@ using OnlineShop.Application.Accounts;
 using OnlineShop.Application.Catalog.Admin;
 using OnlineShop.Application.Customers;
 using OnlineShop.Application.Sales;
+using OnlineShop.Domain.Accounting;
 using OnlineShop.IntegrationTests.TestSupport;
 
 namespace OnlineShop.IntegrationTests;
@@ -125,5 +126,42 @@ public sealed class AccountingApiTests(AccountingApiTests.BooksFactory factory) 
         Assert.Equal((80m, 80m), (sale.Lines.Single(l => l.AccountCode == "5100").Debit, sale.Lines.Single(l => l.AccountCode == "1300").Credit));
         var purchase = await ReadAsync<EntryPage>(await admin.GetAsync("/api/v1/admin/accounting/entries?q=PR-77"));
         Assert.Equal(120m, Assert.Single(purchase.Items).Total);
+    }
+
+    [Fact]
+    public async Task Cash_transactions_are_booked_at_once_listed_and_voided_by_reversal()
+    {
+        using var admin = factory.CreateClient();
+        (await admin.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(BooksFactory.Email, BooksFactory.Password, false))).EnsureSuccessStatusCode();
+        var accounts = await ReadAsync<List<AccountView>>(await admin.GetAsync("/api/v1/admin/accounting/accounts"));
+        var bank = accounts.Single(a => a.SystemRole == AccountRoles.Bank);
+        var gateways = accounts.Single(a => a.SystemRole == AccountRoles.Gateways);
+        var expenses = accounts.Single(a => a.SystemRole == AccountRoles.GeneralExpenses);
+        Assert.True(bank.IsMoney && gateways.IsMoney && !expenses.IsMoney);
+        // The other tests may close the books up to today.
+        var day = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
+
+        var refused = await admin.PostAsJsonAsync("/api/v1/admin/accounting/cash", new SaveCashRequest(CashKind.Expense, day, expenses.Id, bank.Id, 10, "Odd"));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains(AccountingErrors.MoneyAccountInvalid, await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        var invalid = await admin.PostAsJsonAsync("/api/v1/admin/accounting/cash", new SaveCashRequest(CashKind.Expense, day, bank.Id, expenses.Id, 10, "Odd", Fee: 1));
+        Assert.Contains(AccountingErrors.FeeInvalid, await invalid.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        var rent = await ReadAsync<CashBooked>(await admin.PostAsJsonAsync("/api/v1/admin/accounting/cash",
+            new SaveCashRequest(CashKind.Expense, day, bank.Id, expenses.Id, 250, "Rent", Party: "Landlord", Reference: "INV-CASH-1")));
+        var settled = await ReadAsync<CashBooked>(await admin.PostAsJsonAsync("/api/v1/admin/accounting/cash",
+            new SaveCashRequest(CashKind.Transfer, day, gateways.Id, bank.Id, 100, "Gateway settlement", Fee: 3)));
+        Assert.True(settled.Number > rent.Number);
+
+        var entry = await ReadAsync<EntryView>(await admin.GetAsync($"/api/v1/admin/accounting/entries/{settled.EntryId}"));
+        Assert.Equal([("1110", 97m, 0m), ("5300", 3m, 0m), ("1120", 0m, 100m)], entry.Lines.Select(l => (l.AccountCode, l.Debit, l.Credit)));
+        Assert.Equal(JournalEntryStatus.Posted, entry.Status);
+
+        var list = await ReadAsync<CashPage>(await admin.GetAsync("/api/v1/admin/accounting/cash?kind=Expense&q=inv-cash"));
+        var row = Assert.Single(list.Items);
+        Assert.Equal((rent.Id, "Landlord", 250m, false), (row.Id, row.Party, row.Amount, row.Voided));
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"/api/v1/admin/accounting/entries/{rent.EntryId}/reverse", new ReverseEntryRequest(day, "Wrong"))).StatusCode);
+        Assert.True(Assert.Single((await ReadAsync<CashPage>(await admin.GetAsync("/api/v1/admin/accounting/cash?q=INV-CASH-1"))).Items).Voided);
     }
 }

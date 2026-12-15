@@ -67,6 +67,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<JournalLine> JournalLines => Set<JournalLine>();
 
     public DbSet<AccountingSettings> AccountingSettings => Set<AccountingSettings>();
+
+    public DbSet<CashTransaction> CashTransactions => Set<CashTransaction>();
     public DbSet<SalesSettings> SalesSettings => Set<SalesSettings>();
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
     public DbSet<PhoneVerificationCode> PhoneVerificationCodes => Set<PhoneVerificationCode>();
@@ -1025,6 +1027,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.HasOne<LedgerAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<AccountingSettings>(e => e.ToTable("accounting_settings"));
+        b.Entity<CashTransaction>(e =>
+        {
+            e.ToTable("cash_transactions");
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Party).HasMaxLength(200);
+            e.Property(x => x.Reference).HasMaxLength(100);
+            e.Property(x => x.Description).HasMaxLength(500);
+            e.Property(x => x.ActorUserId).HasMaxLength(450);
+            e.HasIndex(x => x.Date);
+            e.HasIndex(x => x.EntryId).IsUnique();
+            e.HasIndex(x => x.MoneyAccountId);
+            e.HasIndex(x => x.CounterAccountId);
+            e.HasOne<LedgerAccount>().WithMany().HasForeignKey(x => x.MoneyAccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<LedgerAccount>().WithMany().HasForeignKey(x => x.CounterAccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<JournalEntry>().WithMany().HasForeignKey(x => x.EntryId).OnDelete(DeleteBehavior.Restrict);
+        });
         b.Entity<Payment>(e =>
         {
             e.ToTable("payments", tb => tb.HasCheckConstraint(PaymentStatusCheckConstraintName, BuildPaymentStatusCheckSql()));

@@ -37,6 +37,7 @@ function AccountForm({ texts, accounts, account, onDone }: FormProps) {
       isPostable: form.get("isPostable") === "on",
       isActive: form.get("isActive") === "on",
       isContra: form.get("isContra") === "on",
+      isMoney: form.get("isMoney") === "on",
     };
     const result = await submit(account ? `/api/v1/admin/accounting/accounts/${account.id}` : "/api/v1/admin/accounting/accounts", body, account ? "PUT" : "POST");
     if (!result.ok) return;
@@ -76,6 +77,12 @@ function AccountForm({ texts, accounts, account, onDone }: FormProps) {
         <input type="checkbox" name="isContra" defaultChecked={account?.isContra ?? false} className="h-4 w-4 accent-[var(--primary)]" />
         {texts.accountContra}
       </label>
+      {type === "Asset" && (
+        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+          <input type="checkbox" name="isMoney" defaultChecked={account?.isMoney ?? false} className="h-4 w-4 accent-[var(--primary)]" />
+          {texts.accountMoney}
+        </label>
+      )}
       {formError && (
         <div className="sm:col-span-2">
           <FormAlert kind="error">{formError}</FormAlert>
@@ -134,6 +141,7 @@ export function AccountsEditor({ locale, texts, accounts, currency, canManage }:
                   <span style={{ paddingInlineStart: `${a.depth * 1.25}rem` }} className="inline-flex flex-wrap items-center gap-2">
                     {a.name}
                     {a.systemRole && <Badge tone="primary">{texts.accountRole}</Badge>}
+                    {a.isMoney && <Badge>{texts.accountMoneyBadge}</Badge>}
                     {!a.isActive && <Badge tone="warning">{texts.accountInactive}</Badge>}
                   </span>
                   {editing === a.id && (

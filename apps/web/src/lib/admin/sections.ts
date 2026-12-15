@@ -1,6 +1,6 @@
 import type { IconName } from "@/components/ui/Icon";
 
-export type AdminSection = "home" | "orders" | "products" | "import" | "catalog" | "brands" | "specs" | "seo" | "landing" | "content" | "reviews" | "staff" | "currencies" | "branding" | "shipping" | "discounts" | "inventory" | "movements" | "purchases" | "reservations" | "stocktakes" | "suppliers" | "warehouses" | "accounting" | "journal" | "trialBalance";
+export type AdminSection = "home" | "orders" | "products" | "import" | "catalog" | "brands" | "specs" | "seo" | "landing" | "content" | "reviews" | "staff" | "currencies" | "branding" | "shipping" | "discounts" | "inventory" | "movements" | "purchases" | "reservations" | "stocktakes" | "suppliers" | "warehouses" | "accounting" | "journal" | "cash" | "trialBalance";
 export type AdminGroup = "sales" | "catalog" | "inventory" | "accounting" | "store" | "team";
 
 type SectionDefinition = {
@@ -35,6 +35,7 @@ export const adminSections: readonly SectionDefinition[] = [
   { section: "warehouses", path: "/warehouses", label: "navWarehouses", icon: "warehouse", group: "inventory", permission: "inventory.view" },
   { section: "accounting", path: "/accounting", label: "navAccounting", icon: "list", group: "accounting", permission: "accounting.view" },
   { section: "journal", path: "/accounting/journal", label: "navJournal", icon: "receipt", group: "accounting", permission: "accounting.view" },
+  { section: "cash", path: "/accounting/cash", label: "navCash", icon: "coin", group: "accounting", permission: "accounting.view" },
   { section: "trialBalance", path: "/accounting/trial-balance", label: "navTrialBalance", icon: "dashboard", group: "accounting", permission: "accounting.view" },
   { section: "branding", path: "/branding", label: "navBranding", icon: "palette", group: "store", permission: "settings.manage" },
   { section: "currencies", path: "/currencies", label: "navCurrencies", icon: "coin", group: "store", permission: "settings.manage" },
