@@ -164,4 +164,44 @@ public sealed class AccountingApiTests(AccountingApiTests.BooksFactory factory) 
         Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"/api/v1/admin/accounting/entries/{rent.EntryId}/reverse", new ReverseEntryRequest(day, "Wrong"))).StatusCode);
         Assert.True(Assert.Single((await ReadAsync<CashPage>(await admin.GetAsync("/api/v1/admin/accounting/cash?q=INV-CASH-1"))).Items).Voided);
     }
+
+    [Fact]
+    public async Task Reports_read_the_books_and_download_as_excel()
+    {
+        using var admin = factory.CreateClient();
+        (await admin.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(BooksFactory.Email, BooksFactory.Password, false))).EnsureSuccessStatusCode();
+        var accounts = await ReadAsync<List<AccountView>>(await admin.GetAsync("/api/v1/admin/accounting/accounts"));
+        var bank = accounts.Single(a => a.SystemRole == AccountRoles.Bank);
+        var expenses = accounts.Single(a => a.SystemRole == AccountRoles.GeneralExpenses);
+        // Far in the future, so the other tests of this class (and their closed period) do not touch it.
+        var day = new DateOnly(2031, 3, 10);
+        await ReadAsync<CashBooked>(await admin.PostAsJsonAsync("/api/v1/admin/accounting/cash",
+            new SaveCashRequest(CashKind.Expense, day, bank.Id, expenses.Id, 40, "Report rent")));
+        var period = "from=2031-03-01&to=2031-03-31";
+
+        var pl = await ReadAsync<ProfitAndLoss>(await admin.GetAsync($"/api/v1/admin/accounting/reports/profit-loss?{period}"));
+        Assert.Equal((40m, -40m), (pl.TotalExpenses, pl.NetProfit));
+        var sheet = await ReadAsync<BalanceSheet>(await admin.GetAsync("/api/v1/admin/accounting/reports/balance-sheet?asOf=2031-03-31"));
+        Assert.True(sheet.Balanced);
+        var ledger = await ReadAsync<AccountLedger>(await admin.GetAsync($"/api/v1/admin/accounting/reports/ledger?accountId={bank.Id}&{period}"));
+        Assert.Equal(ledger.Opening - 40, ledger.Closing);
+        Assert.Equal("Report rent", Assert.Single(ledger.Lines).Description);
+        var sales = await ReadAsync<SalesReport>(await admin.GetAsync($"/api/v1/admin/accounting/reports/sales?{period}&groupBy=Day&locale=fa"));
+        Assert.Empty(sales.Rows);
+        await ReadAsync<TaxReport>(await admin.GetAsync($"/api/v1/admin/accounting/reports/tax?{period}"));
+        await ReadAsync<InventoryValueReport>(await admin.GetAsync("/api/v1/admin/accounting/reports/inventory?locale=en"));
+
+        var backwards = await admin.GetAsync("/api/v1/admin/accounting/reports/profit-loss?from=2031-03-31&to=2031-03-01");
+        Assert.Equal(HttpStatusCode.BadRequest, backwards.StatusCode);
+        Assert.Contains(AccountingErrors.PeriodInvalid, await backwards.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        var excel = await admin.GetAsync($"/api/v1/admin/accounting/reports/ledger/xlsx?accountId={bank.Id}&{period}&locale=fa");
+        Assert.Equal(HttpStatusCode.OK, excel.StatusCode);
+        Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", excel.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("ledger.xlsx", excel.Content.Headers.ContentDisposition?.FileNameStar ?? excel.Content.Headers.ContentDisposition?.FileName);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/api/v1/admin/accounting/reports/odd/xlsx")).StatusCode);
+
+        using var anyone = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anyone.GetAsync("/api/v1/admin/accounting/reports/balance-sheet")).StatusCode);
+    }
 }

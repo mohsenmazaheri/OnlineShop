@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–8 and 9a–9c (chart of accounts, journal, automatic entries, cash and bank); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–8 and 9a–9d (chart of accounts, journal, automatic entries, cash and bank, reports); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -223,7 +223,10 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   (fee → payment_fees) at once via `LedgerService.PostSourceEntryAsync` (saved with the transaction; `SourceType`
   `cash`, staff entry); money accounts = `LedgerAccount.IsMoney` (cash/bank/gateways roles always). Rules pure in
   `CashRules`; voiding = reversing its entry. Web: `/admin/accounting/cash[/new?kind=]`, `CashForm`, `CashViews`,
-  `lib/accounting/cash.ts`.
+  `lib/accounting/cash.ts`. Reports: `AccountingReportService` (posted lines only; profit and loss, balance
+  sheet, account ledger, sales, tax, inventory value; months in the Persian calendar for fa, `ReportPeriods`),
+  `ReportExport` + `IReportWorkbook` (MiniExcel, headers from `ReportTexts`) → `/reports/{kind}/xlsx`. Web:
+  `/admin/accounting/reports[/kind]`, `ReportViews`, `lib/accounting/reports.ts`; print via `PrintButton` (AdminShell nav is `print:hidden`).
 - **Web Push** (optional, off without `WebPush:PublicKey/PrivateKey`; keys from `dotnet run --project src/OnlineShop.Api
   -- generate-vapid-keys`): `PushSubscriptionService` (`push_subscriptions`, personal data, ≤20 per customer, one per
   endpoint, moves to the signed-in account), `IWebPushSender` = `WebPushSender` (RFC 8291 `aes128gcm` + RFC 8292 VAPID

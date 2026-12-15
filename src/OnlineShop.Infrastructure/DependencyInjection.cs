@@ -83,6 +83,7 @@ public static class DependencyInjection
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
         services.AddSingleton<OnlineShop.Application.Catalog.Transfer.ITableFile, Transfer.XlsxTableFile>();
+        services.AddSingleton<OnlineShop.Application.Accounting.IReportWorkbook, Accounting.XlsxReportWorkbook>();
         services.AddScoped<DataSeeder>();
 
         services.AddHealthChecks()

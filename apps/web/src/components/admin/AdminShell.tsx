@@ -33,7 +33,7 @@ function NavLink({ href, label, icon, active, compact }: { href: string; label: 
 
 /**
  * Frame of every admin page: the sections this user may open, grouped (a side menu on large screens, a scrolling bar
- * on phones), the page content, and a way back to the shop.
+ * on phones), the page content, and a way back to the shop. Printing shows the content alone.
  */
 export function AdminShell({ locale, texts, current, permissions, children }: Props) {
   const groups = sectionsByGroup(permissions);
@@ -41,16 +41,16 @@ export function AdminShell({ locale, texts, current, permissions, children }: Pr
 
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-6 md:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <h1 className="text-xl font-bold">{texts.title}</h1>
         <Link href={`/${locale}`} className="text-sm text-primary underline">
           {texts.backToShop}
         </Link>
       </div>
 
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start print:block">
         {/* Phones and tablets: every section in one scrolling row. */}
-        <nav aria-label={texts.title} className="flex gap-1 overflow-x-auto rounded-xl bg-background p-1 text-sm lg:hidden">
+        <nav aria-label={texts.title} className="flex gap-1 overflow-x-auto rounded-xl bg-background p-1 text-sm lg:hidden print:hidden">
           <NavLink {...home} compact />
           {groups.flatMap(({ sections }) =>
             sections.map((s) => (
@@ -60,7 +60,7 @@ export function AdminShell({ locale, texts, current, permissions, children }: Pr
         </nav>
 
         {/* Large screens: a side menu with a heading per group. */}
-        <nav aria-label={texts.title} className="sticky top-24 hidden flex-col gap-4 rounded-2xl border border-border bg-surface p-3 text-sm lg:flex">
+        <nav aria-label={texts.title} className="sticky top-24 hidden flex-col gap-4 rounded-2xl border border-border bg-surface p-3 text-sm lg:flex print:hidden">
           <NavLink {...home} />
           {groups.map(({ group, sections }) => (
             <div key={group} className="flex flex-col gap-0.5">

@@ -78,6 +78,8 @@ public static class DependencyInjection
         services.AddScoped<Accounting.LedgerService>();
         services.AddScoped<Accounting.AutomaticPostingService>();
         services.AddScoped<Accounting.CashService>();
+        services.AddScoped<Accounting.AccountingReportService>();
+        services.AddScoped<Accounting.ReportExport>();
         services.AddScoped<Catalog.Compare.CompareListService>();
         services.AddScoped<Catalog.Reviews.ReviewService>();
         services.AddScoped<Customers.WishlistService>();

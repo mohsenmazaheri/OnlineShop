@@ -1250,6 +1250,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/accounting/reports/profit-loss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Income, expenses, gross and net profit of a period (default: this month of the reader's calendar). */
+        get: operations["GetProfitAndLoss"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounting/reports/balance-sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assets, liabilities and equity (with the profit not yet closed) on a day (today by default). */
+        get: operations["GetBalanceSheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounting/reports/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An account's posted lines in a period with opening, running and closing balance. */
+        get: operations["GetAccountLedger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounting/reports/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales, discounts, returns, cost and tax by day or month, from the books. */
+        get: operations["GetSalesReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounting/reports/tax": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tax collected and paid by day or month, with what is owed. */
+        get: operations["GetTaxReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounting/reports/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every item in stock at its average cost, against the inventory account. */
+        get: operations["GetInventoryValue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounting/reports/{report}/xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A report (profit-loss, balance-sheet, ledger, sales, tax, inventory) as an Excel file in the reader's language. */
+        get: operations["ExportAccountingReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/accounting/accounts/{id}": {
         parameters: {
             query?: never;
@@ -3195,6 +3314,44 @@ export interface components {
             /** Format: date */
             automaticFrom?: null | string;
         };
+        AccountLedger: {
+            /** Format: uuid */
+            accountId: string;
+            code: string;
+            name: string;
+            type: components["schemas"]["AccountType"];
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            currency: string;
+            /** Format: double */
+            opening: number;
+            lines: components["schemas"]["AccountLedgerLine"][];
+            /** Format: double */
+            totalDebit: number;
+            /** Format: double */
+            totalCredit: number;
+            /** Format: double */
+            closing: number;
+            truncated: boolean;
+        };
+        AccountLedgerLine: {
+            /** Format: uuid */
+            entryId: string;
+            /** Format: int64 */
+            number: null | number;
+            /** Format: date */
+            date: string;
+            description: string;
+            memo: null | string;
+            /** Format: double */
+            debit: number;
+            /** Format: double */
+            credit: number;
+            /** Format: double */
+            balance: number;
+        };
         /** @enum {unknown} */
         AccountType: "Asset" | "Liability" | "Equity" | "Income" | "Expense";
         AccountView: {
@@ -3276,6 +3433,23 @@ export interface components {
         AxisOption: {
             code: string;
             value: string;
+        };
+        BalanceSheet: {
+            /** Format: date */
+            asOf: string;
+            currency: string;
+            assets: components["schemas"]["StatementLine"][];
+            /** Format: double */
+            totalAssets: number;
+            liabilities: components["schemas"]["StatementLine"][];
+            /** Format: double */
+            totalLiabilities: number;
+            equity: components["schemas"]["StatementLine"][];
+            /** Format: double */
+            profit: number;
+            /** Format: double */
+            totalEquity: number;
+            balanced: boolean;
         };
         /** @enum {unknown} */
         BrandingImage: "Logo" | "Hero";
@@ -3879,6 +4053,34 @@ export interface components {
             /** Format: int32 */
             rows: number;
             problems: components["schemas"]["ImportProblem"][];
+        };
+        InventoryValueReport: {
+            currency: string;
+            rows: components["schemas"]["InventoryValueRow"][];
+            /** Format: int32 */
+            quantity: number;
+            /** Format: double */
+            value: number;
+            /** Format: int32 */
+            withoutCost: number;
+            /** Format: double */
+            ledgerBalance: number;
+            /** Format: double */
+            difference: number;
+        };
+        InventoryValueRow: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: int64 */
+            productNumber: number;
+            name: string;
+            sku: string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: double */
+            averageCost: null | number;
+            /** Format: double */
+            value: number;
         };
         InviteStaffRequest: {
             identifier: string;
@@ -4552,6 +4754,25 @@ export interface components {
             durationSeconds: null | number;
             titles: components["schemas"]["VideoTitleText"][];
         };
+        ProfitAndLoss: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            currency: string;
+            income: components["schemas"]["StatementLine"][];
+            /** Format: double */
+            totalIncome: number;
+            expenses: components["schemas"]["StatementLine"][];
+            /** Format: double */
+            totalExpenses: number;
+            /** Format: double */
+            costOfGoodsSold: number;
+            /** Format: double */
+            grossProfit: number;
+            /** Format: double */
+            netProfit: number;
+        };
         PublicCurrency: {
             code: string;
             symbol: null | string;
@@ -4706,6 +4927,8 @@ export interface components {
         ReorderSpecsRequest: {
             ids: string[];
         };
+        /** @enum {unknown} */
+        ReportGrouping: "Month" | "Day";
         RequestReturnRequest: {
             lines: components["schemas"]["ReturnLineInput"][];
             reason: string;
@@ -4817,6 +5040,40 @@ export interface components {
             verifiedBuyer: boolean;
             /** Format: date-time */
             createdUtc: string;
+        };
+        SalesReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            currency: string;
+            groupBy: components["schemas"]["ReportGrouping"];
+            rows: components["schemas"]["SalesRow"][];
+            total: components["schemas"]["SalesRow"];
+        };
+        SalesRow: {
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: string;
+            /** Format: int32 */
+            invoices: number;
+            /** Format: double */
+            sales: number;
+            /** Format: double */
+            shipping: number;
+            /** Format: double */
+            discounts: number;
+            /** Format: double */
+            returns: number;
+            /** Format: double */
+            netSales: number;
+            /** Format: double */
+            costOfGoodsSold: number;
+            /** Format: double */
+            grossProfit: number;
+            /** Format: double */
+            tax: number;
         };
         SalesSettingsView: {
             sellerName: null | string;
@@ -5282,6 +5539,17 @@ export interface components {
             gateway: string;
             locale: null | string;
         };
+        StatementLine: {
+            /** Format: uuid */
+            accountId: string;
+            code: string;
+            name: string;
+            /** Format: int32 */
+            depth: number;
+            isHeader: boolean;
+            /** Format: double */
+            amount: number;
+        };
         /** @enum {unknown} */
         StockMovementKind: "Opening" | "Receipt" | "Issue" | "Sale" | "Return" | "Adjustment" | "TransferOut" | "TransferIn";
         StockPage: {
@@ -5446,6 +5714,35 @@ export interface components {
             id: string;
             locale: string;
             terms: string[];
+        };
+        TaxReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            currency: string;
+            groupBy: components["schemas"]["ReportGrouping"];
+            /** Format: double */
+            opening: number;
+            rows: components["schemas"]["TaxRow"][];
+            /** Format: double */
+            collected: number;
+            /** Format: double */
+            paid: number;
+            /** Format: double */
+            closing: number;
+        };
+        TaxRow: {
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: string;
+            /** Format: double */
+            collected: number;
+            /** Format: double */
+            paid: number;
+            /** Format: double */
+            balance: number;
         };
         TaxView: {
             /** Format: double */
@@ -8266,6 +8563,176 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AccountingSettingsView"];
                 };
+            };
+        };
+    };
+    GetProfitAndLoss: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                locale?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfitAndLoss"];
+                };
+            };
+        };
+    };
+    GetBalanceSheet: {
+        parameters: {
+            query?: {
+                asOf?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceSheet"];
+                };
+            };
+        };
+    };
+    GetAccountLedger: {
+        parameters: {
+            query: {
+                accountId: string;
+                from?: string;
+                to?: string;
+                locale?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLedger"];
+                };
+            };
+        };
+    };
+    GetSalesReport: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                groupBy?: components["schemas"]["ReportGrouping"];
+                locale?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReport"];
+                };
+            };
+        };
+    };
+    GetTaxReport: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                groupBy?: components["schemas"]["ReportGrouping"];
+                locale?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxReport"];
+                };
+            };
+        };
+    };
+    GetInventoryValue: {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryValueReport"];
+                };
+            };
+        };
+    };
+    ExportAccountingReport: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                asOf?: string;
+                accountId?: string;
+                groupBy?: components["schemas"]["ReportGrouping"];
+                locale?: string;
+            };
+            header?: never;
+            path: {
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

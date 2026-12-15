@@ -27,6 +27,8 @@ public static class AccountingErrors
     public const string CounterAccountInvalid = "accounting.counter_account_invalid";
     public const string AmountInvalid = "accounting.amount_invalid";
     public const string FeeInvalid = "accounting.fee_invalid";
+    public const string PeriodInvalid = "accounting.period_invalid";
+    public const string ReportUnknown = "accounting.report_unknown";
 }
 
 /// <summary>An account with what was posted to it up to the asked date (a header: its children's sums).</summary>
