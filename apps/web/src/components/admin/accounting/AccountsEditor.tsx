@@ -179,8 +179,11 @@ export function AccountsEditor({ locale, texts, accounts, currency, canManage }:
   );
 }
 
-/** The closed period: nothing may be posted on or before the date (accounting.manage). */
-export function AccountingLockForm({ texts, lockedUntil }: { texts: Texts; lockedUntil: string | null }) {
+/**
+ * The closed period (nothing may be posted on or before the date) and the day the shop's automatic entries start
+ * (what happened before is the opening balance). accounting.manage.
+ */
+export function AccountingLockForm({ texts, lockedUntil, automaticFrom }: { texts: Texts; lockedUntil: string | null; automaticFrom?: string | null }) {
   const router = useRouter();
   const { busy, submit, formError } = useApiForm({ ...texts.errors, ...texts.accountingErrors } as ErrorTexts);
   const [saved, setSaved] = useState(false);
@@ -188,8 +191,10 @@ export function AccountingLockForm({ texts, lockedUntil }: { texts: Texts; locke
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaved(false);
-    const date = String(new FormData(event.currentTarget).get("lockedUntil") ?? "");
-    const result = await submit("/api/v1/admin/accounting/settings", { lockedUntil: date || null }, "PUT");
+    const form = new FormData(event.currentTarget);
+    const date = String(form.get("lockedUntil") ?? "");
+    const from = String(form.get("automaticFrom") ?? "");
+    const result = await submit("/api/v1/admin/accounting/settings", { lockedUntil: date || null, automaticFrom: from || null }, "PUT");
     if (!result.ok) return;
     setSaved(true);
     router.refresh();
@@ -198,6 +203,15 @@ export function AccountingLockForm({ texts, lockedUntil }: { texts: Texts; locke
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-wrap items-end gap-3">
       <FormField label={texts.lockDate} name="lockedUntil" id="accounting-locked-until" type="date" dir="ltr" defaultValue={lockedUntil ?? ""} hint={texts.lockIntro} />
+      <FormField
+        label={texts.automaticFrom}
+        name="automaticFrom"
+        id="accounting-automatic-from"
+        type="date"
+        dir="ltr"
+        defaultValue={automaticFrom ?? ""}
+        hint={texts.automaticFromHint}
+      />
       <Button type="submit" disabled={busy}>
         {texts.lockSave}
       </Button>

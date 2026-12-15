@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–8 and 9a (chart of accounts, journal); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–8 and 9a–9b (chart of accounts, journal, automatic entries); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -213,7 +213,12 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   unique `SourceKey`, closed-period dates move to the first open day. Rules in `Ledger` (pure). Amounts in base
   currency (numeric(18,2)); lines keep `Currency/CurrencyAmount/ExchangeRate`. Web: admin group "accounting"
   (`/admin/accounting`, `/journal`, `/journal/[id]`, `/journal/new`, `/trial-balance`), `components/admin/accounting/*`,
-  `lib/accounting/entry.ts`.
+  `lib/accounting/entry.ts`. Automatic entries: `AutomaticPostingService` (run every minute by `AccountingWorker`)
+  books what has no entry yet from `AccountingSettings.AutomaticFrom` on, found by `JournalEntry.SourceType/SourceId`
+  (`EntrySources`): sale per invoice (money to gateways/bank, sales and shipping net of tax, tax, discount, COGS from
+  the order's Sale stock lines; foreign orders at the order's rate), refund, deposit (payment without invoice after
+  `DepositDelay`), stock movements (Receipt PR- → payable, Return → COGS, others → inventory differences; never Sale/
+  transfers), opening inventory once (`OpeningBooked`). Posting rules are pure (`SaleLines`, `StockLines`, `ToBase`).
 - **Web Push** (optional, off without `WebPush:PublicKey/PrivateKey`; keys from `dotnet run --project src/OnlineShop.Api
   -- generate-vapid-keys`): `PushSubscriptionService` (`push_subscriptions`, personal data, ≤20 per customer, one per
   endpoint, moves to the signed-in account), `IWebPushSender` = `WebPushSender` (RFC 8291 `aes128gcm` + RFC 8292 VAPID

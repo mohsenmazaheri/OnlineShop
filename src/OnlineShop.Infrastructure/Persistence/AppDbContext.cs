@@ -1009,6 +1009,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             // One unbroken sequence of posted numbers; each source booked at most once.
             e.HasIndex(x => x.Number).IsUnique().HasFilter("number IS NOT NULL");
             e.HasIndex(x => x.SourceKey).IsUnique().HasFilter("source_key IS NOT NULL");
+            e.Property(x => x.SourceType).HasMaxLength(20);
+            e.HasIndex(x => new { x.SourceType, x.SourceId });
             e.HasIndex(x => x.Date);
             e.HasMany(x => x.Lines).WithOne().HasForeignKey(l => l.EntryId).OnDelete(DeleteBehavior.Cascade);
         });

@@ -74,11 +74,12 @@ describe("AccountsEditor", () => {
     expect(screen.queryByRole("button")).toBeNull();
     unmount();
 
-    render(<AccountingLockForm texts={texts} lockedUntil="2026-11-30" />);
+    render(<AccountingLockForm texts={texts} lockedUntil="2026-11-30" automaticFrom="2026-12-15" />);
     fireEvent.change(screen.getByLabelText(texts.lockDate), { target: { value: "2026-12-31" } });
+    expect((screen.getByLabelText(texts.automaticFrom) as HTMLInputElement).value).toBe("2026-12-15");
     fireEvent.click(screen.getByRole("button", { name: texts.lockSave }));
     expect(await screen.findByText(texts.saved)).toBeTruthy();
-    expect(call(0)).toEqual({ url: "/api/v1/admin/accounting/settings", method: "PUT", body: { lockedUntil: "2026-12-31" } });
+    expect(call(0)).toEqual({ url: "/api/v1/admin/accounting/settings", method: "PUT", body: { lockedUntil: "2026-12-31", automaticFrom: "2026-12-15" } });
   });
 });
 

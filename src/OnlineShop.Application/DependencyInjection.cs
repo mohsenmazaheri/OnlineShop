@@ -76,6 +76,7 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddScoped<Payments.PaymentService>();
         services.AddScoped<Accounting.LedgerService>();
+        services.AddScoped<Accounting.AutomaticPostingService>();
         services.AddScoped<Catalog.Compare.CompareListService>();
         services.AddScoped<Catalog.Reviews.ReviewService>();
         services.AddScoped<Customers.WishlistService>();

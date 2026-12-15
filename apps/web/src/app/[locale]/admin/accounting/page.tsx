@@ -36,7 +36,7 @@ async function Accounts({ locale, texts }: { locale: Locale; texts: Dictionary["
       </AdminCard>
       <AdminCard title={texts.lockTitle} id="lock">
         {canManage ? (
-          <AccountingLockForm texts={texts} lockedUntil={settings?.lockedUntil ?? null} />
+          <AccountingLockForm texts={texts} lockedUntil={settings?.lockedUntil ?? null} automaticFrom={settings?.automaticFrom ?? null} />
         ) : (
           <p className="text-sm">{settings?.lockedUntil ?? texts.lockNone}</p>
         )}

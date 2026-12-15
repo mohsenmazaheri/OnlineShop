@@ -46,6 +46,9 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
             ids[template.Code] = account.Id;
             db.LedgerAccounts.Add(account);
         }
+        // The shop books its own entries from now on; what happened before is the opening balance.
+        if (!await db.AccountingSettings.AnyAsync(cancellationToken))
+            db.AccountingSettings.Add(new AccountingSettings { AutomaticFrom = clock.GetUtcNow().UtcDateTime });
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -303,7 +306,10 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
         var date = automatic.Date;
         if (await LockedUntilAsync(cancellationToken) is { } locked && date <= locked)
             date = locked.AddDays(1);
-        var entry = new JournalEntry { Date = Ledger.ToUtc(date), Description = automatic.Description, SourceKey = automatic.SourceKey };
+        var entry = new JournalEntry
+        {
+            Date = Ledger.ToUtc(date), Description = automatic.Description, SourceKey = automatic.SourceKey, SourceType = automatic.SourceType, SourceId = automatic.SourceId,
+        };
         db.JournalEntries.Add(entry);
         var lineNumber = 1;
         foreach (var line in lines)
@@ -491,8 +497,13 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
 
     // ---- Settings -------------------------------------------------------------------------------------------------
 
-    public async Task<AccountingSettingsView> SettingsAsync(CancellationToken cancellationToken = default) =>
-        new(await LockedUntilAsync(cancellationToken), store.Value.Currency);
+    public async Task<AccountingSettingsView> SettingsAsync(CancellationToken cancellationToken = default)
+    {
+        var settings = await db.AccountingSettings.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+        return new AccountingSettingsView(
+            settings?.LockedUntil is { } locked ? Ledger.ToDate(locked) : null, store.Value.Currency,
+            settings?.AutomaticFrom is { } from ? Ledger.ToDate(from) : null);
+    }
 
     /// <summary>Closes the books up to a date (nothing may be posted on or before it); null opens them again.</summary>
     public async Task<AccountingSettingsView> SaveSettingsAsync(SaveAccountingSettingsRequest request, CancellationToken cancellationToken = default)
@@ -505,6 +516,8 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
             db.AccountingSettings.Add(settings);
         }
         settings.LockedUntil = request.LockedUntil is { } date ? Ledger.ToUtc(date) : null;
+        if (request.AutomaticFrom is { } from)
+            settings.AutomaticFrom = Ledger.ToUtc(from);
         await db.SaveChangesAsync(cancellationToken);
         return await SettingsAsync(cancellationToken);
     }

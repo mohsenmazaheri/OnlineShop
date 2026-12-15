@@ -3174,6 +3174,8 @@ export interface components {
             /** Format: date */
             lockedUntil: null | string;
             currency: string;
+            /** Format: date */
+            automaticFrom?: null | string;
         };
         /** @enum {unknown} */
         AccountType: "Asset" | "Liability" | "Equity" | "Income" | "Expense";
@@ -4761,6 +4763,8 @@ export interface components {
         SaveAccountingSettingsRequest: {
             /** Format: date */
             lockedUntil: null | string;
+            /** Format: date */
+            automaticFrom?: null | string;
         };
         SaveAccountRequest: {
             code: string;

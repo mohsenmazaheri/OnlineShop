@@ -59,12 +59,18 @@ public sealed record TrialBalanceRow(Guid AccountId, string Code, string Name, A
 
 public sealed record TrialBalance(DateOnly AsOf, string Currency, IReadOnlyList<TrialBalanceRow> Rows, decimal TotalDebit, decimal TotalCredit);
 
-public sealed record AccountingSettingsView(DateOnly? LockedUntil, string Currency);
+/// <param name="AutomaticFrom">The shop books its own entries for what happened from this day on.</param>
+public sealed record AccountingSettingsView(DateOnly? LockedUntil, string Currency, DateOnly? AutomaticFrom = null);
 
-public sealed record SaveAccountingSettingsRequest(DateOnly? LockedUntil);
+/// <param name="AutomaticFrom">Null keeps the current day.</param>
+public sealed record SaveAccountingSettingsRequest(DateOnly? LockedUntil, DateOnly? AutomaticFrom = null);
 
-/// <summary>An entry the shop books itself (sales, payments …): posted at once, at most once per <see cref="SourceKey"/>.</summary>
-public sealed record AutomaticEntry(string SourceKey, DateOnly Date, string Description, IReadOnlyList<AutomaticLine> Lines);
+/// <summary>
+/// An entry the shop books itself (sales, payments …): posted at once, at most once per <see cref="SourceKey"/>;
+/// <see cref="SourceType"/> and <see cref="SourceId"/> name what it books.
+/// </summary>
+public sealed record AutomaticEntry(
+    string SourceKey, DateOnly Date, string Description, IReadOnlyList<AutomaticLine> Lines, string? SourceType = null, Guid? SourceId = null);
 
 /// <summary>A line of an automatic entry, on the account that holds <see cref="Role"/>; currency details are kept for amounts that came in another one.</summary>
 public sealed record AutomaticLine(string Role, decimal Debit, decimal Credit, string? Memo = null, string? Currency = null, decimal? CurrencyAmount = null, decimal? ExchangeRate = null);

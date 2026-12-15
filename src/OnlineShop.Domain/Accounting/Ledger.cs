@@ -70,6 +70,12 @@ public class JournalEntry : BaseEntity
     /// <summary>What caused an automatic entry ("order:1001:paid"): unique, so it is never booked twice. Null for staff's entries.</summary>
     public string? SourceKey { get; set; }
 
+    /// <summary>What kind of source an automatic entry comes from ("sale", "refund", "stock" …).</summary>
+    public string? SourceType { get; set; }
+
+    /// <summary>The id of that source (the order, refund, stock movement …): finds what is not booked yet.</summary>
+    public Guid? SourceId { get; set; }
+
     /// <summary>The entry this one reverses.</summary>
     public Guid? ReversesId { get; set; }
 
@@ -110,8 +116,16 @@ public class JournalLine : BaseEntity
     public decimal? ExchangeRate { get; set; }
 }
 
-/// <summary>The books' settings: nothing may be posted on or before <see cref="LockedUntil"/> (a closed period).</summary>
+/// <summary>
+/// The books' settings: nothing may be posted on or before <see cref="LockedUntil"/> (a closed period); the shop books
+/// its own entries for what happened from <see cref="AutomaticFrom"/> on (what came before is the opening balance).
+/// </summary>
 public class AccountingSettings : BaseEntity
 {
     public DateTime? LockedUntil { get; set; }
+
+    public DateTime? AutomaticFrom { get; set; }
+
+    /// <summary>The stock held before <see cref="AutomaticFrom"/> was booked as the opening inventory.</summary>
+    public bool OpeningBooked { get; set; }
 }

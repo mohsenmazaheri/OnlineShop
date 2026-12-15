@@ -3,7 +3,11 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using OnlineShop.Application.Accounting;
+using Microsoft.Extensions.DependencyInjection;
 using OnlineShop.Application.Accounts;
+using OnlineShop.Application.Catalog.Admin;
+using OnlineShop.Application.Customers;
+using OnlineShop.Application.Sales;
 using OnlineShop.IntegrationTests.TestSupport;
 
 namespace OnlineShop.IntegrationTests;
@@ -51,19 +55,24 @@ public sealed class AccountingApiTests(AccountingApiTests.BooksFactory factory) 
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"/api/v1/admin/accounting/entries/{unbalanced}/post", null)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/v1/admin/accounting/entries/{unbalanced}",
             new SaveEntryRequest(day, "Capital", [new(bank.Id, 1000, 0, null), new(capital.Id, 0, 1000, "owner")]))).StatusCode);
-        Assert.Equal(1L, await ReadAsync<long>(await admin.PostAsync($"/api/v1/admin/accounting/entries/{unbalanced}/post", null)));
+        // The other test of this class may have booked first: compare with what was there.
+        var before = await ReadAsync<TrialBalance>(await admin.GetAsync("/api/v1/admin/accounting/trial-balance"));
+        var bankBefore = (await ReadAsync<List<AccountView>>(await admin.GetAsync("/api/v1/admin/accounting/accounts"))).Single(a => a.Id == bank.Id).Balance;
+        var number = await ReadAsync<long>(await admin.PostAsync($"/api/v1/admin/accounting/entries/{unbalanced}/post", null));
+        Assert.True(number >= 1);
         // Posted: never changes again.
         Assert.Equal(HttpStatusCode.Conflict, (await admin.DeleteAsync($"/api/v1/admin/accounting/entries/{unbalanced}")).StatusCode);
 
         var trial = await ReadAsync<TrialBalance>(await admin.GetAsync("/api/v1/admin/accounting/trial-balance"));
-        Assert.Equal((1000m, 1000m), (trial.TotalDebit, trial.TotalCredit));
-        Assert.Equal(1000m, (await ReadAsync<List<AccountView>>(await admin.GetAsync("/api/v1/admin/accounting/accounts"))).Single(a => a.Id == bank.Id).Balance);
+        Assert.Equal(trial.TotalDebit, trial.TotalCredit);
+        Assert.Equal(bankBefore + 1000m, (await ReadAsync<List<AccountView>>(await admin.GetAsync("/api/v1/admin/accounting/accounts"))).Single(a => a.Id == bank.Id).Balance);
 
-        Assert.Equal(2L, await ReadAsync<long>(await admin.PostAsJsonAsync($"/api/v1/admin/accounting/entries/{unbalanced}/reverse", new ReverseEntryRequest(null, "test"))));
+        Assert.Equal(number + 1, await ReadAsync<long>(await admin.PostAsJsonAsync($"/api/v1/admin/accounting/entries/{unbalanced}/reverse", new ReverseEntryRequest(null, "test"))));
         Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync($"/api/v1/admin/accounting/entries/{unbalanced}/reverse", new ReverseEntryRequest(null, null))).StatusCode);
         var journal = await ReadAsync<EntryPage>(await admin.GetAsync($"/api/v1/admin/accounting/entries?accountId={bank.Id}"));
-        Assert.Equal(2, journal.Total);
-        Assert.Equal(0m, (await ReadAsync<TrialBalance>(await admin.GetAsync("/api/v1/admin/accounting/trial-balance"))).TotalDebit);
+        Assert.Contains(journal.Items, e => e.Number == number && e.Reversed);
+        Assert.Contains(journal.Items, e => e.Number == number + 1 && e.IsReversal && e.Description == $"Reversal of #{number}: test");
+        Assert.Equal(before.TotalDebit, (await ReadAsync<TrialBalance>(await admin.GetAsync("/api/v1/admin/accounting/trial-balance"))).TotalDebit);
 
         // Closing the books refuses earlier dates.
         await ReadAsync<AccountingSettingsView>(await admin.PutAsJsonAsync("/api/v1/admin/accounting/settings", new SaveAccountingSettingsRequest(day)));
@@ -72,5 +81,49 @@ public sealed class AccountingApiTests(AccountingApiTests.BooksFactory factory) 
         var refused = await admin.PostAsync($"/api/v1/admin/accounting/entries/{late}/post", null);
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains(AccountingErrors.DateLocked, await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_paid_order_and_its_purchase_are_booked_automatically()
+    {
+        using var admin = factory.CreateClient();
+        (await admin.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(BooksFactory.Email, BooksFactory.Password, false))).EnsureSuccessStatusCode();
+        var word = Guid.NewGuid().ToString("N")[..6];
+        var category = await ReadAsync<CatalogNodeView>(await admin.PostAsJsonAsync("/api/v1/admin/catalog/categories", new SaveCatalogNodeRequest([new("fa", $"دفتر {word}", null, null)])));
+        var sub = await ReadAsync<CatalogNodeView>(await admin.PostAsJsonAsync($"/api/v1/admin/catalog/categories/{category.Id}/subcategories", new SaveCatalogNodeRequest([new("fa", "زیر", null, null)])));
+        var group = await ReadAsync<CatalogNodeView>(await admin.PostAsJsonAsync($"/api/v1/admin/catalog/subcategories/{sub.Id}/groups", new SaveCatalogNodeRequest([new("fa", "گروه", null, null)])));
+        var product = await ReadAsync<ProductEditView>(await admin.PostAsJsonAsync("/api/v1/admin/products", new SaveProductRequest(
+            $"ACC-{word}", 100, null, 0, true, group.Id, [new("fa", $"کیف {word}", null, null)], [])));
+        var post = await ReadAsync<ShippingMethodAdminView>(await admin.PostAsJsonAsync("/api/v1/admin/shipping",
+            new SaveShippingMethodRequest([new("fa", "پست", null, null)], false, 10, 0, null, [], null, null, true, 0)));
+
+        // Stock bought at a known cost (a receipt with cost, as a purchase books it).
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OnlineShop.Infrastructure.Persistence.AppDbContext>();
+            var productId = db.Products.Where(p => p.PublicNumber == product.Number).Select(p => p.Id).Single();
+            var ledger = scope.ServiceProvider.GetRequiredService<OnlineShop.Application.Inventory.StockLedger>();
+            await ledger.PostAsync(await ledger.DefaultWarehouseIdAsync(), new OnlineShop.Application.Inventory.StockItem(productId, null),
+                OnlineShop.Domain.Inventory.StockMovementKind.Receipt, 3, "PR-77", unitCost: 40);
+        }
+
+        using var guest = factory.CreateClient();
+        (await guest.PostAsJsonAsync("/api/v1/cart/items", new AddToCartRequest(product.Number, null, 2))).EnsureSuccessStatusCode();
+        var placed = await ReadAsync<PlacedOrderView>(await guest.PostAsJsonAsync("/api/v1/checkout/orders?locale=fa", new PlaceOrderRequest(
+            post.Id, null, new AddressInput(null, "Sara", "09121234567", "IR", null, "Tehran", "Valiasr 10", null, null, false), false,
+            $"books-{word}@example.com", null, null, null, null, 210)));
+        (await admin.PostAsJsonAsync($"/api/v1/admin/orders/{placed.Number}/paid", new OrderActionRequest("card to card"))).EnsureSuccessStatusCode();
+
+        using (var scope = factory.Services.CreateScope())
+            Assert.True(await scope.ServiceProvider.GetRequiredService<AutomaticPostingService>().PostPendingAsync() >= 2);
+
+        var journal = await ReadAsync<EntryPage>(await admin.GetAsync($"/api/v1/admin/accounting/entries?q=order:{placed.Number}"));
+        var sale = await ReadAsync<EntryView>(await admin.GetAsync($"/api/v1/admin/accounting/entries/{Assert.Single(journal.Items).Id}"));
+        // Paid by hand: into the bank; 200 of goods and 10 of shipping; two units at 40 out of stock.
+        Assert.Equal((210m, "1110"), (sale.Lines.Single(l => l.Debit > 0 && l.AccountCode == "1110").Debit, "1110"));
+        Assert.Equal(200m, sale.Lines.Single(l => l.AccountCode == "4100").Credit);
+        Assert.Equal((80m, 80m), (sale.Lines.Single(l => l.AccountCode == "5100").Debit, sale.Lines.Single(l => l.AccountCode == "1300").Credit));
+        var purchase = await ReadAsync<EntryPage>(await admin.GetAsync("/api/v1/admin/accounting/entries?q=PR-77"));
+        Assert.Equal(120m, Assert.Single(purchase.Items).Total);
     }
 }

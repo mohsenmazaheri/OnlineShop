@@ -1231,7 +1231,9 @@
       "already_reversed": "The entry was reversed already, or is itself a reversal.",
       "description_required": "Write a description.",
       "text_too_long": "The text is too long."
-    }
+    },
+    "automaticFrom": "Automatic entries from",
+    "automaticFromHint": "The shop books its own entries (sales, refunds, purchases, stock) for what happened from this day on; stock held before it is the opening inventory."
   },
   "footer": {
     "shopping": "Shopping",
