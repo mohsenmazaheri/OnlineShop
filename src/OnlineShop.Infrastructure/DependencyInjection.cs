@@ -306,6 +306,7 @@ public static class DependencyInjection
         services.AddHostedService<Inventory.ReservationExpiryWorker>();
         services.AddHostedService<Catalog.SaleExpiryWorker>();
         services.AddHostedService<Sales.SalesMaintenanceWorker>();
+        services.AddHostedService<Accounting.AccountingWorker>();
         // Payment gateways (each one is offered only when configured).
         services.AddSingleton<Application.Payments.IPaymentGateway, Payments.TestPaymentGateway>();
         services.AddOptions<Payments.ZarinPalOptions>()

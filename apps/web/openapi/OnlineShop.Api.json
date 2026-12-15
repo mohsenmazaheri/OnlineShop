@@ -8959,6 +8959,13 @@
           },
           "currency": {
             "type": "string"
+          },
+          "automaticFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -15264,6 +15271,13 @@
         "type": "object",
         "properties": {
           "lockedUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "automaticFrom": {
             "type": [
               "null",
               "string"

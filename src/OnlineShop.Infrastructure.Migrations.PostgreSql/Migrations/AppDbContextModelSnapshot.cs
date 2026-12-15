@@ -17,7 +17,7 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -216,6 +216,10 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTime?>("AutomaticFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("automatic_from");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_utc");
@@ -231,6 +235,10 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                     b.Property<DateTime?>("ModifiedUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("modified_utc");
+
+                    b.Property<bool>("OpeningBooked")
+                        .HasColumnType("boolean")
+                        .HasColumnName("opening_booked");
 
                     b.HasKey("Id")
                         .HasName("pk_accounting_settings");
@@ -288,10 +296,19 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("reverses_id");
 
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
                     b.Property<string>("SourceKey")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("source_key");
+
+                    b.Property<string>("SourceType")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("source_type");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -314,6 +331,9 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_journal_entries_source_key")
                         .HasFilter("source_key IS NOT NULL");
+
+                    b.HasIndex("SourceType", "SourceId")
+                        .HasDatabaseName("ix_journal_entries_source_type_source_id");
 
                     b.ToTable("journal_entries", (string)null);
                 });

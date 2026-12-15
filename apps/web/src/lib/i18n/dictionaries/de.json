@@ -1231,7 +1231,9 @@
       "already_reversed": "Die Buchung wurde bereits storniert oder ist selbst ein Storno.",
       "description_required": "Schreiben Sie einen Buchungstext.",
       "text_too_long": "Der Text ist zu lang."
-    }
+    },
+    "automaticFrom": "Automatische Buchungen ab",
+    "automaticFromHint": "Der Shop bucht ab diesem Tag selbst (Verkäufe, Erstattungen, Einkäufe, Bestand); der Bestand davor ist der Anfangsbestand."
   },
   "footer": {
     "shopping": "Einkaufen",
