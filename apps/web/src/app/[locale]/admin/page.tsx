@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { DashboardPanel } from "@/components/admin/Dashboard";
 import { Icon } from "@/components/ui/Icon";
 import { requireStaff } from "@/lib/admin/access";
 import { adminHref, sectionsByGroup } from "@/lib/admin/sections";
 import { accountMetadata, routeLocale } from "@/lib/account/page-helpers";
+import { getDashboard } from "@/lib/account/session";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary, type Dictionary } from "@/lib/i18n/dictionaries";
 
@@ -13,13 +15,16 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/admin">)
   return accountMetadata(dict.admin.title);
 }
 
-/** Start page of the admin panel: a tile for every section this staff member may open, grouped. */
-async function AdminHome({ locale, texts }: { locale: Locale; texts: Dictionary["admin"] }) {
+/** Start page of the admin panel: the dashboard (what this staff member may see), then a tile for every section they may open. */
+async function AdminHome({ locale, dict }: { locale: Locale; dict: Dictionary }) {
+  const texts = dict.admin;
   const user = await requireStaff(locale, `/${locale}/admin`);
   const groups = sectionsByGroup(user.permissions);
+  const dashboard = await getDashboard();
 
   return (
     <AdminShell locale={locale} texts={texts} current="home" permissions={user.permissions}>
+      {dashboard && <DashboardPanel locale={locale} texts={texts} orderTexts={dict.orders} data={dashboard} />}
       <p className="text-sm text-muted">{texts.homeIntro}</p>
       {groups.map(({ group, sections }) => (
         <section key={group} aria-labelledby={`group-${group}`} className="flex flex-col gap-3">
@@ -55,7 +60,7 @@ export default async function AdminPage({ params }: PageProps<"/[locale]/admin">
   const dict = await getDictionary(locale);
   return (
     <Suspense fallback={<p role="status" className="p-6">{dict.account.working}</p>}>
-      <AdminHome locale={locale} texts={dict.admin} />
+      <AdminHome locale={locale} dict={dict} />
     </Suspense>
   );
 }

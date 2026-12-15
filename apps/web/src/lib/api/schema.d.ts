@@ -225,6 +225,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales, orders waiting for action, stock warnings and pending reviews; parts without permission are null. */
+        get: operations["GetDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/currencies": {
         parameters: {
             query?: never;
@@ -3877,6 +3894,59 @@ export interface components {
             hasPassword: boolean;
             isStaff?: boolean;
         };
+        DashboardDay: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            sales: number;
+            /** Format: int32 */
+            orders: number;
+        };
+        DashboardOrders: {
+            /** Format: int32 */
+            awaitingPayment: number;
+            /** Format: int32 */
+            toShip: number;
+            /** Format: int32 */
+            readyForPickup: number;
+            /** Format: int32 */
+            returnsRequested: number;
+            /** Format: int32 */
+            returnsToReceive: number;
+            recent: components["schemas"]["RecentOrder"][];
+        };
+        DashboardSales: {
+            currency: string;
+            /** Format: double */
+            today: number;
+            /** Format: int32 */
+            todayOrders: number;
+            /** Format: double */
+            last30: number;
+            /** Format: int32 */
+            last30Orders: number;
+            /** Format: double */
+            previous30: number;
+            /** Format: double */
+            averageOrder: number;
+            /** Format: double */
+            refunds30: number;
+            days: components["schemas"]["DashboardDay"][];
+            topProducts: components["schemas"]["TopProduct"][];
+        };
+        DashboardStock: {
+            /** Format: int32 */
+            lowStock: number;
+            /** Format: int32 */
+            outOfStock: number;
+        };
+        DashboardView: {
+            sales: null | components["schemas"]["DashboardSales"];
+            orders: null | components["schemas"]["DashboardOrders"];
+            stock: null | components["schemas"]["DashboardStock"];
+            /** Format: int32 */
+            reviewsPending: null | number;
+        };
         DeleteAccountRequest: {
             password: null | string;
         };
@@ -4863,6 +4933,18 @@ export interface components {
             closedBy: null | string;
             lines: components["schemas"]["ReceiptLineView"][];
         };
+        RecentOrder: {
+            /** Format: int64 */
+            number: number;
+            /** Format: date-time */
+            orderedUtc: string;
+            recipientName: string;
+            status: components["schemas"]["OrderStatus"];
+            /** Format: double */
+            total: number;
+            currency: string;
+            currencySymbol: null | string;
+        };
         RecordRefundRequest: {
             /** Format: double */
             amount: number;
@@ -5749,6 +5831,17 @@ export interface components {
             rate: number;
             pricesIncludeTax: boolean;
         };
+        TopProduct: {
+            /** Format: uuid */
+            productId: string;
+            /** Format: int64 */
+            productNumber: number;
+            name: string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: double */
+            revenue: number;
+        };
         TransferStockRequest: {
             sku: string;
             /** Format: uuid */
@@ -6300,6 +6393,35 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardView"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

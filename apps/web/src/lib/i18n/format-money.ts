@@ -44,6 +44,15 @@ export function formatPercent(share: number, locale: string): string {
   }
 }
 
+/** A short number for chart axes in the reader's language: "2.5B", "۲٫۵ میلیارد". */
+export function formatCompact(value: number, locale: string): string {
+  try {
+    return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  } catch {
+    return String(value);
+  }
+}
+
 /** A plain number (spec values like 6.5 or 2400) in the reader's digits and separators. */
 export function formatNumber(value: number, locale: string, maximumFractionDigits = 2): string {
   try {

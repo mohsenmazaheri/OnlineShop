@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { discountShare, formatMoney, formatNumber, formatPercent } from "./format-money";
+import { discountShare, formatCompact, formatMoney, formatNumber, formatPercent } from "./format-money";
 
 describe("formatMoney", () => {
   it("writes the amount first in Persian and Arabic, with the reader's digits", () => {
@@ -44,5 +44,14 @@ describe("discountShare", () => {
     expect(discountShare(100, null)).toBeNull();
     expect(discountShare(100, 100)).toBeNull();
     expect(discountShare(100, 90)).toBeNull();
+  });
+});
+
+describe("formatCompact", () => {
+  it("shortens large numbers for chart axes in the reader's language", () => {
+    expect(formatCompact(2_500_000_000, "en")).toBe("2.5B");
+    expect(formatCompact(1250, "en")).toBe("1.3K");
+    expect(formatCompact(0, "en")).toBe("0");
+    expect(formatCompact(2_500_000_000, "fa")).toMatch(/^۲٫۵/);
   });
 });

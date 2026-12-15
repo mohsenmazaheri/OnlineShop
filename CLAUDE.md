@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–8 and 9a–9d (chart of accounts, journal, automatic entries, cash and bank, reports); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a (admin dashboard); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -329,6 +329,8 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   `Badge`, `Skeleton`, `Icon` = our own inline SVGs). No raw palette colours, icon fonts or CDNs.
 - Admin: sections listed once in `src/lib/admin/sections.ts` (texts in every dictionary); pages under
   `app/[locale]/admin/` in `AdminShell`, calling `requirePermission()`/`requireStaff()` inside Suspense.
+  Dashboard on `/admin`: `DashboardService` (`GET /admin/dashboard`, each part null without its permission; sales =
+  invoiced totals in base currency, UTC days), `components/admin/Dashboard.tsx` (server SVG chart), `lib/admin/dashboard.ts`.
 - Product URLs `/{locale}/p/{number}/{slug}`; canonical + hreflang only for translated languages (`productAlternates`),
   JSON-LD from the same response as the visible price. Listings `/c/{cat}[/{sub}]`, `/b/{brand}`, `/search`
   (`lib/catalog/browse.ts`, `listing-page.ts`): facet links `rel=nofollow`, ranges as GET forms, filtered/sorted →
