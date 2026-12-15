@@ -25,6 +25,9 @@ public static class AccountRoles
     public const string PaymentFees = "payment_fees";
     public const string GeneralExpenses = "general_expenses";
     public const string ShippingCosts = "shipping_costs";
+
+    /// <summary>The roles of money accounts (cash, bank, gateways): always <see cref="LedgerAccount.IsMoney"/>.</summary>
+    public static bool IsMoney(string? role) => role is Cash or Bank or Gateways;
 }
 
 /// <summary>

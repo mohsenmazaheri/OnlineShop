@@ -3640,6 +3640,114 @@
         }
       }
     },
+    "/api/v1/admin/accounting/cash": {
+      "get": {
+        "tags": [
+          "Admin: accounting"
+        ],
+        "summary": "Expenses, receipts, payments and transfers, newest first, by dates, kind, account, text or entry number.",
+        "operationId": "ListCashTransactions",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CashKind"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin: accounting"
+        ],
+        "summary": "Book an expense, receipt, payment or transfer at once as a posted entry (reversing that entry voids it).",
+        "operationId": "CreateCashTransaction",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCashRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashBooked"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/accounting/settings": {
       "get": {
         "tags": [
@@ -9046,6 +9154,10 @@
           "balance": {
             "type": "number",
             "format": "double"
+          },
+          "isMoney": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -9763,6 +9875,157 @@
             "type": "string"
           },
           "hasProblems": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CashBooked": {
+        "required": [
+          "id",
+          "entryId",
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CashKind": {
+        "enum": [
+          "Expense",
+          "Receipt",
+          "Payment",
+          "Transfer"
+        ]
+      },
+      "CashPage": {
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashSummary"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CashSummary": {
+        "required": [
+          "id",
+          "kind",
+          "date",
+          "moneyAccountId",
+          "moneyAccountCode",
+          "moneyAccountName",
+          "counterAccountId",
+          "counterAccountCode",
+          "counterAccountName",
+          "amount",
+          "fee",
+          "party",
+          "reference",
+          "description",
+          "entryId",
+          "number",
+          "voided"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CashKind"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "moneyAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "moneyAccountCode": {
+            "type": "string"
+          },
+          "moneyAccountName": {
+            "type": "string"
+          },
+          "counterAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "counterAccountCode": {
+            "type": "string"
+          },
+          "counterAccountName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "fee": {
+            "type": "number",
+            "format": "double"
+          },
+          "party": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "entryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "voided": {
             "type": "boolean"
           }
         }
@@ -15322,6 +15585,10 @@
           },
           "isContra": {
             "type": "boolean"
+          },
+          "isMoney": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -15359,6 +15626,58 @@
             "items": {
               "$ref": "#/components/schemas/LocalizedText"
             }
+          }
+        }
+      },
+      "SaveCashRequest": {
+        "required": [
+          "kind",
+          "date",
+          "moneyAccountId",
+          "counterAccountId",
+          "amount",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CashKind"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "moneyAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "counterAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "description": {
+            "type": "string"
+          },
+          "fee": {
+            "type": "number",
+            "format": "double",
+            "default": 0
+          },
+          "party": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

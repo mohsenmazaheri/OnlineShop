@@ -22,15 +22,21 @@ public static class AccountingErrors
     public const string AlreadyReversed = "accounting.already_reversed";
     public const string DescriptionRequired = "accounting.description_required";
     public const string TextTooLong = "accounting.text_too_long";
+    public const string MoneyFlagInvalid = "accounting.money_flag_invalid";
+    public const string MoneyAccountInvalid = "accounting.money_account_invalid";
+    public const string CounterAccountInvalid = "accounting.counter_account_invalid";
+    public const string AmountInvalid = "accounting.amount_invalid";
+    public const string FeeInvalid = "accounting.fee_invalid";
 }
 
 /// <summary>An account with what was posted to it up to the asked date (a header: its children's sums).</summary>
 /// <param name="Balance">Debits − credits on debit-side accounts (assets, expenses, contra income), credits − debits on the others.</param>
 public sealed record AccountView(
     Guid Id, string Code, string Name, AccountType Type, Guid? ParentId, bool IsPostable, bool IsActive, bool IsContra, string? SystemRole, int Depth,
-    decimal Debit, decimal Credit, decimal Balance);
+    decimal Debit, decimal Credit, decimal Balance, bool IsMoney = false);
 
-public sealed record SaveAccountRequest(string Code, string Name, AccountType Type, Guid? ParentId, bool IsPostable, bool IsActive, bool IsContra);
+/// <param name="IsMoney">A cash, bank or gateway account (only a postable asset account).</param>
+public sealed record SaveAccountRequest(string Code, string Name, AccountType Type, Guid? ParentId, bool IsPostable, bool IsActive, bool IsContra, bool IsMoney = false);
 
 public sealed record JournalLineInput(Guid AccountId, decimal Debit, decimal Credit, string? Memo);
 
@@ -72,6 +78,11 @@ public sealed record SaveAccountingSettingsRequest(DateOnly? LockedUntil, DateOn
 public sealed record AutomaticEntry(
     string SourceKey, DateOnly Date, string Description, IReadOnlyList<AutomaticLine> Lines, string? SourceType = null, Guid? SourceId = null);
 
+/// <summary>Staff's entry for something recorded elsewhere (<see cref="SourceType"/> + <see cref="SourceId"/>), posted at once.</summary>
+public sealed record SourceEntry(DateOnly Date, string Description, IReadOnlyList<JournalLineInput> Lines, string SourceType, Guid SourceId);
+
+public sealed record PostedEntry(Guid Id, long Number);
+
 /// <summary>A line of an automatic entry, on the account that holds <see cref="Role"/>; currency details are kept for amounts that came in another one.</summary>
 public sealed record AutomaticLine(string Role, decimal Debit, decimal Credit, string? Memo = null, string? Currency = null, decimal? CurrencyAmount = null, decimal? ExchangeRate = null);
 
@@ -82,6 +93,7 @@ public sealed class SaveAccountRequestValidator : AbstractValidator<SaveAccountR
         RuleFor(r => r.Code).Matches("^[0-9]{1,20}$").WithErrorCode(AccountingErrors.CodeInvalid);
         RuleFor(r => r.Name).NotEmpty().WithErrorCode(AccountingErrors.NameRequired).MaximumLength(200).WithErrorCode(AccountingErrors.TextTooLong);
         RuleFor(r => r.Type).IsInEnum();
+        RuleFor(r => r.IsMoney).Must((r, money) => !money || (r.Type == AccountType.Asset && r.IsPostable)).WithErrorCode(AccountingErrors.MoneyFlagInvalid);
     }
 }
 

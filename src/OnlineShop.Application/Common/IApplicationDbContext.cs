@@ -54,6 +54,8 @@ public interface IApplicationDbContext
     DbSet<JournalLine> JournalLines { get; }
 
     DbSet<AccountingSettings> AccountingSettings { get; }
+
+    DbSet<CashTransaction> CashTransactions { get; }
     DbSet<SalesSettings> SalesSettings { get; }
     DbSet<PushSubscription> PushSubscriptions { get; }
     DbSet<PhoneVerificationCode> PhoneVerificationCodes { get; }

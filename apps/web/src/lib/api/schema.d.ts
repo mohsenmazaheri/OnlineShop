@@ -1214,6 +1214,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/accounting/cash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Expenses, receipts, payments and transfers, newest first, by dates, kind, account, text or entry number. */
+        get: operations["ListCashTransactions"];
+        put?: never;
+        /** Book an expense, receipt, payment or transfer at once as a posted entry (reversing that entry voids it). */
+        post: operations["CreateCashTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/accounting/settings": {
         parameters: {
             query?: never;
@@ -3199,6 +3217,8 @@ export interface components {
             credit: number;
             /** Format: double */
             balance: number;
+            /** @default false */
+            isMoney: boolean;
         };
         ActiveReservationView: {
             /** Format: uuid */
@@ -3371,6 +3391,52 @@ export interface components {
             subtotal: number;
             currency: string;
             hasProblems: boolean;
+        };
+        CashBooked: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            entryId: string;
+            /** Format: int64 */
+            number: number;
+        };
+        /** @enum {unknown} */
+        CashKind: "Expense" | "Receipt" | "Payment" | "Transfer";
+        CashPage: {
+            items: components["schemas"]["CashSummary"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+        };
+        CashSummary: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["CashKind"];
+            /** Format: date */
+            date: string;
+            /** Format: uuid */
+            moneyAccountId: string;
+            moneyAccountCode: string;
+            moneyAccountName: string;
+            /** Format: uuid */
+            counterAccountId: string;
+            counterAccountCode: string;
+            counterAccountName: string;
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            fee: number;
+            party: null | string;
+            reference: null | string;
+            description: string;
+            /** Format: uuid */
+            entryId: string;
+            /** Format: int64 */
+            number: null | number;
+            voided: boolean;
         };
         CatalogNodeView: {
             /** Format: uuid */
@@ -4775,6 +4841,8 @@ export interface components {
             isPostable: boolean;
             isActive: boolean;
             isContra: boolean;
+            /** @default false */
+            isMoney: boolean;
         };
         SaveBrandingRequest: {
             primaryColor: string;
@@ -4784,6 +4852,25 @@ export interface components {
         };
         SaveBrandRequest: {
             texts: components["schemas"]["LocalizedText"][];
+        };
+        SaveCashRequest: {
+            kind: components["schemas"]["CashKind"];
+            /** Format: date */
+            date: string;
+            /** Format: uuid */
+            moneyAccountId: string;
+            /** Format: uuid */
+            counterAccountId: string;
+            /** Format: double */
+            amount: number;
+            description: string;
+            /**
+             * Format: double
+             * @default 0
+             */
+            fee: number;
+            party?: null | string;
+            reference?: null | string;
         };
         SaveCatalogNodeRequest: {
             texts: components["schemas"]["LocalizedText"][];
@@ -8074,6 +8161,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrialBalance"];
+                };
+            };
+        };
+    };
+    ListCashTransactions: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                kind?: components["schemas"]["CashKind"];
+                accountId?: string;
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashPage"];
+                };
+            };
+        };
+    };
+    CreateCashTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCashRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashBooked"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
         };

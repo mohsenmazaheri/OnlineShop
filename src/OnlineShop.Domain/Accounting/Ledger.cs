@@ -39,6 +39,9 @@ public class LedgerAccount : BaseEntity
 
     /// <summary>Income and expense accounts that reduce their side (sales discounts and returns) have a debit balance.</summary>
     public bool IsContra { get; set; }
+
+    /// <summary>A cash, bank or payment-gateway account: money is received into it, paid from it and moved between such accounts.</summary>
+    public bool IsMoney { get; set; }
 }
 
 public enum JournalEntryStatus

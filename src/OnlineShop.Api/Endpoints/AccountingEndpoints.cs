@@ -53,6 +53,13 @@ public static class AccountingEndpoints
         view.MapGet("/trial-balance", async (DateOnly? asOf, LedgerService ledger, CancellationToken ct) => TypedResults.Ok(await ledger.TrialBalanceAsync(asOf, ct)))
             .WithName("GetTrialBalance").WithSummary("Every account's posted debits, credits and balance up to a date (today by default).");
 
+        view.MapGet("/cash", async (DateOnly? from, DateOnly? to, CashKind? kind, Guid? accountId, string? q, int? page, CashService cash, CancellationToken ct) =>
+                TypedResults.Ok(await cash.ListAsync(new CashListQuery(from, to, kind, accountId, q, page ?? 1), ct)))
+            .WithName("ListCashTransactions").WithSummary("Expenses, receipts, payments and transfers, newest first, by dates, kind, account, text or entry number.");
+        manage.MapPost("/cash", async (SaveCashRequest request, CashService cash, CancellationToken ct) => (await cash.CreateAsync(request, ct)).ToHttpResult())
+            .Validate<SaveCashRequest>().WithName("CreateCashTransaction")
+            .WithSummary("Book an expense, receipt, payment or transfer at once as a posted entry (reversing that entry voids it).").Produces<CashBooked>();
+
         view.MapGet("/settings", async (LedgerService ledger, CancellationToken ct) => TypedResults.Ok(await ledger.SettingsAsync(ct)))
             .WithName("GetAccountingSettings").WithSummary("The closed period and the books' currency.");
         manage.MapPut("/settings", async (SaveAccountingSettingsRequest request, LedgerService ledger, CancellationToken ct) =>

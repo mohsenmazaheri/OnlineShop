@@ -28,7 +28,7 @@ afterEach(() => {
 
 const account = (over: Partial<LedgerAccount>): LedgerAccount => ({
   id: "a1", code: "1110", name: "Bank", type: "Asset", parentId: "g1", isPostable: true, isActive: true, isContra: false,
-  systemRole: null, depth: 1, debit: 0, credit: 0, balance: 0, ...over,
+  systemRole: null, depth: 1, debit: 0, credit: 0, balance: 0, isMoney: false, ...over,
 });
 const assets = account({ id: "g1", code: "1", name: "Assets", parentId: null, isPostable: false, depth: 0, balance: 1500 });
 const bank = account({ id: "a1", balance: 1500, systemRole: "bank" });
@@ -58,11 +58,13 @@ describe("AccountsEditor", () => {
     fireEvent.change(screen.getByLabelText(texts.accountType), { target: { value: "Asset" } });
     fireEvent.change(screen.getByLabelText(texts.accountCode), { target: { value: "1112" } });
     fireEvent.change(screen.getByLabelText(texts.accountName), { target: { value: "Petty cash" } });
+    // Only an asset account can be a money account.
+    fireEvent.click(screen.getByLabelText(texts.accountMoney));
     fireEvent.click(screen.getByRole("button", { name: texts.accountSave }));
     await waitFor(() => expect(router.refresh).toHaveBeenCalled());
     expect(call(0)).toEqual({
       url: "/api/v1/admin/accounting/accounts", method: "POST",
-      body: { code: "1112", name: "Petty cash", type: "Asset", parentId: "g1", isPostable: true, isActive: true, isContra: false },
+      body: { code: "1112", name: "Petty cash", type: "Asset", parentId: "g1", isPostable: true, isActive: true, isContra: false, isMoney: true },
     });
 
     fireEvent.click(within(screen.getAllByRole("row")[3]).getByRole("button", { name: texts.accountDelete }));

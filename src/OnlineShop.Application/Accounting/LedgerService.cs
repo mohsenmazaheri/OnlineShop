@@ -42,6 +42,7 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
                 IsPostable = template.IsPostable,
                 SystemRole = template.Role,
                 IsContra = template.IsContra,
+                IsMoney = AccountRoles.IsMoney(template.Role),
             };
             ids[template.Code] = account.Id;
             db.LedgerAccounts.Add(account);
@@ -73,7 +74,7 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
                 credit += c;
             }
             result[index] = new AccountView(account.Id, account.Code, account.Name, account.Type, account.ParentId, account.IsPostable, account.IsActive,
-                account.IsContra, account.SystemRole, depth, debit, credit, Ledger.Balance(account.Type, account.IsContra, debit, credit));
+                account.IsContra, account.SystemRole, depth, debit, credit, Ledger.Balance(account.Type, account.IsContra, debit, credit), account.IsMoney);
             return (debit, credit);
         }
 
@@ -153,6 +154,8 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
         account.IsPostable = request.IsPostable;
         account.IsActive = request.IsActive;
         account.IsContra = request.IsContra;
+        // The shop's cash, bank and gateway accounts stay money accounts.
+        account.IsMoney = (request.IsMoney || AccountRoles.IsMoney(account.SystemRole)) && request.Type == AccountType.Asset && request.IsPostable;
         return null;
     }
 
@@ -333,6 +336,34 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
                 return n;
             throw;
         }
+    }
+
+    /// <summary>
+    /// Books staff's entry for something recorded elsewhere (a cash transaction) at once: balanced, active postable
+    /// accounts, after the closed period. Whatever else this context tracks (the source itself) is saved with it, in
+    /// the same transaction.
+    /// </summary>
+    /// <param name="beforeSave">Gets the new entry's id before anything is saved (the source points to it).</param>
+    public async Task<Result<PostedEntry>> PostSourceEntryAsync(SourceEntry source, Action<Guid>? beforeSave = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var lines = source.Lines;
+        if (!lines.All(Ledger.IsValidLine) || !Ledger.IsBalanced(lines.Select(l => (l.Debit, l.Credit))))
+            return AppError.Validation(AccountingErrors.Unbalanced, "Debits and credits must be equal.");
+        if (await CheckAccountsAsync(lines.Select(l => l.AccountId), cancellationToken) is { } error)
+            return error;
+        if (await LockedUntilAsync(cancellationToken) is { } locked && source.Date <= locked)
+            return AppError.Validation(AccountingErrors.DateLocked, "The date is in a closed period.");
+        var entry = new JournalEntry
+        {
+            Date = Ledger.ToUtc(source.Date), Description = source.Description.Trim(), SourceType = source.SourceType, SourceId = source.SourceId,
+            ActorUserId = currentUser.UserId,
+        };
+        db.JournalEntries.Add(entry);
+        AddLines(entry, lines);
+        beforeSave?.Invoke(entry.Id);
+        var posted = await PostAsync(entry, cancellationToken);
+        return posted.IsSuccess ? new PostedEntry(entry.Id, posted.Value) : posted.Error!;
     }
 
     /// <summary>

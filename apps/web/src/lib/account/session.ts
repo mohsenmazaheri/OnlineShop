@@ -330,6 +330,8 @@ export type JournalPage = components["schemas"]["EntryPage"];
 export type JournalEntryView = components["schemas"]["EntryView"];
 export type TrialBalanceView = components["schemas"]["TrialBalance"];
 export type AccountingSettings = components["schemas"]["AccountingSettingsView"];
+export type CashPage = components["schemas"]["CashPage"];
+export type CashSummary = components["schemas"]["CashSummary"];
 
 /** The chart of accounts with balances up to a date (accounting.view), or null. */
 export function getLedgerAccounts(asOf?: string, fetchImpl: typeof fetch = fetch): Promise<LedgerAccount[] | null> {
@@ -355,6 +357,17 @@ export function getJournalEntry(id: string, fetchImpl: typeof fetch = fetch): Pr
 /** The trial balance up to a date (accounting.view), or null. */
 export function getTrialBalance(asOf?: string, fetchImpl: typeof fetch = fetch): Promise<TrialBalanceView | null> {
   return getForUser<TrialBalanceView>(`/api/v1/admin/accounting/trial-balance${asOf ? `?asOf=${encodeURIComponent(asOf)}` : ""}`, fetchImpl);
+}
+
+/** One page of cash and bank transactions (accounting.view), or null. */
+export function getCashTransactions(
+  query: { from?: string; to?: string; kind?: string; accountId?: string; q?: string; page?: number },
+  fetchImpl: typeof fetch = fetch,
+): Promise<CashPage | null> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== "") params.set(key, String(value));
+  const search = params.toString();
+  return getForUser<CashPage>(`/api/v1/admin/accounting/cash${search ? `?${search}` : ""}`, fetchImpl);
 }
 
 /** The closed period and the books' currency (accounting.view), or null. */
