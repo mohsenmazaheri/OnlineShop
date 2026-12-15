@@ -9421,6 +9421,66 @@
           }
         }
       }
+    },
+    "/api/v1/admin/settings": {
+      "get": {
+        "tags": [
+          "Admin: settings"
+        ],
+        "summary": "The shop's settings and which sign-in methods, gateways and SMS the deployment offers.",
+        "operationId": "GetStoreSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreSettingsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin: settings"
+        ],
+        "summary": "Change the shop's settings; in effect at once.",
+        "operationId": "SaveStoreSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveStoreSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreSettingsView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -13194,6 +13254,21 @@
             "type": "string"
           },
           "rememberMe": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MethodSwitch": {
+        "required": [
+          "on",
+          "available"
+        ],
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          },
+          "available": {
             "type": "boolean"
           }
         }
@@ -17536,6 +17611,84 @@
           }
         }
       },
+      "SaveStoreSettingsRequest": {
+        "required": [
+          "name",
+          "contactEmail",
+          "contactPhone",
+          "address",
+          "timeZone",
+          "emailSignUp",
+          "phoneSignUp",
+          "guestCheckout",
+          "sms",
+          "loginsOff",
+          "gatewaysOff"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contactEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contactPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emailSignUp": {
+            "type": "boolean"
+          },
+          "phoneSignUp": {
+            "type": "boolean"
+          },
+          "guestCheckout": {
+            "type": "boolean"
+          },
+          "sms": {
+            "type": "boolean"
+          },
+          "loginsOff": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "gatewaysOff": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SaveSupplierRequest": {
         "required": [
           "name",
@@ -17877,6 +18030,25 @@
           "quantity": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "SettingSwitch": {
+        "required": [
+          "key",
+          "name",
+          "on"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
           }
         }
       },
@@ -19103,6 +19275,34 @@
           }
         }
       },
+      "StoreContact": {
+        "required": [
+          "email",
+          "phone",
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "StoreInfoResponse": {
         "required": [
           "name",
@@ -19112,7 +19312,9 @@
           "signUp",
           "signIn",
           "checkout",
-          "branding"
+          "branding",
+          "contact",
+          "timeZone"
         ],
         "type": "object",
         "properties": {
@@ -19142,9 +19344,94 @@
           },
           "branding": {
             "$ref": "#/components/schemas/BrandingView"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/StoreContact"
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
-        "description": "Store settings the storefront needs; `Currency` is the base currency of all prices (ISO 4217)."
+        "description": "Store settings the storefront needs; `Currency` is the base currency of all prices (ISO 4217), `TimeZone`\r\nthe IANA id of the shop's days (null = UTC)."
+      },
+      "StoreSettingsView": {
+        "required": [
+          "name",
+          "configuredName",
+          "contactEmail",
+          "contactPhone",
+          "address",
+          "timeZone",
+          "emailSignUp",
+          "phoneSignUp",
+          "guestCheckout",
+          "sms",
+          "logins",
+          "gateways"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "configuredName": {
+            "type": "string"
+          },
+          "contactEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contactPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emailSignUp": {
+            "$ref": "#/components/schemas/MethodSwitch"
+          },
+          "phoneSignUp": {
+            "$ref": "#/components/schemas/MethodSwitch"
+          },
+          "guestCheckout": {
+            "$ref": "#/components/schemas/MethodSwitch"
+          },
+          "sms": {
+            "$ref": "#/components/schemas/MethodSwitch"
+          },
+          "logins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettingSwitch"
+            }
+          },
+          "gateways": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettingSwitch"
+            }
+          }
+        }
       },
       "SubCategoryNode": {
         "required": [
@@ -20001,6 +20288,9 @@
     },
     {
       "name": "Admin: staff"
+    },
+    {
+      "name": "Admin: settings"
     }
   ]
 }

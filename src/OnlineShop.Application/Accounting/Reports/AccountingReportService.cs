@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Common;
 using OnlineShop.Domain.Accounting;
+using OnlineShop.Application.Settings;
 
 namespace OnlineShop.Application.Accounting;
 
@@ -10,7 +11,7 @@ namespace OnlineShop.Application.Accounting;
 /// account's ledger, sales and tax by day or month, and the stock's value against the inventory account. Periods
 /// default to the current month (of the reader's calendar) up to today.
 /// </summary>
-public sealed class AccountingReportService(IApplicationDbContext db, IOptions<StoreOptions> store, TimeProvider clock)
+public sealed class AccountingReportService(IApplicationDbContext db, IOptions<StoreOptions> store, StoreTime time)
 {
     /// <summary>An account's ledger shows at most this many lines (its totals count all).</summary>
     public const int MaxLedgerLines = 5000;
@@ -20,7 +21,7 @@ public sealed class AccountingReportService(IApplicationDbContext db, IOptions<S
 
     private sealed record PostedLine(Guid AccountId, DateTime Date, decimal Debit, decimal Credit, string? SourceType, Guid EntryId);
 
-    private DateOnly Today => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+    private DateOnly Today => time.Today;
 
     private string Currency => store.Value.Currency;
 

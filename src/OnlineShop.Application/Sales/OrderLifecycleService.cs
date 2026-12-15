@@ -4,6 +4,7 @@ using OnlineShop.Application.Inventory;
 using OnlineShop.Application.Notifications;
 using Microsoft.Extensions.Options;
 using OnlineShop.Domain.Sales;
+using OnlineShop.Application.Settings;
 
 namespace OnlineShop.Application.Sales;
 
@@ -28,7 +29,7 @@ public sealed class OrderLifecycleService(
     SalesSettingsService settings,
     OrderNotifier notifier,
     ICurrentUser currentUser,
-    IOptions<StoreOptions> store,
+    IStoreSettings storeSettings,
     TimeProvider clock)
 {
     public static string ReservationReference(long number) => $"order:{number}";
@@ -209,7 +210,7 @@ public sealed class OrderLifecycleService(
             Number = number,
             OrderId = order.Id,
             IssuedUtc = clock.GetUtcNow().UtcDateTime,
-            SellerName = seller.SellerName ?? store.Value.Name,
+            SellerName = seller.SellerName ?? storeSettings.Name,
             SellerAddress = seller.SellerAddress,
             SellerTaxNumber = seller.SellerTaxNumber,
             Note = seller.InvoiceNote,

@@ -21,7 +21,7 @@ public sealed class DashboardServiceTests : IDisposable
 
     public void Dispose() => _database.Dispose();
 
-    private DashboardService Dashboard(AppDbContext db) => new(db, Options.Create(_store), _database.Clock);
+    private DashboardService Dashboard(AppDbContext db) => new(db, Options.Create(_store), TestStoreSettings.Time(_database.Clock));
 
     private static HashSet<string> All => Permissions.All.ToHashSet(StringComparer.Ordinal);
 

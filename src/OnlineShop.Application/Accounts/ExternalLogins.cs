@@ -17,7 +17,11 @@ public sealed record ExternalLoginsView(IReadOnlyList<string> Available, IReadOn
 /// <summary>External sign-in providers the system admin configured (credentials present). Slugs: google, facebook, microsoft.</summary>
 public interface IExternalLoginProviders
 {
+    /// <summary>Providers customers may use now: configured and not turned off by the admin.</summary>
     IReadOnlyList<string> Enabled { get; }
+
+    /// <summary>Providers with credentials (the admin may have turned some off).</summary>
+    IReadOnlyList<string> Configured => Enabled;
 }
 
 /// <summary>Provider slugs used in URLs, settings and the web app.</summary>

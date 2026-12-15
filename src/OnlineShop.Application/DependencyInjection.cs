@@ -128,6 +128,9 @@ public static class DependencyInjection
         services.AddScoped<StaffService>();
         services.AddScoped<CurrencyService>();
         services.AddScoped<BrandingService>();
+        services.AddScoped<StoreSettingsService>();
+        services.TryAddSingleton<IStoreSettings, StoreSettingsState>();
+        services.TryAddSingleton<StoreTime>();
         services.TryAddSingleton<IExchangeRateSource, NoExchangeRateSource>();
         services.AddOptions<SecurityOptions>().Bind(configuration.GetSection(SecurityOptions.SectionName));
         services.AddOptions<PhoneCodeOptions>()

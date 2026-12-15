@@ -18,7 +18,7 @@ public sealed class CashServiceTests : IDisposable
 
     private static readonly DateOnly Day = new(2026, 12, 10);
 
-    private LedgerService Ledger(AppDbContext db) => new(db, new FixedCurrentUser("acc-1"), Options.Create(_store), _database.Clock);
+    private LedgerService Ledger(AppDbContext db) => new(db, new FixedCurrentUser("acc-1"), Options.Create(_store), _database.Clock, TestStoreSettings.Time(_database.Clock));
 
     private CashService Service(AppDbContext db) => new(db, Ledger(db), new FixedCurrentUser("acc-1"));
 

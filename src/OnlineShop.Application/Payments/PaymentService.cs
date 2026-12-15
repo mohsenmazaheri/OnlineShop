@@ -6,6 +6,7 @@ using OnlineShop.Application.Common;
 using OnlineShop.Application.Inventory;
 using OnlineShop.Application.Sales;
 using OnlineShop.Domain.Sales;
+using OnlineShop.Application.Settings;
 
 namespace OnlineShop.Application.Payments;
 
@@ -50,17 +51,22 @@ public sealed partial class PaymentService(
     OrderNotifier notifier,
     IOptions<PaymentOptions> options,
     IOptions<StoreOptions> store,
+    IStoreSettings settings,
     TimeProvider clock,
     ILogger<PaymentService> logger)
 {
     /// <summary>The gateways a customer can pay an amount in <paramref name="currency"/> with.</summary>
-    public IReadOnlyList<PaymentGatewayView> Gateways(string currency) => Offered(gateways, currency);
+    public IReadOnlyList<PaymentGatewayView> Gateways(string currency) => Offered(gateways, settings, currency);
 
-    /// <summary>The enabled gateways that take the currency (also used by the order views).</summary>
-    public static IReadOnlyList<PaymentGatewayView> Offered(IEnumerable<IPaymentGateway> gateways, string currency)
+    /// <summary>
+    /// The configured gateways the admin has not turned off that take the currency (also used by the order views).
+    /// A gateway turned off still verifies, settles and refunds the payments started with it.
+    /// </summary>
+    public static IReadOnlyList<PaymentGatewayView> Offered(IEnumerable<IPaymentGateway> gateways, IStoreSettings settings, string currency)
     {
         ArgumentNullException.ThrowIfNull(gateways);
-        return gateways.Where(g => g.IsEnabled && g.Supports(currency)).Select(g => new PaymentGatewayView(g.Key, g.Name)).ToList();
+        ArgumentNullException.ThrowIfNull(settings);
+        return gateways.Where(g => g.IsEnabled && settings.GatewayOn(g.Key) && g.Supports(currency)).Select(g => new PaymentGatewayView(g.Key, g.Name)).ToList();
     }
 
     /// <summary>The address the gateway sends the customer back to.</summary>
@@ -77,7 +83,7 @@ public sealed partial class PaymentService(
         var now = clock.GetUtcNow().UtcDateTime;
         if (order.Status != OrderStatus.Pending || order.PaymentDueUtc is not { } due || due <= now)
             return AppError.Conflict(PaymentErrors.NotPayable, "The order does not wait for a payment (any more).");
-        var gateway = gateways.FirstOrDefault(g => g.Key == request.Gateway && g.IsEnabled && g.Supports(order.Currency));
+        var gateway = gateways.FirstOrDefault(g => g.Key == request.Gateway && g.IsEnabled && settings.GatewayOn(g.Key) && g.Supports(order.Currency));
         if (gateway is null)
             return AppError.Validation(PaymentErrors.GatewayInvalid, "Choose one of the offered payment methods.");
         if (await db.Payments.CountAsync(p => p.OrderId == order.Id, cancellationToken) >= Payment.MaxPerOrder)

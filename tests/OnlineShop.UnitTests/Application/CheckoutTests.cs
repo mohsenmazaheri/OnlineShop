@@ -11,6 +11,7 @@ using OnlineShop.Domain.Sales;
 using OnlineShop.Infrastructure.Identity;
 using OnlineShop.Infrastructure.Persistence;
 using OnlineShop.UnitTests.TestSupport;
+using OnlineShop.Application.Settings;
 
 namespace OnlineShop.UnitTests.Application;
 
@@ -297,6 +298,10 @@ public sealed class CheckoutServiceTests : DemoCatalogTestBase
 
         var noGuests = new StoreOptions { Locales = Store.Locales, DefaultLocale = "fa", Currency = "EUR", GuestCheckout = false };
         Assert.Equal(CheckoutErrors.SignInRequired, (await Service(db, noGuests).PlaceAsync(guest, Order(post, total), "en")).Error!.Code);
+        // The admin can turn guest checkout off too (in the panel, without touching the configuration).
+        Kit.Settings.Update(StoreSettingsValues.Defaults with { GuestCheckout = false });
+        Assert.Equal(CheckoutErrors.SignInRequired, (await checkout.PlaceAsync(guest, Order(post, total), "en")).Error!.Code);
+        Kit.Settings.Update(StoreSettingsValues.Defaults);
         Assert.Equal(CheckoutErrors.ContactRequired, (await checkout.PlaceAsync(guest, Order(post, total, email: null), "en")).Error!.Code);
         Assert.Equal(CheckoutErrors.ShippingMethodInvalid, (await checkout.PlaceAsync(guest, Order(Guid.NewGuid(), total), "en")).Error!.Code);
         Assert.Equal(CheckoutErrors.AddressRequired, (await checkout.PlaceAsync(guest, Order(post, total) with { Address = null }, "en")).Error!.Code);
@@ -376,6 +381,11 @@ public sealed class CheckoutServiceTests : DemoCatalogTestBase
         var view = await checkout.GetAsync(guest, "en");
         Assert.Equal(["EUR", "USD"], view.Currencies.Select(c => c.Code));
         Assert.Equal(("fake", 1.08m), (Assert.Single(view.Currencies[1].Gateways).Key, view.Currencies[1].Rate));
+
+        // A gateway the admin turned off is not offered, and neither are the currencies only it takes.
+        Kit.Settings.Update(StoreSettingsValues.Defaults with { DisabledGateways = ["fake"] });
+        Assert.Equal(["EUR"], (await checkout.GetAsync(guest, "en")).Currencies.Select(c => c.Code));
+        Kit.Settings.Update(StoreSettingsValues.Defaults);
 
         // The base totals, then each amount converted as the storefront converts it, the tax on the converted amounts.
         var inBase = (await checkout.QuoteAsync(guest, new CheckoutQuoteRequest("IR", post, "TEN"), "en")).Totals;

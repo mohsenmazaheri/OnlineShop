@@ -7,6 +7,7 @@ using OnlineShop.Application.Inventory;
 using OnlineShop.Application.Sales;
 using OnlineShop.Domain.Catalog;
 using OnlineShop.Domain.Sales;
+using OnlineShop.Application.Settings;
 
 namespace OnlineShop.Application.Dashboard;
 
@@ -14,7 +15,7 @@ namespace OnlineShop.Application.Dashboard;
 /// Figures for the admin start page. Sales are invoiced orders (an order counts on the day it was paid), converted
 /// with the order's rate like the books; days are UTC days. Only the parts the given permissions allow are read.
 /// </summary>
-public sealed class DashboardService(IApplicationDbContext db, IOptions<StoreOptions> store, TimeProvider clock)
+public sealed class DashboardService(IApplicationDbContext db, IOptions<StoreOptions> store, StoreTime time)
 {
     public const int ChartDays = 30;
     public const int TopProductCount = 5;
@@ -44,11 +45,12 @@ public sealed class DashboardService(IApplicationDbContext db, IOptions<StoreOpt
 
     private async Task<DashboardSales> SalesAsync(CancellationToken cancellationToken)
     {
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        // Days are the shop's days (its time zone, UTC until the admin chooses one).
+        var today = time.Today;
         var chartStart = today.AddDays(1 - ChartDays);
         var previousStart = chartStart.AddDays(-ChartDays);
-        var from = previousStart.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var since = chartStart.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var from = time.StartUtc(previousStart);
+        var since = time.StartUtc(chartStart);
 
         var sales = await db.Invoices.AsNoTracking()
             .Where(i => i.IssuedUtc >= from)
@@ -65,7 +67,7 @@ public sealed class DashboardService(IApplicationDbContext db, IOptions<StoreOpt
             .Join(db.Orders.AsNoTracking(), r => r.OrderId, o => o.Id, (r, o) => new RefundRow(r.Amount, o.ExchangeRate))
             .ToListAsync(cancellationToken);
 
-        return Summarize(store.Value.Currency, today, sales.Select(s => (DateOnly.FromDateTime(s.IssuedUtc), AutomaticPostingService.ToBase(s.Total, s.Rate))).ToList(),
+        return Summarize(store.Value.Currency, today, sales.Select(s => (time.DateOf(s.IssuedUtc), AutomaticPostingService.ToBase(s.Total, s.Rate))).ToList(),
             items.Select(i => (i.ProductId, i.ProductNumber, i.Name, i.Quantity, AutomaticPostingService.ToBase(i.UnitPrice * i.Quantity, i.Rate), i.IssuedUtc)).ToList(),
             refunds.Sum(r => AutomaticPostingService.ToBase(r.Amount, r.Rate)));
     }

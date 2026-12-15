@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a–10b (admin dashboard, audit log); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a–10c (admin dashboard, audit log, store settings); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -305,6 +305,14 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   `account.two_factor_required`, then `/2fa/verify` or `/recovery`. `Security:RequireStaffTwoFactor` requires `amr=mfa`.
   QR is generated in the browser. `SignInClaims.PreserveOnRefresh` keeps `auth_time`/`amr`/provider across the
   security-stamp refresh; use `SignInClaims.AuthTime(user)` for "signed in recently".
+- **Store settings** (`store_settings`, `StoreSettingsService`, `/admin/settings`, settings.manage, codes `settings.*` →
+  `admin.settingsErrors`): the configuration is the ceiling; the admin can only turn off what it offers (email/phone
+  sign-up, guest checkout, each external login, each gateway, SMS) and set name, contact, IANA time zone. Read the
+  effective values from the singleton `IStoreSettings` (`Name`, `EmailSignUp`, `GuestCheckout`, `GatewayOn`, …), never
+  `StoreOptions.Name`/`GuestCheckout` or `AuthOptions.*SignUp` directly; offer gateways via `PaymentService.Offered`
+  (a gateway turned off still verifies/refunds). Shop days via `StoreTime` (`Today`, `DateOf`, `StartUtc`), never
+  `DateOnly.FromDateTime(utc)`. Loaded after seeding, refreshed by `StoreSettingsWorker` and on save. `/store` adds
+  `contact` + `timeZone` (footer contact links).
 - **Audit log** (`audit_entries`): `AuditLogInterceptor` (registered after `AuditableEntityInterceptor`) records every
   Added/Modified/soft-deleted row (owned translations under their owner) when `IAuditActor.StaffUserId` is set =
   signed-in request under `/api/v1/admin` (`HttpAuditActor`). Values of personal types (its `Personal` list) and
@@ -335,7 +343,7 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
 - Admin: sections listed once in `src/lib/admin/sections.ts` (texts in every dictionary); pages under
   `app/[locale]/admin/` in `AdminShell`, calling `requirePermission()`/`requireStaff()` inside Suspense.
   Dashboard on `/admin`: `DashboardService` (`GET /admin/dashboard`, each part null without its permission; sales =
-  invoiced totals in base currency, UTC days), `components/admin/Dashboard.tsx` (server SVG chart), `lib/admin/dashboard.ts`.
+  invoiced totals in base currency, shop days), `components/admin/Dashboard.tsx` (server SVG chart), `lib/admin/dashboard.ts`.
 - Product URLs `/{locale}/p/{number}/{slug}`; canonical + hreflang only for translated languages (`productAlternates`),
   JSON-LD from the same response as the visible price. Listings `/c/{cat}[/{sub}]`, `/b/{brand}`, `/search`
   (`lib/catalog/browse.ts`, `listing-page.ts`): facet links `rel=nofollow`, ranges as GET forms, filtered/sorted →

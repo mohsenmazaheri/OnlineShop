@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultBranding, fallbackStore, toStoreSettings } from "./settings";
+import { defaultBranding, fallbackStore, isTimeZone, telHref, toContact, toStoreSettings } from "./settings";
 
 describe("store settings from the API", () => {
   it("keeps valid API settings", () => {
@@ -22,6 +22,8 @@ describe("store settings from the API", () => {
       signIn: { password: true, phoneCode: true, external: ["google"] },
       checkout: { guest: true, shippingCountries: ["IR"] },
       branding: defaultBranding,
+      contact: { email: null, phone: null, address: null },
+      timeZone: null,
     });
   });
 
@@ -75,5 +77,26 @@ describe("currency from the API", () => {
     expect(toStoreSettings({ name: "S", locales: ["en"], currency: "AMD" }).currency).toBe("AMD");
     expect(toStoreSettings({ name: "S", locales: ["en"], currency: "euro" }).currency).toBe("IRR");
     expect(toStoreSettings({ name: "S", locales: ["en"] }).currency).toBe("IRR");
+  });
+});
+
+describe("contact details and time zone from the API", () => {
+  it("keeps what links can safely use and drops the rest", () => {
+    expect(toContact({ email: " shop@example.com ", phone: "+98 21 1234-5678", address: " Tehran " })).toEqual({
+      email: "shop@example.com",
+      phone: "+98 21 1234-5678",
+      address: "Tehran",
+    });
+    expect(toContact({ email: "javascript:alert(1)", phone: "call us", address: "  " })).toEqual({ email: null, phone: null, address: null });
+    expect(toContact(null)).toEqual({ email: null, phone: null, address: null });
+    expect(telHref("+98 (21) 1234-5678")).toBe("tel:+982112345678");
+  });
+
+  it("knows real time zones only", () => {
+    expect(isTimeZone("Asia/Tehran")).toBe(true);
+    expect(isTimeZone("Mars/Olympus")).toBe(false);
+    expect(isTimeZone(null)).toBe(false);
+    expect(toStoreSettings({ name: "S", locales: ["fa"], defaultLocale: "fa", timeZone: "Asia/Yerevan" }).timeZone).toBe("Asia/Yerevan");
+    expect(toStoreSettings({ name: "S", locales: ["fa"], defaultLocale: "fa", timeZone: "nowhere" }).timeZone).toBeNull();
   });
 });

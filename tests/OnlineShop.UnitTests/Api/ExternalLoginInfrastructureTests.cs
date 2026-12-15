@@ -17,6 +17,8 @@ using OnlineShop.Infrastructure;
 using OnlineShop.Infrastructure.Identity;
 using IdentityExternalLoginInfo = Microsoft.AspNetCore.Identity.ExternalLoginInfo;
 using StoreOptions = OnlineShop.Application.Common.StoreOptions;
+using OnlineShop.Application.Settings;
+using OnlineShop.UnitTests.TestSupport;
 
 namespace OnlineShop.UnitTests.Api;
 
@@ -92,7 +94,14 @@ public sealed class ExternalLoginInfrastructureTests
             Facebook = { ClientId = "id" } // no secret
         });
 
-        Assert.Equal([ExternalProviders.Google], new ConfiguredExternalProviders(monitor).Enabled);
+        var settings = TestStoreSettings.For();
+        var providers = new ConfiguredExternalProviders(monitor, settings);
+        Assert.Equal([ExternalProviders.Google], providers.Enabled);
+
+        // Turned off by the admin: still configured, no longer offered.
+        settings.Update(StoreSettingsValues.Defaults with { DisabledLogins = [ExternalProviders.Google] });
+        Assert.Empty(providers.Enabled);
+        Assert.Equal([ExternalProviders.Google], providers.Configured);
     }
 
     [Fact]

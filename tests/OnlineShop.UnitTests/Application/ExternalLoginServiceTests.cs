@@ -36,9 +36,9 @@ public sealed class ExternalLoginServiceTests : IDisposable
         var normalizer = new PhoneNumberNormalizer();
         var accounts = new AccountService(_identity, new LoginIdentifierParser(normalizer), normalizer,
             new PhoneCodeService(db, new CapturingSmsSender(), sms, Options.Create(new PhoneCodeOptions()), _database.Clock),
-            _email, store, authOptions);
+            _email, store, authOptions, TestStoreSettings.For(store.Value, authOptions.Value));
         var providers = enabled.Length == 0 ? new FixedProviders(ExternalProviders.All.ToArray()) : new FixedProviders(enabled);
-        return new ExternalLoginService(_identity, providers, accounts, sms, authOptions);
+        return new ExternalLoginService(_identity, providers, accounts, sms, TestStoreSettings.For(store.Value, authOptions.Value));
     }
 
     private static ExternalLoginInfo Google(string email = "ali@example.com", bool verified = true, string key = "g-1") =>

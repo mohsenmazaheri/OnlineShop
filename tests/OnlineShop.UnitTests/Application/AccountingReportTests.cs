@@ -24,9 +24,9 @@ public sealed class AccountingReportTests : IDisposable
 
     public void Dispose() => _database.Dispose();
 
-    private LedgerService Ledger(AppDbContext db) => new(db, new FixedCurrentUser("acc-1"), Options.Create(_store), _database.Clock);
+    private LedgerService Ledger(AppDbContext db) => new(db, new FixedCurrentUser("acc-1"), Options.Create(_store), _database.Clock, TestStoreSettings.Time(_database.Clock));
 
-    private AccountingReportService Reports(AppDbContext db) => new(db, Options.Create(_store), _database.Clock);
+    private AccountingReportService Reports(AppDbContext db) => new(db, Options.Create(_store), TestStoreSettings.Time(_database.Clock));
 
     /// <summary>
     /// Capital and a purchase in November; in December two sales (one with shipping, one with a discount), a refund,

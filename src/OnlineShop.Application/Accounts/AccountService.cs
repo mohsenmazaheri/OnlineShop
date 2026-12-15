@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using OnlineShop.Application.Common;
 using OnlineShop.Application.Notifications;
 using OnlineShop.Domain.Accounts;
+using OnlineShop.Application.Settings;
 
 namespace OnlineShop.Application.Accounts;
 
@@ -17,7 +18,8 @@ public sealed class AccountService(
     PhoneCodeService phoneCodes,
     IEmailSender emailSender,
     IOptions<StoreOptions> storeOptions,
-    IOptions<AuthOptions> authOptions)
+    IOptions<AuthOptions> authOptions,
+    IStoreSettings settings)
 {
     private readonly StoreOptions _store = storeOptions.Value;
     private readonly AuthOptions _auth = authOptions.Value;
@@ -27,7 +29,7 @@ public sealed class AccountService(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        if (!_auth.EmailSignUp)
+        if (!settings.EmailSignUp)
             return AppError.Validation(AccountErrors.EmailSignUpDisabled, "Sign-up with email is not available.");
 
         var email = request.Email!.Trim();
@@ -74,7 +76,7 @@ public sealed class AccountService(
         var isNew = userId is null;
         if (isNew)
         {
-            if (!_auth.PhoneSignUp)
+            if (!settings.PhoneSignUp)
                 return AppError.Validation(AccountErrors.PhoneSignUpDisabled, "Sign-up with a mobile number is not available.");
             var created = await identity.CreatePhoneCustomerAsync(phone, request.DisplayName?.Trim(), ResolveLocale(request.Locale), cancellationToken);
             if (!created.Succeeded)
@@ -187,7 +189,7 @@ public sealed class AccountService(
         var (userId, token, preferredLocale) = reset.Value;
         var locale = ResolveLocale(preferredLocale ?? request.Locale);
         var link = BuildLink(locale, "account/reset-password", userId, token);
-        var message = EmailTemplates.Render(EmailTemplate.ResetPassword, locale, _store.DefaultLocale, request.Email.Trim(), _store.Name, link);
+        var message = EmailTemplates.Render(EmailTemplate.ResetPassword, locale, _store.DefaultLocale, request.Email.Trim(), settings.Name, link);
         await emailSender.SendAsync(message, cancellationToken);
     }
 
@@ -210,7 +212,7 @@ public sealed class AccountService(
             return;
 
         var link = BuildLink(locale, "account/confirm-email", userId, token);
-        var message = EmailTemplates.Render(EmailTemplate.ConfirmEmail, locale, _store.DefaultLocale, email, _store.Name, link);
+        var message = EmailTemplates.Render(EmailTemplate.ConfirmEmail, locale, _store.DefaultLocale, email, settings.Name, link);
         await emailSender.SendAsync(message, cancellationToken);
     }
 

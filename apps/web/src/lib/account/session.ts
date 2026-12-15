@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { apiBaseUrl } from "@/lib/api/base-url";
 import type { components } from "@/lib/api/schema";
 import { sessionCookieName } from "./cookie";
+import type { StoreSettingsAdmin } from "@/lib/admin/settings";
 
 export type CurrentUser = components["schemas"]["CurrentUser"];
 export type ExternalLoginsView = components["schemas"]["ExternalLoginsView"];
@@ -79,6 +80,11 @@ export type BrandingAdmin = components["schemas"]["BrandingView"];
 /** The shop's look as saved (needs the settings.manage permission; null otherwise). */
 export function getBrandingAdmin(fetchImpl: typeof fetch = fetch): Promise<BrandingAdmin | null> {
   return getForUser<BrandingAdmin>("/api/v1/admin/branding", fetchImpl);
+}
+
+/** The shop's settings for the admin (settings.manage). */
+export function getStoreSettingsAdmin(fetchImpl: typeof fetch = fetch): Promise<StoreSettingsAdmin | null> {
+  return getForUser<StoreSettingsAdmin>("/api/v1/admin/settings", fetchImpl);
 }
 
 export type CatalogTree = components["schemas"]["CatalogTree"];

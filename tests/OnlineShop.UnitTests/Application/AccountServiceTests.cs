@@ -38,7 +38,7 @@ public sealed class AccountServiceTests : IDisposable
             Options.Create(new PhoneCodeOptions()), _database.Clock);
         var normalizer = new PhoneNumberNormalizer();
         return new AccountService(_identity, new LoginIdentifierParser(normalizer), normalizer, codes, _email,
-            Options.Create(store), Options.Create(auth ?? new AuthOptions()));
+            Options.Create(store), Options.Create(auth ?? new AuthOptions()), TestStoreSettings.For(store, auth));
     }
 
     [Fact]

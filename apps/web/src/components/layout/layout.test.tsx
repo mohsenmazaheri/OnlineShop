@@ -118,6 +118,28 @@ describe("SiteFooter", () => {
     expect(screen.getByText(/© 2026 Garden/)).toBeTruthy();
   });
 
+  it("shows the contact details the admin entered, as links", () => {
+    render(
+      <SiteFooter
+        locale="en"
+        storeName="Garden"
+        locales={["en"]}
+        description=""
+        texts={en.footer}
+        year="2026"
+        contact={{ email: "hi@garden.test", phone: "+374 10 123456", address: "Yerevan" }}
+      />,
+    );
+
+    expect(screen.getByText("Yerevan")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "+374 10 123456" }).getAttribute("href")).toBe("tel:+37410123456");
+    expect(screen.getByRole("link", { name: "hi@garden.test" }).getAttribute("href")).toBe("mailto:hi@garden.test");
+    cleanup();
+    render(<SiteFooter locale="en" storeName="Garden" locales={["en"]} description="" texts={en.footer} year="2026" contact={{ email: null, phone: null, address: null }} />);
+    expect(screen.queryByRole("group", { name: en.footer.contact })).toBeNull();
+    expect(document.querySelector("address")).toBeNull();
+  });
+
   it("leaves out the language list for a one-language shop", () => {
     render(<SiteFooter locale="en" storeName="Garden" locales={["en"]} description="" texts={en.footer} year="2026" />);
 

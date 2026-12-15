@@ -7,6 +7,8 @@ using Microsoft.Extensions.Time.Testing;
 using OnlineShop.Application.Common;
 using OnlineShop.Application.Notifications;
 using OnlineShop.Infrastructure.Notifications;
+using OnlineShop.Application.Settings;
+using OnlineShop.UnitTests.TestSupport;
 
 namespace OnlineShop.UnitTests.Infrastructure;
 
@@ -97,7 +99,7 @@ public sealed class SmsSendersTests : IDisposable
         var options = Options.Create(new SmsOptions { Twilio = { AccountSid = "AC1", AuthToken = "secret", From = "+15005550006" } });
         using var http = Client(handler, TwilioSmsSender.BaseAddress);
 
-        await new TwilioSmsSender(http, options, Store).SendVerificationCodeAsync("+37491234567", "482913", "en");
+        await new TwilioSmsSender(http, options, Store, TestStoreSettings.For(Store.Value)).SendVerificationCodeAsync("+37491234567", "482913", "en");
 
         Assert.Equal("https://api.twilio.com/2010-04-01/Accounts/AC1/Messages.json", handler.Request!.RequestUri!.AbsoluteUri);
         Assert.Equal("Basic", handler.Request.Headers.Authorization!.Scheme);
@@ -116,7 +118,7 @@ public sealed class SmsSendersTests : IDisposable
         var options = Options.Create(new SmsOptions { Twilio = { AccountSid = "AC1", AuthToken = "t", MessagingServiceSid = "MG9" } });
         using var http = Client(handler, TwilioSmsSender.BaseAddress);
 
-        await new TwilioSmsSender(http, options, Store).SendVerificationCodeAsync("+37491234567", "1", "en");
+        await new TwilioSmsSender(http, options, Store, TestStoreSettings.For(Store.Value)).SendVerificationCodeAsync("+37491234567", "1", "en");
 
         Assert.Contains("MessagingServiceSid=MG9", handler.RequestBody, StringComparison.Ordinal);
         Assert.DoesNotContain("From=", handler.RequestBody, StringComparison.Ordinal);
@@ -127,7 +129,7 @@ public sealed class SmsSendersTests : IDisposable
     {
         var options = Options.Create(new SmsOptions { Provider = SmsProvider.Pickup, PickupDirectory = _directory });
 
-        await new PickupSmsSender(options, Store, new FakeTimeProvider()).SendVerificationCodeAsync(Phone, "482913", "fa");
+        await new PickupSmsSender(options, Store, TestStoreSettings.For(Store.Value), new FakeTimeProvider()).SendVerificationCodeAsync(Phone, "482913", "fa");
 
         var text = await File.ReadAllTextAsync(Assert.Single(Directory.GetFiles(_directory)));
         Assert.Contains("To: +989121234567", text, StringComparison.Ordinal);
@@ -155,7 +157,15 @@ public sealed class SmsSendersTests : IDisposable
     [InlineData(SmsProvider.Kavenegar, true)]
     public void SMS_is_enabled_for_any_provider_but_None(SmsProvider provider, bool enabled)
     {
-        Assert.Equal(enabled, new ConfiguredSmsCapability(Options.Create(new SmsOptions { Provider = provider })).IsEnabled);
+        var settings = TestStoreSettings.For();
+        var capability = new ConfiguredSmsCapability(Options.Create(new SmsOptions { Provider = provider }), settings);
+        Assert.Equal(enabled, capability.IsEnabled);
+        Assert.Equal(enabled, capability.IsConfigured);
+
+        // The admin can turn a configured provider off (and on again), never turn SMS on without one.
+        settings.Update(StoreSettingsValues.Defaults with { SmsEnabled = false });
+        Assert.False(capability.IsEnabled);
+        Assert.Equal(enabled, capability.IsConfigured);
     }
 
     [Fact]
