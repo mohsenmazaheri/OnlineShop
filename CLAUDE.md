@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a (admin dashboard); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a–10b (admin dashboard, audit log); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -305,6 +305,11 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   `account.two_factor_required`, then `/2fa/verify` or `/recovery`. `Security:RequireStaffTwoFactor` requires `amr=mfa`.
   QR is generated in the browser. `SignInClaims.PreserveOnRefresh` keeps `auth_time`/`amr`/provider across the
   security-stamp refresh; use `SignInClaims.AuthTime(user)` for "signed in recently".
+- **Audit log** (`audit_entries`): `AuditLogInterceptor` (registered after `AuditableEntityInterceptor`) records every
+  Added/Modified/soft-deleted row (owned translations under their owner) when `IAuditActor.StaffUserId` is set =
+  signed-in request under `/api/v1/admin` (`HttpAuditActor`). Values of personal types (its `Personal` list) and
+  secret-like properties are stored as "•••"; a new entity type with personal data must be added there. Read via
+  `AuditLogService` (`GET /admin/audit`, staff.manage); web `/admin/audit`, `ChangeLog`, `lib/admin/audit.ts`.
 - Account deletion **erases**: personal rows hard-deleted (`ExecuteDeleteAsync`), the `users` row stays without data
   (`ErasedUtc`). **Any new table with personal data must be cleared in `PersonalDataService.DeleteAsync` and exported
   in `ExportAsync`.**

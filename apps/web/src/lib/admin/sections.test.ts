@@ -5,7 +5,7 @@ import { adminHref, adminSections, isStaff, sectionsByGroup, visibleSections } f
 
 describe("admin sections", () => {
   it("shows each user only the sections of their permissions, grouped in menu order", () => {
-    expect(visibleSections(["staff.manage"]).map((s) => s.section)).toEqual(["staff"]);
+    expect(visibleSections(["staff.manage"]).map((s) => s.section)).toEqual(["staff", "changes"]);
     // Shipping and tax (settings.manage) sit with the orders under Sales.
     expect(sectionsByGroup(["settings.manage", "catalog.manage"]).map((g) => g.group)).toEqual(["sales", "catalog", "store"]);
     expect(sectionsByGroup([])).toEqual([]);

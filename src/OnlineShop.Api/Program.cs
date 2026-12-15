@@ -31,6 +31,7 @@ var isOpenApiGeneration = IsOpenApiGeneration();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<OnlineShop.Application.Common.ICurrentUser, OnlineShop.Api.Security.HttpCurrentUser>();
+builder.Services.AddScoped<OnlineShop.Application.Audit.IAuditActor, OnlineShop.Api.Security.HttpAuditActor>();
 builder.Services.AddApplication(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Configuration, persistDataProtectionKeys: !isOpenApiGeneration);
 
@@ -148,6 +149,7 @@ app.MapPushEndpoints();
 app.MapPaymentEndpoints();
 app.MapAccountingEndpoints();
 app.MapDashboardEndpoints();
+app.MapAuditEndpoints();
 app.MapCurrencyEndpoints();
 app.MapBrandingEndpoints();
 app.MapCatalogAdminEndpoints();

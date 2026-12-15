@@ -67,6 +67,7 @@ public interface IApplicationDbContext
     DbSet<ContentPage> ContentPages { get; }
     DbSet<StaffInvitation> StaffInvitations { get; }
     DbSet<StaffAuditEntry> StaffAuditEntries { get; }
+    DbSet<OnlineShop.Domain.Audit.AuditEntry> AuditEntries { get; }
     DbSet<Currency> Currencies { get; }
     DbSet<LocaleCurrency> LocaleCurrencies { get; }
     DbSet<StoreBranding> StoreBranding { get; }

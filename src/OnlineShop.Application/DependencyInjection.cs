@@ -80,6 +80,7 @@ public static class DependencyInjection
         services.AddScoped<Accounting.CashService>();
         services.AddScoped<Accounting.AccountingReportService>();
         services.AddScoped<Dashboard.DashboardService>();
+        services.AddScoped<Audit.AuditLogService>();
         services.AddScoped<Accounting.ReportExport>();
         services.AddScoped<Catalog.Compare.CompareListService>();
         services.AddScoped<Catalog.Reviews.ReviewService>();
@@ -103,6 +104,7 @@ public static class DependencyInjection
         services.AddScoped<Catalog.Transfer.ProductImportService>();
         services.AddScoped<MediaService>();
         services.TryAddScoped<ICurrentUser, NoCurrentUser>();
+        services.TryAddScoped<Audit.IAuditActor, Audit.NoAuditActor>();
         services.AddScoped<Inventory.StockLedger>();
         services.AddScoped<Inventory.WarehouseService>();
         services.AddScoped<Inventory.InventoryService>();
