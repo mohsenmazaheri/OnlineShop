@@ -42,6 +42,9 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<AuditableEntityInterceptor>();
         services.AddScoped<SearchOutboxInterceptor>();
+        services.AddScoped<AuditLogInterceptor>();
+        // Hosts without web requests have nobody to audit (the API registers the request's actor first).
+        services.TryAddScoped<Application.Audit.IAuditActor, Application.Audit.NoAuditActor>();
 
         services.AddDbContext<AppDbContext>((sp, options) =>
         {
@@ -53,7 +56,9 @@ public static class DependencyInjection
                     "user-secrets (development) or the ConnectionStrings__Default environment variable.");
             ConfigureProvider(options, databaseOptions.Provider, connectionString);
             options.UseSnakeCaseNamingConvention()
-                .AddInterceptors(sp.GetRequiredService<AuditableEntityInterceptor>(), sp.GetRequiredService<SearchOutboxInterceptor>());
+                .AddInterceptors(
+                    sp.GetRequiredService<AuditableEntityInterceptor>(), sp.GetRequiredService<SearchOutboxInterceptor>(),
+                    sp.GetRequiredService<AuditLogInterceptor>());
         });
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         // PostgreSQL searches with full-text and trigrams; other databases keep the simple engine.

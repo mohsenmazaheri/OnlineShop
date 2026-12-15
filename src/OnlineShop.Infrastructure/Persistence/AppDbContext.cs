@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using OnlineShop.Application.Common;
 using OnlineShop.Domain.Accounting;
 using OnlineShop.Domain.Accounts;
+using OnlineShop.Domain.Audit;
 using OnlineShop.Domain.Catalog;
 using OnlineShop.Domain.Common;
 using OnlineShop.Domain.Content;
@@ -80,6 +81,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ContentPage> ContentPages => Set<ContentPage>();
     public DbSet<StaffInvitation> StaffInvitations => Set<StaffInvitation>();
     public DbSet<StaffAuditEntry> StaffAuditEntries => Set<StaffAuditEntry>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<Currency> Currencies => Set<Currency>();
     public DbSet<LocaleCurrency> LocaleCurrencies => Set<LocaleCurrency>();
     public DbSet<StoreBranding> StoreBranding => Set<StoreBranding>();
@@ -637,6 +639,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.HasIndex(i => i.NormalizedEmail);
             e.HasIndex(i => i.PhoneNumber);
             e.HasOne<AppUser>().WithMany().HasForeignKey(i => i.InvitedByUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<AuditEntry>(e =>
+        {
+            e.ToTable("audit_entries");
+            e.Property(a => a.ActorUserId).HasMaxLength(450);
+            e.Property(a => a.Action).HasConversion<string>().HasMaxLength(16);
+            e.Property(a => a.EntityType).HasMaxLength(100);
+            e.Property(a => a.EntityId).HasMaxLength(200);
+            e.Property(a => a.Label).HasMaxLength(250);
+            e.Property(a => a.Request).HasMaxLength(300);
+            e.HasIndex(a => a.CreatedUtc);
+            e.HasIndex(a => new { a.EntityType, a.EntityId });
+            e.HasIndex(a => a.ActorUserId);
         });
 
         b.Entity<StaffAuditEntry>(e =>

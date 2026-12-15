@@ -1,6 +1,6 @@
 import type { IconName } from "@/components/ui/Icon";
 
-export type AdminSection = "home" | "orders" | "products" | "import" | "catalog" | "brands" | "specs" | "seo" | "landing" | "content" | "reviews" | "staff" | "currencies" | "branding" | "shipping" | "discounts" | "inventory" | "movements" | "purchases" | "reservations" | "stocktakes" | "suppliers" | "warehouses" | "accounting" | "journal" | "cash" | "trialBalance" | "reports";
+export type AdminSection = "home" | "orders" | "products" | "import" | "catalog" | "brands" | "specs" | "seo" | "landing" | "content" | "reviews" | "staff" | "currencies" | "branding" | "shipping" | "discounts" | "inventory" | "movements" | "purchases" | "reservations" | "stocktakes" | "suppliers" | "warehouses" | "accounting" | "journal" | "cash" | "trialBalance" | "reports" | "changes";
 export type AdminGroup = "sales" | "catalog" | "inventory" | "accounting" | "store" | "team";
 
 type SectionDefinition = {
@@ -43,6 +43,7 @@ export const adminSections: readonly SectionDefinition[] = [
   { section: "shipping", path: "/shipping", label: "navShipping", icon: "truck", group: "sales", permission: "settings.manage" },
   { section: "discounts", path: "/discounts", label: "navDiscounts", icon: "tag", group: "sales", permission: "discounts.manage" },
   { section: "staff", path: "/staff", label: "navStaff", icon: "users", group: "team", permission: "staff.manage" },
+  { section: "changes", path: "/audit", label: "navChangeLog", icon: "history", group: "team", permission: "staff.manage" },
 ];
 
 export const adminGroups: readonly AdminGroup[] = ["sales", "catalog", "inventory", "accounting", "store", "team"];

@@ -339,6 +339,7 @@ export type TaxReport = components["schemas"]["TaxReport"];
 export type InventoryValueReport = components["schemas"]["InventoryValueReport"];
 export type StatementLine = components["schemas"]["StatementLine"];
 export type DashboardView = components["schemas"]["DashboardView"];
+export type AuditPage = components["schemas"]["AuditPage"];
 
 /** Each report's answer. */
 export type ReportData = {
@@ -391,6 +392,11 @@ export function getCashTransactions(
 /** An accounting report (accounting.view) for the search built by reportSearch(), or null (also for a refused period). */
 export function getReport<K extends keyof ReportData>(kind: K, search: string, fetchImpl: typeof fetch = fetch): Promise<ReportData[K] | null> {
   return getForUser<ReportData[K]>(`/api/v1/admin/accounting/reports/${kind}${search ? `?${search}` : ""}`, fetchImpl);
+}
+
+/** A page of the back-office change log (staff.manage) for the search built by auditSearch(), or null. */
+export function getAuditLog(search: string, fetchImpl: typeof fetch = fetch): Promise<AuditPage | null> {
+  return getForUser<AuditPage>(`/api/v1/admin/audit${search ? `?${search}` : ""}`, fetchImpl);
 }
 
 /** The admin start page's figures (each part only with its permission), or null. */

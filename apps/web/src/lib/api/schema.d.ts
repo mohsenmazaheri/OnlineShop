@@ -242,6 +242,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Changes staff made in the back office, newest first, by days, person, kind of item, action or text. */
+        get: operations["ListAuditEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/currencies": {
         parameters: {
             query?: never;
@@ -3443,6 +3460,42 @@ export interface components {
             /** Format: int32 */
             quantity: number;
         };
+        /** @enum {unknown} */
+        AuditAction: "Created" | "Updated" | "Deleted";
+        AuditActorView: {
+            userId: string;
+            name: null | string;
+        };
+        AuditChange: {
+            property: string;
+            before: null | string;
+            after: null | string;
+        };
+        AuditEntryView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            utc: string;
+            actorUserId: string;
+            actorName: null | string;
+            action: components["schemas"]["AuditAction"];
+            entityType: string;
+            entityId: string;
+            label: null | string;
+            request: null | string;
+            changes: components["schemas"]["AuditChange"][];
+        };
+        AuditPage: {
+            items: components["schemas"]["AuditEntryView"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            entityTypes: string[];
+            actors: components["schemas"]["AuditActorView"][];
+        };
         AuthenticatorSetup: {
             sharedKey: string;
             authenticatorUri: string;
@@ -6427,6 +6480,34 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListAuditEntries: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                actor?: string;
+                entity?: string;
+                action?: components["schemas"]["AuditAction"];
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
                 };
             };
         };
