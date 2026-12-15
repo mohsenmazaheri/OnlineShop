@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using OnlineShop.Application.Common;
+using OnlineShop.Domain.Accounting;
 using OnlineShop.Domain.Accounts;
 using OnlineShop.Domain.Catalog;
 using OnlineShop.Domain.Common;
@@ -58,6 +59,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Refund> Refunds => Set<Refund>();
 
     public DbSet<Payment> Payments => Set<Payment>();
+
+    public DbSet<LedgerAccount> LedgerAccounts => Set<LedgerAccount>();
+
+    public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
+
+    public DbSet<JournalLine> JournalLines => Set<JournalLine>();
+
+    public DbSet<AccountingSettings> AccountingSettings => Set<AccountingSettings>();
     public DbSet<SalesSettings> SalesSettings => Set<SalesSettings>();
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
     public DbSet<PhoneVerificationCode> PhoneVerificationCodes => Set<PhoneVerificationCode>();
@@ -979,6 +988,41 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.GatewayReference).HasMaxLength(200);
             e.HasOne<Payment>().WithMany().HasForeignKey(x => x.PaymentId).OnDelete(DeleteBehavior.Restrict);
         });
+        b.Entity<LedgerAccount>(e =>
+        {
+            e.ToTable("ledger_accounts");
+            e.Property(x => x.Code).HasMaxLength(20);
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.Type).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.SystemRole).HasMaxLength(40);
+            e.HasIndex(x => x.Code).IsUnique().HasFilter(NotDeletedFilter);
+            e.HasIndex(x => x.SystemRole).IsUnique().HasFilter("system_role IS NOT NULL");
+            e.HasOne<LedgerAccount>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<JournalEntry>(e =>
+        {
+            e.ToTable("journal_entries");
+            e.Property(x => x.Description).HasMaxLength(500);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.SourceKey).HasMaxLength(100);
+            e.Property(x => x.ActorUserId).HasMaxLength(450);
+            // One unbroken sequence of posted numbers; each source booked at most once.
+            e.HasIndex(x => x.Number).IsUnique().HasFilter("number IS NOT NULL");
+            e.HasIndex(x => x.SourceKey).IsUnique().HasFilter("source_key IS NOT NULL");
+            e.HasIndex(x => x.Date);
+            e.HasMany(x => x.Lines).WithOne().HasForeignKey(l => l.EntryId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<JournalLine>(e =>
+        {
+            e.ToTable("journal_lines");
+            e.Property(x => x.Memo).HasMaxLength(300);
+            e.Property(x => x.Currency).HasMaxLength(3);
+            e.Property(x => x.ExchangeRate).HasPrecision(28, 12);
+            e.HasIndex(x => new { x.EntryId, x.LineNumber });
+            e.HasIndex(x => x.AccountId);
+            e.HasOne<LedgerAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<AccountingSettings>(e => e.ToTable("accounting_settings"));
         b.Entity<Payment>(e =>
         {
             e.ToTable("payments", tb => tb.HasCheckConstraint(PaymentStatusCheckConstraintName, BuildPaymentStatusCheckSql()));

@@ -23,7 +23,8 @@ public sealed partial class DataSeeder(
     DemoUserSeeder demoUsers,
     DemoCatalogSeeder demoCatalog,
     CurrencySeeder currencies,
-    StockLedger ledger)
+    StockLedger ledger,
+    Application.Accounting.LedgerService books)
 {
 
     private readonly SeedOptions _options = options.Value;
@@ -44,6 +45,8 @@ public sealed partial class DataSeeder(
         // The default warehouse, and an opening ledger line for stock from before the ledger (or from the demo catalog).
         await ledger.DefaultWarehouseIdAsync(cancellationToken);
         await ledger.OpenUntrackedAsync(cancellationToken);
+        // A new shop's chart of accounts (named in its default language); later starts leave the admin's chart alone.
+        await books.EnsureDefaultChartAsync(cancellationToken);
     }
 
     private async Task EnsureRolesAsync()

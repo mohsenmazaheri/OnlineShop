@@ -50,6 +50,15 @@ public sealed class DataSeederTests : IDisposable
     }
 
     [Fact]
+    public async Task Creates_the_default_chart_of_accounts()
+    {
+        await SeedAsync(new SeedOptions());
+
+        await using var db = _database.CreateContext();
+        Assert.Equal(OnlineShop.Application.Accounting.DefaultChart.Accounts.Count, await db.LedgerAccounts.CountAsync());
+    }
+
+    [Fact]
     public async Task Creates_every_application_role()
     {
         await SeedAsync(new SeedOptions());
@@ -163,7 +172,9 @@ public sealed class DataSeederTests : IDisposable
             demoUsers,
             demoCatalog,
             new CurrencySeeder(db, Options.Create(new StoreOptions { Locales = "fa,en", Currency = "IRR", PublicUrl = "http://localhost:3000" })),
-            TestLedger.For(db, new StoreOptions { Locales = "fa", PublicUrl = "http://localhost:3000" }));
+            TestLedger.For(db, new StoreOptions { Locales = "fa", PublicUrl = "http://localhost:3000" }),
+            new OnlineShop.Application.Accounting.LedgerService(
+                db, new FixedCurrentUser(null), Options.Create(new StoreOptions { Locales = "fa", DefaultLocale = "fa", PublicUrl = "http://localhost:3000" }), _database.Clock));
 
         await seeder.SeedAsync();
     }
