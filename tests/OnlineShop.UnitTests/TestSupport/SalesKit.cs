@@ -36,7 +36,7 @@ internal sealed class SalesKit(SqliteTestDatabase database, StoreOptions store, 
             Options.Create(options ?? store), TestStoreSettings.For(options ?? store), NullLogger<OrderNotifier>.Instance);
 
     public StockReservationService Reservations(AppDbContext db, StoreOptions? options = null) =>
-        new(db, TestLedger.For(db, options ?? store), database.Clock, Options.Create(new InventoryOptions()), Options.Create(options ?? store));
+        new(db, TestLedger.For(db, options ?? store), TestSearch.Refresh(db), database.Clock, Options.Create(new InventoryOptions()), Options.Create(options ?? store));
 
     public CheckoutService Checkout(AppDbContext db, StoreOptions? options = null)
     {

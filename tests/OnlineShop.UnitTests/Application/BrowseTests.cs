@@ -6,6 +6,8 @@ using OnlineShop.Application.Inventory;
 using OnlineShop.Application.Search;
 using OnlineShop.Infrastructure.Persistence;
 
+using OnlineShop.UnitTests.TestSupport;
+
 namespace OnlineShop.UnitTests.Application;
 
 public sealed class BrowseQueryParserTests
@@ -51,7 +53,7 @@ public sealed class BrowseQueryParserTests
 public sealed class ProductBrowseServiceTests : DemoCatalogTestBase
 {
     private ProductBrowseService Service(AppDbContext db) =>
-        new(db, new ProductQueries(db), new ProductTextSearch(db, new SimpleProductSearch(db)), new SearchTermLog(db, Database.Clock), Options.Create(Store));
+        TestSearch.Browse(db, Store, Database.Clock);
 
     private async Task<BrowseResult> BrowseAsync(BrowseQuery query, string locale = "en")
     {
@@ -167,7 +169,7 @@ public sealed class ProductBrowseServiceTests : DemoCatalogTestBase
         await using (var db = Database.CreateContext())
         {
             var item = await StockItemLookup.FindAsync(db, "DEMO-FSH-001");
-            var reservations = new StockReservationService(db, OnlineShop.UnitTests.TestSupport.TestLedger.For(db, Store), Database.Clock,
+            var reservations = new StockReservationService(db, OnlineShop.UnitTests.TestSupport.TestLedger.For(db, Store), TestSearch.Refresh(db), Database.Clock,
                 Options.Create(new InventoryOptions()), Options.Create(Store));
             await reservations.ReserveAsync("order:1", [new(item.Value, 33)]);
         }

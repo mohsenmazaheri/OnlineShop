@@ -14,6 +14,7 @@ public sealed class PersonalDataService(
     IAccountDataIdentity data,
     IApplicationDbContext db,
     AddressService addresses,
+    Search.SearchEngineRefresh engineRefresh,
     TimeProvider clock,
     IOptions<AuthOptions> auth)
 {
@@ -144,7 +145,7 @@ public sealed class PersonalDataService(
         var reviewed = await db.ProductReviews.IgnoreQueryFilters().Where(r => r.CustomerId == userId).Select(r => r.ProductId).ToListAsync(cancellationToken);
         await db.ProductReviews.IgnoreQueryFilters().Where(r => r.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);
         foreach (var productId in reviewed.Distinct())
-            await Catalog.Reviews.ReviewService.UpdateRatingAsync(db, productId, cancellationToken);
+            await Catalog.Reviews.ReviewService.UpdateRatingAsync(db, engineRefresh, productId, cancellationToken);
         await db.PhoneVerificationCodes
             .Where(c => c.UserId == userId || (user.PhoneNumber != null && c.PhoneNumber == user.PhoneNumber))
             .ExecuteDeleteAsync(cancellationToken);

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OnlineShop.Application.Common;
+using OnlineShop.Application.Search;
 
 namespace OnlineShop.Application.Catalog;
 
@@ -8,7 +9,7 @@ namespace OnlineShop.Application.Catalog;
 /// price again, for the product and for variants with their own old price, and the end time is cleared. Run by a
 /// background job every minute; storefront caches of such products expire at the end time.
 /// </summary>
-public sealed class SaleExpiryService(IApplicationDbContext db, TimeProvider clock)
+public sealed class SaleExpiryService(IApplicationDbContext db, SearchEngineRefresh engineRefresh, TimeProvider clock)
 {
     /// <returns>How many products' offers ended.</returns>
     public async Task<int> EndExpiredAsync(CancellationToken cancellationToken = default)
@@ -33,6 +34,8 @@ public sealed class SaleExpiryService(IApplicationDbContext db, TimeProvider clo
                     .SetProperty(p => p.CompareAtPrice, (decimal?)null)
                     .SetProperty(p => p.SaleEndsUtc, (DateTime?)null)
                     .SetProperty(p => p.ModifiedUtc, now), cancellationToken);
+            // The price and the offer are listing filters and sorts: an external engine rewrites these products.
+            await engineRefresh.SaveAsync(ended, cancellationToken);
             return true;
         }, cancellationToken);
         return ended.Count;

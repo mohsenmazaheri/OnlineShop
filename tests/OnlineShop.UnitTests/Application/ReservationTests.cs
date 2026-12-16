@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using OnlineShop.Application.Catalog;
 using OnlineShop.Application.Common;
 using OnlineShop.Application.Inventory;
+using OnlineShop.Application.Search;
 using OnlineShop.Domain.Inventory;
 using OnlineShop.Infrastructure.Inventory;
 using OnlineShop.Infrastructure.Persistence;
@@ -15,7 +16,7 @@ namespace OnlineShop.UnitTests.Application;
 public sealed class StockReservationServiceTests : InventoryTestBase
 {
     private StockReservationService Service(AppDbContext db) =>
-        new(db, Ledger(db), Database.Clock, Options.Create(new InventoryOptions { ReservationMinutes = 15 }), Options.Create(Store));
+        new(db, Ledger(db), TestSearch.Refresh(db), Database.Clock, Options.Create(new InventoryOptions { ReservationMinutes = 15 }), Options.Create(Store));
 
     private async Task<(int Stock, int Reserved)> CountsAsync(string sku)
     {
@@ -187,6 +188,8 @@ public sealed class ReservationExpiryWorkerTests : InventoryTestBase
         services.AddSingleton<ICurrentUser>(new FixedCurrentUser(null));
         services.AddSingleton(Options.Create(Store));
         services.AddSingleton(Options.Create(new InventoryOptions()));
+        services.AddSingleton(Options.Create(new SearchOptions()));
+        services.AddScoped<SearchEngineRefresh>();
         services.AddScoped<StockLedger>();
         services.AddScoped<StockReservationService>();
         await using var provider = services.BuildServiceProvider();

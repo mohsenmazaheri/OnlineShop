@@ -14,28 +14,30 @@ public interface IProductBrowse
 
 /// <summary>
 /// Lists the published products of a scope (a category, a sub-category, a brand, a text search, or everything) with
-/// filters and facet counts. The scope's products are loaded as small rows (price, stock, brand, group and their
-/// filterable spec values, variant options included) and filtered, counted and sorted in memory — right for a shop with
-/// tens of thousands of products (20,000 in about 0.1 s for a category, measured in phase 11b). Facet counts are
-/// "disjunctive": each facet counts with every other filter applied but not its own, so choosing a brand still shows
-/// how many each other brand has. Available stock (stock − reserved) decides "in stock"; prices are in the base
-/// currency.
+/// filters and facet counts. The address's filters are resolved to ids here; the counting, ordering and paging is done
+/// by the external search engine's aggregations when it may answer (<see cref="IListingEngine"/>), else in memory over
+/// database rows (<see cref="MemoryListing"/>): both give the same answers. Facet counts are "disjunctive": each facet
+/// counts with every other filter applied but not its own, so choosing a brand still shows how many each other brand
+/// has. Names, labels and the cards (price and stock as shown) always come from the database. Available stock
+/// (stock − reserved) decides "in stock"; prices are in the base currency.
 /// </summary>
 public sealed class ProductBrowseService(
     IApplicationDbContext db,
     IProductQueries cards,
     ProductTextSearch textSearch,
     SearchTermLog searchLog,
+    MemoryListing memory,
+    IListingEngine engine,
     IOptions<StoreOptions> store) : IProductBrowse
 {
     public const int PageSize = 24;
     public const string NotFoundCode = "browse.not_found";
 
-    private sealed record Row(Guid Id, decimal Price, decimal? CompareAt, bool Available, Guid? BrandId, DateTime Created, Guid GroupId, Guid SubId, decimal Rating, int Ratings);
-
     private sealed record SpecInfo(Guid Id, string Code, SpecKind Kind, int SortOrder, string Name, string? Group, string? Unit);
 
     private sealed record OptionInfo(Guid Id, Guid SpecId, string Code, string Label, int SortOrder);
+
+    private sealed record Scoped(BrowseScope Scope, IQueryable<Product> Products, Guid? CategoryId, Guid? SubCategoryId, Guid? BrandId);
 
     public async Task<Result<BrowseResult>> BrowseAsync(BrowseQuery query, string? locale, CancellationToken cancellationToken = default)
     {
@@ -46,10 +48,9 @@ public sealed class ProductBrowseService(
         var scoped = await ScopeAsync(query, language, products, cancellationToken);
         if (!scoped.IsSuccess)
             return scoped.Error!;
-        var (scope, inScope, categoryId) = scoped.Value;
+        var (scope, inScope, categoryId, subCategoryId, brandId) = scoped.Value;
 
-        // A text search narrows the scope to what it found (at most ProductTextSearch.MaxResults), so the rows and spec
-        // values below are read for those products only.
+        // A text search narrows the scope to what it found (at most ProductTextSearch.MaxResults).
         IReadOnlyDictionary<Guid, double>? scores = null;
         TextSearchOutcome? search = null;
         if (!string.IsNullOrWhiteSpace(query.Text))
@@ -59,122 +60,110 @@ public sealed class ProductBrowseService(
             var found = scores.Keys.ToList();
             inScope = inScope.Where(p => found.Contains(p.Id));
         }
-        var rows = await inScope
-            .Select(p => new Row(p.Id, p.Price, p.CompareAtPrice, p.Stock - p.Reserved > 0, p.BrandId, p.CreatedUtc, p.ProductGroupId, p.ProductGroup.SubCategoryId, p.RatingAverage, p.RatingCount))
-            .ToListAsync(cancellationToken);
 
-        // Filterable spec values of the scope (a variant's options count as the product's).
-        var values = await db.ProductSpecValues.AsNoTracking()
-            .Where(v => v.Spec.IsFilterable && inScope.Any(p => p.Id == v.ProductId))
-            .Select(v => new { v.ProductId, v.SpecId, v.OptionId, v.NumberValue, v.BooleanValue })
-            .ToListAsync(cancellationToken);
-        var variantOptions = await db.ProductVariants.AsNoTracking()
-            .Where(v => inScope.Any(p => p.Id == v.ProductId))
-            .SelectMany(v => v.Options, (v, o) => new { v.ProductId, o.SpecId, o.OptionId })
-            .ToListAsync(cancellationToken);
-        var rowIds = rows.Select(r => r.Id).ToHashSet();
-        var optionsOf = values.Where(v => v.OptionId is not null).Select(v => (v.ProductId, v.SpecId, OptionId: v.OptionId!.Value))
-            .Concat(variantOptions.Select(v => (v.ProductId, v.SpecId, v.OptionId)))
-            .Where(v => rowIds.Contains(v.ProductId))
-            .ToLookup(v => v.ProductId);
-        var numbersOf = values.Where(v => v.NumberValue is not null && rowIds.Contains(v.ProductId))
-            .ToLookup(v => v.ProductId, v => (v.SpecId, Value: v.NumberValue!.Value));
-        var yesOf = values.Where(v => v.BooleanValue == true && rowIds.Contains(v.ProductId))
-            .ToLookup(v => v.ProductId, v => v.SpecId);
-
-        var specIds = optionsOf.SelectMany(g => g).Select(o => o.SpecId)
-            .Concat(numbersOf.SelectMany(g => g).Select(n => n.SpecId))
-            .Concat(yesOf.SelectMany(g => g))
-            .ToHashSet();
-        var specs = await SpecsAsync(specIds, language, cancellationToken);
-        var specOptions = await OptionsAsync(specIds, language, cancellationToken);
-
-        // The filters, each a test of one row, keyed so a facet can leave its own out.
-        var tests = new Dictionary<string, Func<Row, bool>>(StringComparer.Ordinal);
         var brandIds = await BrandIdsAsync(query.Brands, cancellationToken);
-        if (query.Brands.Count > 0)
-            tests["brand"] = r => r.BrandId is { } id && brandIds.Contains(id);
-        if (query.Groups.Count > 0)
-            tests["group"] = r => query.Groups.Contains(r.GroupId);
-        if (query.MinPrice is not null || query.MaxPrice is not null)
-            tests["price"] = r => new NumberRange(query.MinPrice, query.MaxPrice).Contains(r.Price);
-        if (query.InStock)
-            tests["stock"] = r => r.Available;
-        if (query.Discounted)
-            tests["sale"] = r => r.CompareAt > r.Price;
-        var selectedOptions = new Dictionary<Guid, HashSet<Guid>>();
-        foreach (var (code, chosen) in query.Options)
+        var filters = await FiltersAsync(query, brandIds, cancellationToken);
+        var sort = query.Sort ?? (scores is null ? BrowseSort.Newest : BrowseSort.Relevance);
+        var request = new ListingRequest(categoryId, subCategoryId, brandId, scores?.Keys.ToList(), filters, sort, (query.Page - 1) * PageSize, PageSize);
+        var counts = await CountAsync(request, inScope, language, cancellationToken);
+        // A filter on a spec the scope has no values of is ignored, as if it were not in the address.
+        if (filters.Any(f => f.SpecId is { } spec && !counts.Present.Specs.Contains(spec)))
         {
-            if (specs.Values.FirstOrDefault(s => s.Code == code && s.Kind == SpecKind.Option) is not { } spec)
-                continue;
-            var ids = specOptions.Where(o => o.SpecId == spec.Id && chosen.Contains(o.Code)).Select(o => o.Id).ToHashSet();
-            selectedOptions[spec.Id] = ids;
-            tests[$"o:{spec.Id}"] = r => optionsOf[r.Id].Any(o => ids.Contains(o.OptionId));
-        }
-        var selectedRanges = new Dictionary<Guid, NumberRange>();
-        foreach (var (code, range) in query.Ranges)
-        {
-            if (specs.Values.FirstOrDefault(s => s.Code == code && s.Kind == SpecKind.Number) is not { } spec)
-                continue;
-            selectedRanges[spec.Id] = range;
-            tests[$"n:{spec.Id}"] = r => numbersOf[r.Id].Any(n => n.SpecId == spec.Id && range.Contains(n.Value));
-        }
-        var selectedFlags = new HashSet<Guid>();
-        foreach (var code in query.Flags)
-        {
-            if (specs.Values.FirstOrDefault(s => s.Code == code && s.Kind == SpecKind.Boolean) is not { } spec)
-                continue;
-            selectedFlags.Add(spec.Id);
-            tests[$"y:{spec.Id}"] = r => yesOf[r.Id].Contains(spec.Id);
+            request = request with { Filters = filters.Where(f => f.SpecId is not { } spec || counts.Present.Specs.Contains(spec)).ToList() };
+            counts = await CountAsync(request, inScope, language, cancellationToken);
         }
 
-        // Each filter is tested once per row. A facet counts the rows that fail no filter but its own.
-        var misses = new FilterMisses(rows, tests);
-        var matching = rows.Where((_, i) => misses.Matches(i)).ToList();
-        var index = new Dictionary<Guid, int>(rows.Count);
-        for (var i = 0; i < rows.Count; i++)
-            index[rows[i].Id] = i;
-        var bySpec = new SpecEntries(index, optionsOf, numbersOf, yesOf);
-
+        var specs = await SpecsAsync(counts.Present.Specs, language, cancellationToken);
+        var specOptions = await OptionsAsync(specs.Keys.ToHashSet(), language, cancellationToken);
+        var chosenOptions = request.Filters.OfType<OptionFilter>().ToDictionary(f => f.Spec, f => f.Chosen.ToHashSet());
+        var chosenRanges = request.Filters.OfType<NumberFilter>().ToDictionary(f => f.Spec, f => f.Range);
+        var chosenFlags = request.Filters.OfType<YesFilter>().Select(f => f.Spec).ToHashSet();
         var facets = new BrowseFacets(
-            await SubCategoryFacetAsync(categoryId, query.SubCategory is null ? scope : null, matching, language, cancellationToken),
-            await GroupFacetAsync(misses.Counted(rows, "group"), rows, query.Groups, language, cancellationToken),
-            await BrandFacetAsync(misses.Counted(rows, "brand"), rows, brandIds, language, cancellationToken),
-            PriceFacet(misses.Counted(rows, "price")),
+            await SubCategoryFacetAsync(categoryId, query.SubCategory is null ? scope : null, counts.SubCategories, language, cancellationToken),
+            await GroupFacetAsync(counts.Groups, counts.Present.Groups, query.Groups, language, cancellationToken),
+            await BrandFacetAsync(counts.Brands, counts.Present.Brands, brandIds, language, cancellationToken),
+            counts.Price is { } price ? new PriceRange(price.Min, price.Max) : null,
             query.MinPrice,
             query.MaxPrice,
-            misses.Counted(rows, "stock").Count(r => r.Available),
+            counts.InStock,
             query.InStock,
-            misses.Counted(rows, "sale").Count(r => r.CompareAt > r.Price),
+            counts.Discounted,
             query.Discounted,
             specs.Values.OrderBy(s => s.SortOrder).Select(spec => spec.Kind switch
             {
-                SpecKind.Option => OptionFacet(spec, specOptions, bySpec.Options(spec.Id), i => misses.CountsFor(i, $"o:{spec.Id}"), selectedOptions.GetValueOrDefault(spec.Id)),
-                SpecKind.Number => NumberFacet(spec, bySpec.Numbers(spec.Id).Where(n => misses.CountsFor(n.Row, $"n:{spec.Id}")).Select(n => n.Value), selectedRanges.GetValueOrDefault(spec.Id)),
+                SpecKind.Option => OptionFacet(spec, specOptions, counts.Present.Options, counts.Options, chosenOptions.GetValueOrDefault(spec.Id)),
+                SpecKind.Number => NumberFacet(spec, counts.Numbers.GetValueOrDefault(spec.Id), chosenRanges.GetValueOrDefault(spec.Id)),
                 _ => new SpecFacet(spec.Code, spec.Name, spec.Group, spec.Kind.ToString(), spec.Unit, [], null, null, null, null,
-                    bySpec.Yes(spec.Id).Count(i => misses.CountsFor(i, $"y:{spec.Id}")), selectedFlags.Contains(spec.Id)),
+                    counts.Yes.GetValueOrDefault(spec.Id), chosenFlags.Contains(spec.Id)),
             }).ToList());
 
-        var sort = query.Sort ?? (scores is null ? BrowseSort.Newest : BrowseSort.Relevance);
-        IEnumerable<Row> sorted = sort switch
-        {
-            BrowseSort.PriceAsc => matching.OrderBy(r => r.Price).ThenByDescending(r => r.Created),
-            BrowseSort.PriceDesc => matching.OrderByDescending(r => r.Price).ThenByDescending(r => r.Created),
-            BrowseSort.Rating => matching.OrderByDescending(r => r.Rating).ThenByDescending(r => r.Ratings).ThenByDescending(r => r.Created),
-            BrowseSort.Discount => matching.OrderByDescending(r => r.CompareAt > r.Price ? (r.CompareAt.Value - r.Price) / r.CompareAt.Value : 0).ThenByDescending(r => r.Created),
-            BrowseSort.Relevance when scores is not null => matching.OrderByDescending(r => scores[r.Id]).ThenByDescending(r => r.Available).ThenByDescending(r => r.Created),
-            _ => matching.OrderByDescending(r => r.Created),
-        };
-        var page = sorted.Skip((query.Page - 1) * PageSize).Take(PageSize).Select(r => r.Id).ToList();
+        // By score: every match came back (available first, then newest); a stable sort by score keeps that for ties.
+        var page = request.ByScore
+            ? counts.Page.OrderByDescending(id => scores!.GetValueOrDefault(id)).Skip(request.Skip).Take(request.Take).ToList()
+            : counts.Page;
         var items = await cards.CardsAsync(page, language, cancellationToken);
         // With nothing found under several filters, how many each filter alone is hiding ("remove this filter: 12").
-        var relaxations = matching.Count == 0
-            ? tests.Keys.Select(key => new Relaxation(FilterName(key, specs), misses.Counted(rows, key).Count)).Where(x => x.Count > 0).OrderByDescending(x => x.Count).ToList()
+        var relaxations = counts.Total == 0
+            ? counts.WithoutFilter.Select(f => new Relaxation(FilterName(f.Key, specs), f.Value)).Where(x => x.Count > 0).OrderByDescending(x => x.Count).ToList()
             : [];
         if (search is not null && query.Page == 1 && !query.HasFilters)
-            await searchLog.RecordAsync(language, query.Text!, matching.Count > 0, cancellationToken);
+            await searchLog.RecordAsync(language, query.Text!, counts.Total > 0, cancellationToken);
         var help = search is null ? null : new BrowseSearch(search.ExactNumber, search.CorrectedText, search.DidYouMean);
-        return new BrowseResult(scope, items, matching.Count, query.Page, PageSize, sort, query.HasFilters, facets, help, relaxations);
+        return new BrowseResult(scope, items, counts.Total, query.Page, PageSize, sort, query.HasFilters, facets, help, relaxations);
+    }
+
+    /// <summary>The engine's counts when it may answer, else the database's.</summary>
+    private async Task<ListingCounts> CountAsync(ListingRequest request, IQueryable<Product> inScope, string language, CancellationToken cancellationToken) =>
+        await engine.TryCountAsync(request, language, cancellationToken) ?? await memory.CountAsync(inScope, request, cancellationToken);
+
+    /// <summary>
+    /// The address's filters as ids, in a fixed order (brand, group, price, stock, sale, then specs as written). Spec
+    /// filters need a filterable spec of the right kind with that code; unknown option codes and brands match nothing.
+    /// </summary>
+    private async Task<List<ListingFilter>> FiltersAsync(BrowseQuery query, HashSet<Guid> brandIds, CancellationToken cancellationToken)
+    {
+        var filters = new List<ListingFilter>();
+        if (query.Brands.Count > 0)
+            filters.Add(new BrandFilter(brandIds));
+        if (query.Groups.Count > 0)
+            filters.Add(new GroupFilter(query.Groups.ToHashSet()));
+        if (query.MinPrice is not null || query.MaxPrice is not null)
+            filters.Add(new PriceFilter(query.MinPrice, query.MaxPrice));
+        if (query.InStock)
+            filters.Add(new StockFilter());
+        if (query.Discounted)
+            filters.Add(new SaleFilter());
+        var codes = query.Options.Keys.Concat(query.Ranges.Keys).Concat(query.Flags).Distinct().ToList();
+        if (codes.Count == 0)
+            return filters;
+
+        var specs = await db.ProductSpecs.AsNoTracking()
+            .Where(s => codes.Contains(s.Code) && s.IsFilterable)
+            .Select(s => new { s.Id, s.Code, s.Kind })
+            .ToListAsync(cancellationToken);
+        Guid? Spec(string code, SpecKind kind) => specs.FirstOrDefault(s => s.Code == code && s.Kind == kind)?.Id;
+        var optionSpecs = query.Options.Keys.Select(code => Spec(code, SpecKind.Option)).OfType<Guid>().ToList();
+        var options = optionSpecs.Count == 0
+            ? []
+            : await db.SpecOptions.AsNoTracking().Where(o => optionSpecs.Contains(o.SpecId)).Select(o => new { o.Id, o.SpecId, o.Code }).ToListAsync(cancellationToken);
+        foreach (var (code, chosen) in query.Options)
+        {
+            if (Spec(code, SpecKind.Option) is not { } spec)
+                continue;
+            var all = options.Where(o => o.SpecId == spec).ToList();
+            filters.Add(new OptionFilter(spec, all.Where(o => chosen.Contains(o.Code)).Select(o => o.Id).ToHashSet(), all.Select(o => o.Id).ToList()));
+        }
+        foreach (var (code, range) in query.Ranges)
+        {
+            if (Spec(code, SpecKind.Number) is { } spec)
+                filters.Add(new NumberFilter(spec, range));
+        }
+        foreach (var code in query.Flags)
+        {
+            if (Spec(code, SpecKind.Boolean) is { } spec)
+                filters.Add(new YesFilter(spec));
+        }
+        return filters;
     }
 
     /// <summary>A filter's name as the address bar has it: brand, group, price, stock, sale, o.{spec}, n.{spec}, y.{spec}.</summary>
@@ -186,7 +175,7 @@ public sealed class ProductBrowseService(
     }
 
     /// <summary>The scope's products and its description; a slug that names nothing is not found.</summary>
-    private async Task<Result<(BrowseScope Scope, IQueryable<Product> Products, Guid? CategoryId)>> ScopeAsync(
+    private async Task<Result<Scoped>> ScopeAsync(
         BrowseQuery query, string language, IQueryable<Product> products, CancellationToken cancellationToken)
     {
         var locales = store.Value.LocaleList;
@@ -211,7 +200,7 @@ public sealed class ProductBrowseService(
                     .Select(l => new ScopeAlternate(l, $"c/{CategorySlug(l)}"))
                     .ToList();
                 var description = category.Texts.FirstOrDefault(t => t.Locale == language)?.Description;
-                return (new BrowseScope("category", categoryName, description, category.ImageUrl, categoryLink.Path, [categoryLink], alternates), inCategory, category.Id);
+                return new Scoped(new BrowseScope("category", categoryName, description, category.ImageUrl, categoryLink.Path, [categoryLink], alternates), inCategory, category.Id, null, null);
             }
 
             var sub = await db.SubCategories.AsNoTracking()
@@ -227,8 +216,8 @@ public sealed class ProductBrowseService(
                 .Where(l => l == defaultLocale || sub.Texts.Any(t => t.Locale == l))
                 .Select(l => new ScopeAlternate(l, $"c/{CategorySlug(l)}/{SubSlug(l)}"))
                 .ToList();
-            return (new BrowseScope("subcategory", subName, sub.Texts.FirstOrDefault(t => t.Locale == language)?.Description, null, subLink.Path,
-                [categoryLink, subLink], subAlternates), inCategory.Where(p => p.ProductGroup.SubCategoryId == sub.Id), category.Id);
+            return new Scoped(new BrowseScope("subcategory", subName, sub.Texts.FirstOrDefault(t => t.Locale == language)?.Description, null, subLink.Path,
+                [categoryLink, subLink], subAlternates), inCategory.Where(p => p.ProductGroup.SubCategoryId == sub.Id), category.Id, sub.Id, null);
         }
 
         if (query.Brand is { } brandSlug)
@@ -246,20 +235,21 @@ public sealed class ProductBrowseService(
                 .Where(l => l == defaultLocale || brand.Texts.Any(t => t.Locale == l))
                 .Select(l => new ScopeAlternate(l, $"b/{BrandSlug(l)}"))
                 .ToList();
-            return (new BrowseScope("brand", link.Name, text?.Description ?? (language == defaultLocale ? brand.Description : null), brand.LogoUrl, link.Path, [link], alternates),
-                products.Where(p => p.BrandId == brand.Id), null);
+            return new Scoped(new BrowseScope("brand", link.Name, text?.Description ?? (language == defaultLocale ? brand.Description : null), brand.LogoUrl, link.Path, [link], alternates),
+                products.Where(p => p.BrandId == brand.Id), null, null, brand.Id);
         }
 
         var kind = string.IsNullOrWhiteSpace(query.Text) ? "all" : "search";
-        return (new BrowseScope(kind, query.Text, null, null, null, [], []), products, null);
+        return new Scoped(new BrowseScope(kind, query.Text, null, null, null, [], []), products, null, null, null);
     }
 
-    private async Task<Dictionary<Guid, SpecInfo>> SpecsAsync(HashSet<Guid> ids, string language, CancellationToken cancellationToken)
+    private async Task<Dictionary<Guid, SpecInfo>> SpecsAsync(IReadOnlySet<Guid> ids, string language, CancellationToken cancellationToken)
     {
         if (ids.Count == 0)
             return [];
+        var list = ids.ToList();
         return await db.ProductSpecs.AsNoTracking()
-            .Where(s => ids.Contains(s.Id) && s.IsFilterable)
+            .Where(s => list.Contains(s.Id) && s.IsFilterable)
             .Select(s => new SpecInfo(
                 s.Id, s.Code, s.Kind, s.SortOrder,
                 s.Translations.Where(t => t.Locale == language).Select(t => t.Name).FirstOrDefault() ?? s.Name,
@@ -289,8 +279,9 @@ public sealed class ProductBrowseService(
             .ToListAsync(cancellationToken)).ToHashSet();
     }
 
+
     /// <summary>A category page offers its sub-categories with how many matching products each has.</summary>
-    private async Task<IReadOnlyList<FacetLink>> SubCategoryFacetAsync(Guid? categoryId, BrowseScope? categoryScope, List<Row> matching, string language, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<FacetLink>> SubCategoryFacetAsync(Guid? categoryId, BrowseScope? categoryScope, IReadOnlyDictionary<Guid, int> counts, string language, CancellationToken cancellationToken)
     {
         if (categoryId is not { } id || categoryScope?.Path is not { } categoryPath)
             return [];
@@ -303,35 +294,35 @@ public sealed class ProductBrowseService(
                 Slug = s.Translations.Where(t => t.Locale == language).Select(t => t.Slug).FirstOrDefault() ?? s.Slug,
             })
             .ToListAsync(cancellationToken);
-        var counts = matching.GroupBy(r => r.SubId).ToDictionary(g => g.Key, g => g.Count());
-        return subs.Where(s => counts.ContainsKey(s.Id))
+        return subs.Where(s => counts.GetValueOrDefault(s.Id) > 0)
             .OrderBy(s => s.Name, StringComparer.CurrentCulture)
             .Select(s => new FacetLink(s.Name, $"{categoryPath}/{s.Slug}", counts[s.Id]))
             .ToList();
     }
 
-    private async Task<IReadOnlyList<FacetValue>> GroupFacetAsync(List<Row> counted, List<Row> all, IReadOnlyList<Guid> selected, string language, CancellationToken cancellationToken)
+    /// <summary>The scope's groups (only when it has two or more, or one is chosen) with their counts.</summary>
+    private async Task<IReadOnlyList<FacetValue>> GroupFacetAsync(IReadOnlyDictionary<Guid, int> counts, IReadOnlySet<Guid> present, IReadOnlyList<Guid> selected, string language, CancellationToken cancellationToken)
     {
-        var present = all.Select(r => r.GroupId).Distinct().ToList();
         if (present.Count < 2 && selected.Count == 0)
             return [];
+        var ids = present.ToList();
         var names = await db.ProductGroups.AsNoTracking()
-            .Where(g => present.Contains(g.Id))
+            .Where(g => ids.Contains(g.Id))
             .Select(g => new { g.Id, Name = g.Translations.Where(t => t.Locale == language).Select(t => t.Name).FirstOrDefault() ?? g.Name })
             .ToListAsync(cancellationToken);
-        var counts = counted.GroupBy(r => r.GroupId).ToDictionary(g => g.Key, g => g.Count());
         return names.OrderBy(g => g.Name, StringComparer.CurrentCulture)
             .Select(g => new FacetValue(g.Id.ToString(), g.Name, counts.GetValueOrDefault(g.Id), selected.Contains(g.Id)))
             .ToList();
     }
 
-    private async Task<IReadOnlyList<FacetValue>> BrandFacetAsync(List<Row> counted, List<Row> all, HashSet<Guid> selected, string language, CancellationToken cancellationToken)
+    /// <summary>The scope's brands, the most products first.</summary>
+    private async Task<IReadOnlyList<FacetValue>> BrandFacetAsync(IReadOnlyDictionary<Guid, int> counts, IReadOnlySet<Guid> present, HashSet<Guid> selected, string language, CancellationToken cancellationToken)
     {
-        var present = all.Where(r => r.BrandId is not null).Select(r => r.BrandId!.Value).Distinct().ToList();
         if (present.Count == 0)
             return [];
+        var ids = present.ToList();
         var brands = await db.Brands.AsNoTracking()
-            .Where(b => present.Contains(b.Id))
+            .Where(b => ids.Contains(b.Id))
             .Select(b => new
             {
                 b.Id,
@@ -339,118 +330,22 @@ public sealed class ProductBrowseService(
                 Slug = b.Translations.Where(t => t.Locale == language).Select(t => t.Slug).FirstOrDefault() ?? b.Slug,
             })
             .ToListAsync(cancellationToken);
-        var counts = counted.Where(r => r.BrandId is not null).GroupBy(r => r.BrandId!.Value).ToDictionary(g => g.Key, g => g.Count());
         return brands.OrderByDescending(b => counts.GetValueOrDefault(b.Id)).ThenBy(b => b.Name, StringComparer.CurrentCulture)
             .Select(b => new FacetValue(b.Slug, b.Name, counts.GetValueOrDefault(b.Id), selected.Contains(b.Id)))
             .ToList();
     }
 
-    private static PriceRange? PriceFacet(List<Row> rows) =>
-        rows.Count == 0 ? null : new PriceRange(rows.Min(r => r.Price), rows.Max(r => r.Price));
-
-    /// <param name="entries">The spec's options of the rows (each row and option once).</param>
-    /// <param name="counted">Whether a row (by index) counts for this facet.</param>
-    private static SpecFacet OptionFacet(SpecInfo spec, List<OptionInfo> options, List<(int Row, Guid OptionId)> entries, Func<int, bool> counted, HashSet<Guid>? selected)
+    /// <summary>The spec's options the scope has, in their order, with counts (0 = none under the other filters).</summary>
+    private static SpecFacet OptionFacet(SpecInfo spec, List<OptionInfo> options, IReadOnlySet<Guid> present, IReadOnlyDictionary<Guid, int> counts, HashSet<Guid>? selected)
     {
-        var present = entries.Select(e => e.OptionId).ToHashSet();
-        var counts = entries.Where(e => counted(e.Row))
-            .GroupBy(e => e.OptionId)
-            .ToDictionary(g => g.Key, g => g.Count());
         var values = options.Where(o => o.SpecId == spec.Id && present.Contains(o.Id))
             .Select(o => new FacetValue(o.Code, o.Label, counts.GetValueOrDefault(o.Id), selected?.Contains(o.Id) == true))
             .ToList();
         return new SpecFacet(spec.Code, spec.Name, spec.Group, spec.Kind.ToString(), spec.Unit, values, null, null, null, null, 0, false);
     }
 
-    private static SpecFacet NumberFacet(SpecInfo spec, IEnumerable<decimal> counted, NumberRange? selected)
-    {
-        var numbers = counted.ToList();
-        return new SpecFacet(spec.Code, spec.Name, spec.Group, spec.Kind.ToString(), spec.Unit, [],
-            numbers.Count == 0 ? null : numbers.Min(), numbers.Count == 0 ? null : numbers.Max(), selected?.Min, selected?.Max, 0, false);
-    }
-
-    /// <summary>
-    /// Which filters each row fails, tested once: none (the row matches), exactly one (it still counts for that filter's
-    /// own facet, so the facet shows what choosing another value would give), or more.
-    /// </summary>
-    private sealed class FilterMisses
-    {
-        private readonly int[] _count;
-        private readonly string?[] _only;
-
-        public FilterMisses(List<Row> rows, Dictionary<string, Func<Row, bool>> tests)
-        {
-            _count = new int[rows.Count];
-            _only = new string?[rows.Count];
-            for (var i = 0; i < rows.Count; i++)
-            {
-                foreach (var (key, test) in tests)
-                {
-                    if (test(rows[i]))
-                        continue;
-                    _count[i]++;
-                    _only[i] = key;
-                    if (_count[i] > 1)
-                        break;
-                }
-            }
-        }
-
-        public bool Matches(int row) => _count[row] == 0;
-
-        /// <summary>Whether the row passes every filter except, perhaps, <paramref name="key"/>.</summary>
-        public bool CountsFor(int row, string key) => _count[row] == 0 || (_count[row] == 1 && _only[row] == key);
-
-        public List<Row> Counted(List<Row> rows, string key) => rows.Where((_, i) => CountsFor(i, key)).ToList();
-    }
-
-    /// <summary>The rows' spec values grouped by spec once (row indexes), so each facet reads only its own.</summary>
-    private sealed class SpecEntries
-    {
-        private readonly Dictionary<Guid, List<(int Row, Guid OptionId)>> _options = [];
-        private readonly Dictionary<Guid, List<(int Row, decimal Value)>> _numbers = [];
-        private readonly Dictionary<Guid, List<int>> _yes = [];
-
-        public SpecEntries(
-            Dictionary<Guid, int> index,
-            ILookup<Guid, (Guid ProductId, Guid SpecId, Guid OptionId)> options,
-            ILookup<Guid, (Guid SpecId, decimal Value)> numbers,
-            ILookup<Guid, Guid> yes)
-        {
-            // A product's option can come from its own value and from its variants: count it once.
-            foreach (var group in options)
-            {
-                var row = index[group.Key];
-                foreach (var (_, specId, optionId) in group.Distinct())
-                    Add(_options, specId, (row, optionId));
-            }
-            foreach (var group in numbers)
-            {
-                var row = index[group.Key];
-                foreach (var (specId, value) in group)
-                    Add(_numbers, specId, (row, value));
-            }
-            foreach (var group in yes)
-            {
-                var row = index[group.Key];
-                foreach (var specId in group.Distinct())
-                    Add(_yes, specId, row);
-            }
-        }
-
-        public List<(int Row, Guid OptionId)> Options(Guid specId) => _options.GetValueOrDefault(specId) ?? [];
-
-        public List<(int Row, decimal Value)> Numbers(Guid specId) => _numbers.GetValueOrDefault(specId) ?? [];
-
-        public List<int> Yes(Guid specId) => _yes.GetValueOrDefault(specId) ?? [];
-
-        private static void Add<T>(Dictionary<Guid, List<T>> lists, Guid specId, T entry)
-        {
-            if (!lists.TryGetValue(specId, out var list))
-                lists[specId] = list = [];
-            list.Add(entry);
-        }
-    }
+    private static SpecFacet NumberFacet(SpecInfo spec, ValueSpan? counted, NumberRange? selected) =>
+        new(spec.Code, spec.Name, spec.Group, spec.Kind.ToString(), spec.Unit, [], counted?.Min, counted?.Max, selected?.Min, selected?.Max, 0, false);
 
     private static AppError NotFound() => AppError.NotFound(NotFoundCode, "Nothing to list at this address.");
 }

@@ -3,6 +3,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Common;
+using OnlineShop.Application.Search;
 using OnlineShop.Domain.Inventory;
 
 namespace OnlineShop.Application.Inventory;
@@ -65,7 +66,13 @@ public static class ReservationErrors
 /// the units leave the stock as "Sale" lines of the ledger), released (abandoned or failed), or expired (time ran out,
 /// see <see cref="ReleaseExpiredAsync"/>). Phase 7 calls it from the cart and the order.
 /// </summary>
-public sealed class StockReservationService(IApplicationDbContext db, StockLedger ledger, TimeProvider clock, IOptions<InventoryOptions> options, IOptions<StoreOptions> store)
+public sealed class StockReservationService(
+    IApplicationDbContext db,
+    StockLedger ledger,
+    SearchEngineRefresh engineRefresh,
+    TimeProvider clock,
+    IOptions<InventoryOptions> options,
+    IOptions<StoreOptions> store)
 {
     /// <summary>Reserves every item, or nothing: the first one that is not available stops it (inventory.not_available).</summary>
     public async Task<Result<IReadOnlyList<ReservationView>>> ReserveAsync(
@@ -103,6 +110,7 @@ public sealed class StockReservationService(IApplicationDbContext db, StockLedge
                 db.StockReservations.Add(reservation);
                 created.Add(reservation);
             }
+            engineRefresh.Add(wanted.Select(w => w.Item.ProductId));
             await db.SaveChangesAsync(cancellationToken);
             return created.Select(View).ToList();
         }, cancellationToken);
@@ -229,6 +237,7 @@ public sealed class StockReservationService(IApplicationDbContext db, StockLedge
                 await UnholdAsync(new StockItem(reservation.ProductId, reservation.VariantId), reservation.Quantity, cancellationToken);
                 count++;
             }
+            await engineRefresh.SaveAsync(reservations.Select(r => r.ProductId), cancellationToken);
             return count;
         }, cancellationToken);
         db.ChangeTracker.Clear();

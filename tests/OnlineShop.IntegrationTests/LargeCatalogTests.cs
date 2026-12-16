@@ -11,8 +11,10 @@ using OnlineShop.Application.Catalog;
 using OnlineShop.Application.Feeds;
 using OnlineShop.Application.Search;
 using OnlineShop.Domain.Catalog;
+using OnlineShop.Domain.Search;
 using OnlineShop.IntegrationTests.TestSupport;
 using OnlineShop.Infrastructure.Persistence;
+using OnlineShop.Infrastructure.Search;
 using Xunit.Abstractions;
 
 namespace OnlineShop.IntegrationTests;
@@ -21,7 +23,9 @@ namespace OnlineShop.IntegrationTests;
 /// A shop with a large catalogue: the demo catalogue (five languages, specs, variants, images) cloned to
 /// <c>IntegrationTests:LargeCatalogProducts</c> products (e.g. 20000). Runs only when that is set; without it the test
 /// returns at once. <c>IntegrationTests:LargeCatalogDatabase</c> names a database to keep between runs (the catalogue is
-/// then built once, which takes minutes); drop it by hand afterwards.
+/// then built once, which takes minutes); drop it by hand afterwards. <c>IntegrationTests:LargeCatalogEngine</c>
+/// (OpenSearch or Elasticsearch, at <c>IntegrationTests:OpenSearchUrl</c> / <c>ElasticsearchUrl</c>) searches and counts
+/// listings with that engine instead of the database (its indexes, prefix "it-large", are rebuilt when outdated).
 /// </summary>
 public sealed class LargeCatalogFactory() : ApiFactory(Setting("IntegrationTests:LargeCatalogDatabase"))
 {
@@ -29,18 +33,36 @@ public sealed class LargeCatalogFactory() : ApiFactory(Setting("IntegrationTests
         ? count
         : 0;
 
+    /// <summary>The engine that searches and counts listings, or null for the database.</summary>
+    public SearchProvider? Engine { get; } = Enum.TryParse<SearchProvider>(Setting("IntegrationTests:LargeCatalogEngine"), out var engine) && engine != SearchProvider.Postgres
+        ? engine
+        : null;
+
     private static string? Setting(string key) =>
         new ConfigurationBuilder().AddUserSecrets<ApiFactory>(optional: true).AddEnvironmentVariables().Build()[key] is { Length: > 0 } value ? value : null;
 
-    protected override IReadOnlyDictionary<string, string?> ConfigurationOverrides => new Dictionary<string, string?>
+    protected override IReadOnlyDictionary<string, string?> ConfigurationOverrides
     {
-        ["DemoCatalog:Enabled"] = "true",
-        ["Store:Locales"] = "fa,en,hy,de,ar",
-        // The index worker is not hosted in tests; the test works through the queue itself (and times it).
-        ["Search:IndexIntervalSeconds"] = "3600",
-        // Every query slower than this is in the test log with its SQL.
-        ["Database:SlowQueryMilliseconds"] = "20",
-    };
+        get
+        {
+            var settings = new Dictionary<string, string?>
+            {
+                ["DemoCatalog:Enabled"] = "true",
+                ["Store:Locales"] = "fa,en,hy,de,ar",
+                // The index worker is not hosted in tests; the test works through the queue itself (and times it).
+                ["Search:IndexIntervalSeconds"] = "3600",
+                // Every query slower than this is in the test log with its SQL.
+                ["Database:SlowQueryMilliseconds"] = "20",
+            };
+            if (Engine is { } engine)
+            {
+                settings["Search:Provider"] = engine.ToString();
+                settings["Search:Engine:Url"] = Setting($"IntegrationTests:{engine}Url");
+                settings["Search:Engine:IndexPrefix"] = "it-large";
+            }
+            return settings;
+        }
+    }
 }
 
 /// <summary>
@@ -67,6 +89,13 @@ public sealed class LargeCatalogTests(LargeCatalogFactory factory, ITestOutputHe
         clock.Restart();
         await IndexAsync();
         output.WriteLine($"Search index built in {clock.Elapsed.TotalSeconds:F1} s");
+        if (factory.Engine is { } engine)
+        {
+            clock.Restart();
+            await ActivatorUtilities.CreateInstance<SearchIndexWorker>(factory.Services).SyncEngineAsync(CancellationToken.None);
+            Assert.True(factory.Services.GetRequiredService<SearchEngineHealth>().CanServe(DateTime.UtcNow), $"{engine} is not serving.");
+            output.WriteLine($"{engine} indexes ready in {clock.Elapsed.TotalSeconds:F1} s; it searches and counts listings");
+        }
         clock.Restart();
         await AnalyzeAsync();
         output.WriteLine($"ANALYZE in {clock.Elapsed.TotalSeconds:F1} s");

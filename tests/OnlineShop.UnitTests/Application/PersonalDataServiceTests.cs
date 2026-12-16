@@ -28,7 +28,7 @@ public sealed class PersonalDataServiceTests : IDisposable
         _db = _database.CreateContext();
         _data = new FakeAccountDataIdentity(_accounts);
         _addresses = new AddressService(_db, new PhoneNumberNormalizer(), Options.Create(new StoreOptions { Locales = "fa", PhoneRegion = "IR" }));
-        _service = new PersonalDataService(_accounts, _data, _db, _addresses, _database.Clock, Options.Create(new AuthOptions()));
+        _service = new PersonalDataService(_accounts, _data, _db, _addresses, TestSearch.Refresh(_db), _database.Clock, Options.Create(new AuthOptions()));
 
         var withPassword = TestData.User("ali@test.local");
         var phoneOnly = TestData.User("phone@test.local");
