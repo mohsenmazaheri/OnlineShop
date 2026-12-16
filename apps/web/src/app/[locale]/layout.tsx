@@ -14,6 +14,7 @@ import { indexingAllowed, siteUrl } from "@/lib/seo/config";
 import { fontVariables } from "@/lib/fonts";
 import { getFooterPages } from "@/lib/api/storefront";
 import { CookieBanner } from "@/components/consent/CookieBanner";
+import { StoreAnalytics } from "@/components/analytics/StoreAnalytics";
 import { legalHref } from "@/lib/content/legal";
 import { loadStore } from "@/lib/store/load";
 import { themeScript } from "@/lib/theme";
@@ -85,6 +86,12 @@ async function StoreFooter({ locale, dict }: { locale: Locale; dict: Dictionary 
   );
 }
 
+/** Page counting and the shop's marketing tags (loaded in the browser after consent). */
+async function StoreAnalyticsTags() {
+  const store = await loadStore();
+  return <StoreAnalytics tags={store.tags} consentRequired={store.cookieConsent} />;
+}
+
 /** The cookie banner, when the shop asks for consent (links the privacy page when there is one). */
 async function StoreCookieBanner({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const store = await loadStore();
@@ -128,6 +135,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         </Suspense>
         <Suspense fallback={null}>
           <StoreCookieBanner locale={locale} dict={dict} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <StoreAnalyticsTags />
         </Suspense>
       </body>
     </html>

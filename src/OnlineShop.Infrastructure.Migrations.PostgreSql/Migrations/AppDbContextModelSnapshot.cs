@@ -644,6 +644,36 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                     b.ToTable("phone_verification_codes", (string)null);
                 });
 
+            modelBuilder.Entity("OnlineShop.Domain.Analytics.VisitCount", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Target")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("target");
+
+                    b.Property<long>("Views")
+                        .HasColumnType("bigint")
+                        .HasColumnName("views");
+
+                    b.Property<long>("Visits")
+                        .HasColumnType("bigint")
+                        .HasColumnName("visits");
+
+                    b.HasKey("Day", "Kind", "Target")
+                        .HasName("pk_visit_counts");
+
+                    b.ToTable("visit_counts", (string)null);
+                });
+
             modelBuilder.Entity("OnlineShop.Domain.Audit.AuditEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3984,6 +4014,16 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("email_sign_up");
 
+                    b.Property<string>("Ga4Id")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("ga4id");
+
+                    b.Property<string>("GtmId")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("gtm_id");
+
                     b.Property<bool>("GuestCheckout")
                         .HasColumnType("boolean")
                         .HasColumnName("guest_checkout");
@@ -3991,6 +4031,21 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
+
+                    b.Property<string>("MatomoSiteId")
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
+                        .HasColumnName("matomo_site_id");
+
+                    b.Property<string>("MatomoUrl")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("matomo_url");
+
+                    b.Property<string>("MetaPixelId")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("meta_pixel_id");
 
                     b.Property<DateTime?>("ModifiedUtc")
                         .HasColumnType("timestamp with time zone")

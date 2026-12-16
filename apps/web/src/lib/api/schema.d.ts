@@ -293,6 +293,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Count a storefront page view (no cookie, address or browser is stored). */
+        post: operations["RecordPageView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Views, visits, orders, sales and conversion per shop day, with the top pages and referring sites. */
+        get: operations["GetAnalyticsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/store": {
         parameters: {
             query?: never;
@@ -3341,6 +3375,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/settings/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The marketing tags (GTM, GA4, Meta Pixel, Matomo) the storefront loads after consent. */
+        get: operations["GetMarketingTags"];
+        /** Change the marketing tags; in effect at once (empty = off). */
+        put: operations["SaveMarketingTags"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/settings/badges": {
         parameters: {
             query?: never;
@@ -3495,6 +3547,46 @@ export interface components {
             variantSku: null | string;
             /** Format: int32 */
             quantity: number;
+        };
+        AnalyticsDay: {
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            views: number;
+            /** Format: int64 */
+            visits: number;
+            /** Format: int32 */
+            orders: number;
+            /** Format: double */
+            sales: number;
+        };
+        AnalyticsReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            currency: string;
+            days: components["schemas"]["AnalyticsDay"][];
+            /** Format: int64 */
+            views: number;
+            /** Format: int64 */
+            visits: number;
+            /** Format: int32 */
+            orders: number;
+            /** Format: double */
+            sales: number;
+            /** Format: double */
+            conversion: null | number;
+            pages: components["schemas"]["AnalyticsTop"][];
+            referrers: components["schemas"]["AnalyticsTop"][];
+        };
+        AnalyticsTop: {
+            target: string;
+            title: null | string;
+            /** Format: int64 */
+            views: number;
+            /** Format: int64 */
+            visits: number;
         };
         /** @enum {unknown} */
         AuditAction: "Created" | "Updated" | "Deleted";
@@ -4330,6 +4422,13 @@ export interface components {
             password: string;
             rememberMe: boolean;
         };
+        MarketingTags: {
+            gtmId: null | string;
+            ga4Id: null | string;
+            metaPixelId: null | string;
+            matomoUrl: null | string;
+            matomoSiteId: null | string;
+        };
         MethodSwitch: {
             on: boolean;
             available: boolean;
@@ -4587,6 +4686,11 @@ export interface components {
             returnableUntilUtc: null | string;
             payments: components["schemas"]["PaymentView"][];
             currencySymbol: null | string;
+        };
+        PageViewRequest: {
+            path: string;
+            referrer: null | string;
+            landing: boolean;
         };
         PaymentGatewayView: {
             key: string;
@@ -5886,6 +5990,7 @@ export interface components {
             timeZone: null | string;
             cookieConsent: boolean;
             trustBadges: components["schemas"]["TrustBadgeView"][];
+            tags: components["schemas"]["MarketingTags"];
         };
         StoreSettingsView: {
             name: null | string;
@@ -6661,6 +6766,51 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    RecordPageView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageViewRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetAnalyticsReport: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReport"];
+                };
             };
         };
     };
@@ -12895,6 +13045,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreSettingsView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    GetMarketingTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingTags"];
+                };
+            };
+        };
+    };
+    SaveMarketingTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingTags"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingTags"];
                 };
             };
             /** @description Bad Request */

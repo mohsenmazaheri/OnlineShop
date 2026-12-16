@@ -20,7 +20,7 @@ function subscribe(onChange: () => void) {
 }
 
 /** The saved choice in the browser; "server" while rendering on the server (the banner never renders there). */
-function useConsent(): ConsentChoice | null | "server" {
+export function useConsent(): ConsentChoice | null | "server" {
   return useSyncExternalStore(subscribe, () => readConsent(document.cookie), () => "server" as const);
 }
 

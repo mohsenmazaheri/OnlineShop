@@ -4,6 +4,8 @@ import { apiBaseUrl } from "@/lib/api/base-url";
 import type { components } from "@/lib/api/schema";
 import { sessionCookieName } from "./cookie";
 import type { StoreSettingsAdmin, TrustBadgeRow } from "@/lib/admin/settings";
+import type { AnalyticsReport } from "@/lib/admin/analytics";
+import type { MarketingTags } from "@/lib/analytics/tags";
 
 export type CurrentUser = components["schemas"]["CurrentUser"];
 export type ExternalLoginsView = components["schemas"]["ExternalLoginsView"];
@@ -85,6 +87,16 @@ export function getBrandingAdmin(fetchImpl: typeof fetch = fetch): Promise<Brand
 /** The shop's settings for the admin (settings.manage). */
 export function getStoreSettingsAdmin(fetchImpl: typeof fetch = fetch): Promise<StoreSettingsAdmin | null> {
   return getForUser<StoreSettingsAdmin>("/api/v1/admin/settings", fetchImpl);
+}
+
+/** The marketing tags for the settings page, or null when the API cannot answer. */
+export function getMarketingTagsAdmin(fetchImpl: typeof fetch = fetch): Promise<MarketingTags | null> {
+  return getForUser<MarketingTags>("/api/v1/admin/settings/tags", fetchImpl);
+}
+
+/** The shop's visit statistics for a period (query from analyticsQuery), or null. */
+export function getAnalytics(query: string, fetchImpl: typeof fetch = fetch): Promise<AnalyticsReport | null> {
+  return getForUser<AnalyticsReport>(`/api/v1/admin/analytics${query}`, fetchImpl);
 }
 
 /** The trust seals for the settings page, or null when the API cannot answer. */

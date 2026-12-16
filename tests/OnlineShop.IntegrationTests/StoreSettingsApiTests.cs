@@ -85,4 +85,36 @@ public sealed class StoreSettingsApiTests(StoreSettingsApiTests.SettingsFactory 
         Assert.Equal(HttpStatusCode.OK, (await anyone.PostAsJsonAsync("/api/v1/account/register",
             new RegisterRequest("new-customer@shop.test", "a long pass 2026", "Ani", "en"))).StatusCode);
     }
+
+    [Fact]
+    public async Task Marketing_tags_reach_the_storefront_and_page_views_are_counted()
+    {
+        using var admin = factory.CreateClient();
+        (await admin.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(SettingsFactory.Email, SettingsFactory.Password, false))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/v1/admin/settings/tags", new MarketingTags("GTM-<x>", null, null, null, null), Json)).StatusCode);
+        var tags = await ReadAsync<MarketingTags>(await admin.PutAsJsonAsync("/api/v1/admin/settings/tags", new MarketingTags("gtm-ab12cd", null, null, null, null), Json));
+        Assert.Equal("GTM-AB12CD", tags.GtmId);
+
+        using var anyone = factory.CreateClient();
+        using (var store = JsonDocument.Parse(await anyone.GetStringAsync("/api/v1/store")))
+            Assert.Equal("GTM-AB12CD", store.RootElement.GetProperty("tags").GetProperty("gtmId").GetString());
+
+        // Page views from a browser (twice, the same page: one counter row, PostgreSQL's ON CONFLICT); a bot is left out.
+        async Task ViewAsync(string userAgent, string path, string? referrer, bool landing)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/analytics/views") { Content = JsonContent.Create(new { path, referrer, landing }) };
+            request.Headers.UserAgent.ParseAdd(userAgent);
+            Assert.Equal(HttpStatusCode.NoContent, (await anyone.SendAsync(request)).StatusCode);
+        }
+        await ViewAsync("Mozilla/5.0 Firefox/140.0", "/fa/c/lamps", "https://www.google.com/", landing: true);
+        await ViewAsync("Mozilla/5.0 Firefox/140.0", "/fa/c/lamps", null, landing: false);
+        await ViewAsync("Googlebot/2.1", "/fa/c/lamps", null, landing: true);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anyone.GetAsync("/api/v1/admin/analytics")).StatusCode);
+        using var report = JsonDocument.Parse(await (await admin.GetAsync("/api/v1/admin/analytics")).Content.ReadAsStringAsync());
+        var lamps = report.RootElement.GetProperty("pages").EnumerateArray().Single(p => p.GetProperty("target").GetString() == "c/lamps");
+        Assert.Equal((2, 1), (lamps.GetProperty("views").GetInt64(), lamps.GetProperty("visits").GetInt64()));
+        Assert.Contains(report.RootElement.GetProperty("referrers").EnumerateArray(), r => r.GetProperty("target").GetString() == "google.com");
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/v1/admin/analytics?from=2026-02-01&to=2026-01-01")).StatusCode);
+    }
 }

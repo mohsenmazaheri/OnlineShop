@@ -6,6 +6,7 @@ import { useApiForm } from "@/components/account/useApiForm";
 import { Button } from "@/components/ui/Button";
 import type { ErrorTexts } from "@/lib/account/problems";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { trackEvent } from "@/lib/analytics/events";
 import { followPaymentRedirect, gatewayLabel, type PaymentGateway, type PaymentRedirect } from "@/lib/payments/client";
 
 type Props = {
@@ -15,13 +16,15 @@ type Props = {
   gateways: PaymentGateway[];
   texts: Pick<Dictionary["orders"], "payTitle" | "payChoose" | "payNow" | "payGoing" | "gateways">;
   errors: ErrorTexts;
+  /** The order's amount, for the shop's add_payment_info event. */
+  order?: { total: number; currency: string };
 };
 
 /**
  * Pay an order online: choose a gateway (when there are several) and go there. The shop answers where the browser
  * goes (an address, or a form some banks want posted); the customer comes back to the order page.
  */
-export function PayButton({ locale, endpoint, gateways, texts, errors }: Props) {
+export function PayButton({ locale, endpoint, gateways, texts, errors, order }: Props) {
   const { busy, submit, formError } = useApiForm(errors);
   const [gateway, setGateway] = useState(gateways[0]?.key ?? "");
   const [leaving, setLeaving] = useState(false);
@@ -30,6 +33,7 @@ export function PayButton({ locale, endpoint, gateways, texts, errors }: Props) 
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (order) trackEvent({ event: "add_payment_info", ecommerce: { currency: order.currency, value: order.total, items: [], payment_type: gateway } });
     const result = await submit<PaymentRedirect>(endpoint, { gateway, locale });
     if (result.ok && followPaymentRedirect(result.data)) setLeaving(true);
   }

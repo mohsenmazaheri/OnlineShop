@@ -19,7 +19,7 @@ public sealed record CheckoutSettings(bool Guest, IReadOnlyList<string> Shipping
 
 /// <summary>Store settings the storefront needs; <c>Currency</c> = base currency (ISO 4217), <c>TimeZone</c> = IANA id of the shop's days (null = UTC).</summary>
 public sealed record StoreInfoResponse(string Name, string DefaultLocale, IReadOnlyList<string> Locales, string Currency, SignUpMethods SignUp, SignInMethods SignIn,
-    CheckoutSettings Checkout, BrandingView Branding, StoreContact Contact, string? TimeZone, bool CookieConsent, IReadOnlyList<TrustBadgeView> TrustBadges);
+    CheckoutSettings Checkout, BrandingView Branding, StoreContact Contact, string? TimeZone, bool CookieConsent, IReadOnlyList<TrustBadgeView> TrustBadges, MarketingTags Tags);
 
 /// <summary>Public, read-only storefront endpoints (no authentication).</summary>
 public static class StoreEndpoints
@@ -36,7 +36,7 @@ public static class StoreEndpoints
                 var signIn = new SignInMethods(Password: true, PhoneCode: sms.IsEnabled, External: external.Enabled);
                 var checkout = new CheckoutSettings(settings.GuestCheckout, store.ShippingCountryList);
                 return TypedResults.Ok(new StoreInfoResponse(settings.Name, store.DefaultLocale, store.LocaleList, store.Currency, signUp, signIn, checkout,
-                    await branding.GetAsync(ct), storeSettings.Contact(), settings.Values.TimeZone, settings.Values.CookieConsent, await badges.ListAsync(ct)));
+                    await branding.GetAsync(ct), storeSettings.Contact(), settings.Values.TimeZone, settings.Values.CookieConsent, await badges.ListAsync(ct), settings.Values.MarketingTags));
             })
             .WithName("GetStoreInfo")
             .WithSummary("Store name, the locales it offers, the available sign-up/sign-in methods and checkout settings.");

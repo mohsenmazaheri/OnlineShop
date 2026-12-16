@@ -45,6 +45,7 @@ async function GuestOrder({ params, searchParams }: Props) {
         gateways={gateways}
         texts={dict.orders}
         errors={dict.orders.errors}
+        order={{ total: order.total, currency: order.currency }}
       />
       <OrderDetails
         order={order}

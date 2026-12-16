@@ -147,6 +147,33 @@ public sealed class StoreSettingsService(
         return View();
     }
 
+    /// <summary>The marketing tags as saved.</summary>
+    public async Task<MarketingTags> GetTagsAsync(CancellationToken cancellationToken = default)
+    {
+        await LoadAsync(cancellationToken);
+        return settings.Values.MarketingTags;
+    }
+
+    /// <summary>Saves the marketing tags (checked by <see cref="MarketingTagsValidator"/>); in effect at once.</summary>
+    public async Task<MarketingTags> SaveTagsAsync(MarketingTags tags, CancellationToken cancellationToken = default)
+    {
+        var clean = MarketingTagRules.Normalize(tags);
+        var row = await db.StoreSettings.OrderBy(s => s.CreatedUtc).FirstOrDefaultAsync(cancellationToken);
+        if (row is null)
+        {
+            row = new StoreSettingsRow();
+            db.StoreSettings.Add(row);
+        }
+        row.GtmId = clean.GtmId;
+        row.Ga4Id = clean.Ga4Id;
+        row.MetaPixelId = clean.MetaPixelId;
+        row.MatomoUrl = clean.MatomoUrl;
+        row.MatomoSiteId = clean.MatomoSiteId;
+        await db.SaveChangesAsync(cancellationToken);
+        settings.Update(Values(row));
+        return settings.Values.MarketingTags;
+    }
+
     /// <summary>The contact details the storefront shows.</summary>
     public StoreContact Contact()
     {
@@ -171,7 +198,8 @@ public sealed class StoreSettingsService(
 
     private static StoreSettingsValues Values(StoreSettingsRow row) =>
         new(row.Name, row.ContactEmail, row.ContactPhone, row.Address, row.TimeZone, row.EmailSignUp, row.PhoneSignUp, row.GuestCheckout, row.SmsEnabled,
-            Split(row.DisabledLogins), Split(row.DisabledGateways), row.CookieConsent);
+            Split(row.DisabledLogins), Split(row.DisabledGateways), row.CookieConsent,
+            new MarketingTags(row.GtmId, row.Ga4Id, row.MetaPixelId, row.MatomoUrl, row.MatomoSiteId));
 
     private static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

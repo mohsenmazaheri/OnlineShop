@@ -779,6 +779,69 @@
         }
       }
     },
+    "/api/v1/analytics/views": {
+      "post": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "Count a storefront page view (no cookie, address or browser is stored).",
+        "operationId": "RecordPageView",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageViewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/analytics": {
+      "get": {
+        "tags": [
+          "Admin: analytics"
+        ],
+        "summary": "Views, visits, orders, sales and conversion per shop day, with the top pages and referring sites.",
+        "operationId": "GetAnalyticsReport",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/store": {
       "get": {
         "tags": [
@@ -9482,6 +9545,66 @@
         }
       }
     },
+    "/api/v1/admin/settings/tags": {
+      "get": {
+        "tags": [
+          "Admin: settings"
+        ],
+        "summary": "The marketing tags (GTM, GA4, Meta Pixel, Matomo) the storefront loads after consent.",
+        "operationId": "GetMarketingTags",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingTags"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin: settings"
+        ],
+        "summary": "Change the marketing tags; in effect at once (empty = off).",
+        "operationId": "SaveMarketingTags",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingTags"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingTags"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/settings/badges": {
       "get": {
         "tags": [
@@ -10046,6 +10169,136 @@
           "quantity": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "AnalyticsDay": {
+        "required": [
+          "day",
+          "views",
+          "visits",
+          "orders",
+          "sales"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "views": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "visits": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sales": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "AnalyticsReport": {
+        "required": [
+          "from",
+          "to",
+          "currency",
+          "days",
+          "views",
+          "visits",
+          "orders",
+          "sales",
+          "conversion",
+          "pages",
+          "referrers"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsDay"
+            }
+          },
+          "views": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "visits": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sales": {
+            "type": "number",
+            "format": "double"
+          },
+          "conversion": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsTop"
+            }
+          },
+          "referrers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsTop"
+            }
+          }
+        }
+      },
+      "AnalyticsTop": {
+        "required": [
+          "target",
+          "title",
+          "views",
+          "visits"
+        ],
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "views": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "visits": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -13354,6 +13607,48 @@
           }
         }
       },
+      "MarketingTags": {
+        "required": [
+          "gtmId",
+          "ga4Id",
+          "metaPixelId",
+          "matomoUrl",
+          "matomoSiteId"
+        ],
+        "type": "object",
+        "properties": {
+          "gtmId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ga4Id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "metaPixelId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "matomoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "matomoSiteId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "MethodSwitch": {
         "required": [
           "on",
@@ -14372,6 +14667,28 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "PageViewRequest": {
+        "required": [
+          "path",
+          "referrer",
+          "landing"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "referrer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "landing": {
+            "type": "boolean"
           }
         }
       },
@@ -19440,7 +19757,8 @@
           "contact",
           "timeZone",
           "cookieConsent",
-          "trustBadges"
+          "trustBadges",
+          "tags"
         ],
         "type": "object",
         "properties": {
@@ -19488,6 +19806,9 @@
             "items": {
               "$ref": "#/components/schemas/TrustBadgeView"
             }
+          },
+          "tags": {
+            "$ref": "#/components/schemas/MarketingTags"
           }
         },
         "description": "Store settings the storefront needs; `Currency` = base currency (ISO 4217), `TimeZone` = IANA id of the shop's days (null = UTC)."
@@ -20404,6 +20725,12 @@
     },
     {
       "name": "Admin: audit"
+    },
+    {
+      "name": "Analytics"
+    },
+    {
+      "name": "Admin: analytics"
     },
     {
       "name": "Admin: reviews"

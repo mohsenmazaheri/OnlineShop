@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ProductView } from "@/components/product/ProductView";
+import { TrackEvent } from "@/components/analytics/TrackEvent";
+import { itemsEvent, shopItem } from "@/lib/analytics/events";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { firstParam } from "@/lib/account/page-helpers";
 import { getProduct, getProductReviews } from "@/lib/api/storefront";
@@ -92,6 +94,7 @@ async function Product({ params, searchParams }: { params: Params; searchParams:
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(productJsonLd(product, pageUrl, offer.currency, siteUrl(), offer.priceOf, { items: shown })) }}
       />
+      <TrackEvent event={itemsEvent("view_item", store.currency, [shopItem({ number: product.number, name: product.name, price: product.price })])} />
       <ProductView product={product} locale={locale} money={money} baseName={currencyName(money.base, locale)} texts={dict.product} cartErrors={dict.cart.errors} />
       {reviews && (
         <div className="mt-8 border-t border-border pt-6">
