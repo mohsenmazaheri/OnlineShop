@@ -528,7 +528,9 @@
       "tag_ga4_invalid": "شناسهٔ GA4 باید شبیه G-XXXXXXXXXX باشد.",
       "tag_pixel_invalid": "شناسهٔ Meta Pixel فقط عدد است.",
       "tag_matomo_url_invalid": "آدرس Matomo باید با https شروع شود و پارامتر نداشته باشد.",
-      "tag_matomo_site_invalid": "برای Matomo هم آدرس و هم شناسهٔ عددی سایت لازم است."
+      "tag_matomo_site_invalid": "برای Matomo هم آدرس و هم شناسهٔ عددی سایت لازم است.",
+      "verification_google_invalid": "کد Google فقط حرف لاتین، رقم، - و _ دارد (یا کل تگ meta را بچسبانید).",
+      "verification_bing_invalid": "کد Bing فقط حرف لاتین، رقم، - و _ دارد (یا کل تگ meta را بچسبانید)."
     },
     "brandingIntro": "تغییرات بلافاصله در فروشگاه اعمال می‌شود؛ نیازی به ساخت دوباره نیست.",
     "brandColor": "رنگ اصلی",
@@ -1564,6 +1566,10 @@
     "settingsTagPixel": "شناسهٔ Meta Pixel",
     "settingsTagMatomoUrl": "آدرس Matomo",
     "settingsTagMatomoSite": "شناسهٔ سایت در Matomo",
+    "settingsVerification": "تأیید مالکیت سایت در موتورهای جستجو",
+    "settingsVerificationHint": "کد تأیید Google Search Console و Bing Webmaster Tools را وارد کنید (یا کل تگ meta را بچسبانید). این کدها در همهٔ صفحه‌های فروشگاه قرار می‌گیرند؛ خالی یعنی بدون کد.",
+    "settingsVerificationGoogle": "کد Google Search Console",
+    "settingsVerificationBing": "کد Bing Webmaster Tools",
     "analyticsErrors": {
       "range_invalid": "بازه باید رو به جلو و حداکثر ۳۶۶ روز باشد."
     },

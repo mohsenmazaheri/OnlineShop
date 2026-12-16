@@ -27,7 +27,13 @@ describe("store settings from the API", () => {
       cookieConsent: false,
       trustBadges: [],
       tags: { gtmId: null, ga4Id: null, metaPixelId: null, matomoUrl: null, matomoSiteId: null },
+      verification: { google: null, bing: null },
     });
+  });
+
+  it("takes well-formed site verification codes", () => {
+    const store = toStoreSettings({ name: "S", locales: ["fa"], verification: { google: "Ab_12-cdEFgh34", bing: "<bad>" } });
+    expect(store.verification).toEqual({ google: "Ab_12-cdEFgh34", bing: null });
   });
 
   it("takes the cookie banner switch and only valid trust seals", () => {

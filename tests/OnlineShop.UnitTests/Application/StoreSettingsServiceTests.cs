@@ -158,6 +158,30 @@ public sealed class StoreSettingsServiceTests : IDisposable
         await Service(db, settings).SaveAsync(Request("Shop"));
         Assert.Equal(saved, settings.Values.MarketingTags);
     }
+
+    [Fact]
+    public async Task Site_verification_codes_are_saved_from_a_code_or_a_pasted_meta_tag()
+    {
+        await using var db = _database.CreateContext();
+        var settings = TestStoreSettings.For(_store, _auth);
+        Assert.Equal(SiteVerification.None, await Service(db, settings).GetVerificationAsync());
+
+        var saved = await Service(db, settings).SaveVerificationAsync(new SiteVerification(
+            """ <meta name="google-site-verification" content="Ab_12-cdEFgh34ijKL56mnOP" /> """, " 0123456789ABCDEF0123456789ABCDEF "));
+        Assert.Equal(new SiteVerification("Ab_12-cdEFgh34ijKL56mnOP", "0123456789ABCDEF0123456789ABCDEF"), saved);
+        Assert.Equal(saved, settings.Values.SiteVerification);
+        await Service(db, settings).SaveTagsAsync(MarketingTags.None);
+        Assert.Equal(saved, settings.Values.SiteVerification);
+
+        Assert.Equal(SiteVerification.None, await Service(db, settings).SaveVerificationAsync(new SiteVerification(" ", null)));
+
+        var validator = new SiteVerificationValidator();
+        validator.TestValidate(new SiteVerification("""<meta name="msvalidate.01" content="0123456789ABCDEF">""", "abcdefgh12")).ShouldNotHaveAnyValidationErrors();
+        validator.TestValidate(SiteVerification.None).ShouldNotHaveAnyValidationErrors();
+        validator.TestValidate(new SiteVerification("\"><script>", null)).ShouldHaveValidationErrorFor(v => v.Google).WithErrorCode(SiteVerificationErrors.GoogleInvalid);
+        validator.TestValidate(new SiteVerification(null, "short")).ShouldHaveValidationErrorFor(v => v.Bing).WithErrorCode(SiteVerificationErrors.BingInvalid);
+        validator.TestValidate(new SiteVerification(null, new string('a', 101))).ShouldHaveValidationErrorFor(v => v.Bing).WithErrorCode(SiteVerificationErrors.BingInvalid);
+    }
 }
 
 public sealed class StoreTimeTests

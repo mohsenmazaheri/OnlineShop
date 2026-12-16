@@ -150,3 +150,28 @@ export function isoDuration(seconds: number): string {
 export function jsonLdScript(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
+
+/** The product's place in the shop as the page shows it (category, subcategory), with their listing addresses. */
+export function productCrumbs(locale: string, product: Pick<ProductDetail, "category" | "subCategory">): { name: string; path: string }[] {
+  const category = `/${locale}/c/${product.category.slug}`;
+  return [
+    { name: product.category.name, path: category },
+    { name: product.subCategory.name, path: `${category}/${product.subCategory.slug}` },
+  ];
+}
+
+/** schema.org BreadcrumbList matching the page's trail: home, category, subcategory, the product itself. */
+export function productBreadcrumbJsonLd(
+  product: Pick<ProductDetail, "name" | "category" | "subCategory">,
+  locale: string,
+  siteUrl: string,
+  homeName: string,
+  pageUrl: string,
+) {
+  const crumbs = [{ name: homeName, url: `${siteUrl}/${locale}` }, ...productCrumbs(locale, product).map((c) => ({ name: c.name, url: `${siteUrl}${c.path}` })), { name: product.name, url: pageUrl }];
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: c.url })),
+  };
+}

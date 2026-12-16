@@ -27,10 +27,13 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const [dict, store] = await Promise.all([getDictionary(locale), loadStore()]);
   const { tag, page } = choices(await searchParams);
   const alternates = buildAlternates("/blog", locale, store.locales, store.defaultLocale);
+  const title = tag ? dict.blog.tagTitle.replace("{tag}", tag) : dict.blog.title;
+  const canonical = page > 1 && !tag ? `${alternates.canonical}?page=${page}` : alternates.canonical;
   return {
-    title: tag ? dict.blog.tagTitle.replace("{tag}", tag) : dict.blog.title,
+    title,
     description: dict.blog.description,
-    alternates: { ...alternates, canonical: page > 1 && !tag ? `${alternates.canonical}?page=${page}` : alternates.canonical },
+    alternates: { ...alternates, canonical },
+    openGraph: { siteName: store.name, locale, type: "website", title, description: dict.blog.description, url: canonical as string },
     robots: tag ? { index: false, follow: true } : undefined,
   };
 }

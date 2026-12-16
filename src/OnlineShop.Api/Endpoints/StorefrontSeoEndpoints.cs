@@ -3,10 +3,11 @@ using OnlineShop.Api.Common;
 using OnlineShop.Application.Authorization;
 using OnlineShop.Application.Catalog;
 using OnlineShop.Application.Common;
+using OnlineShop.Application.Seo;
 
 namespace OnlineShop.Api.Endpoints;
 
-/// <summary>Sitemap data and landing pages (the storefront's SEO pages, phase 6f).</summary>
+/// <summary>Sitemap data, landing pages and address checks (the storefront's SEO pages, phases 6f and 11d).</summary>
 public static class StorefrontSeoEndpoints
 {
     public static IEndpointRouteBuilder MapStorefrontSeoEndpoints(this IEndpointRouteBuilder app)
@@ -29,6 +30,11 @@ public static class StorefrontSeoEndpoints
             .WithSummary("A published landing page by its slug (any language), in the requested language, with its fixed browse query.")
             .Produces<LandingPageContent>()
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        app.MapGet("/api/v1/catalog/path-status", async (string? path, PublicPathService paths, CancellationToken ct) => TypedResults.Ok(await paths.FindAsync(path, ct)))
+            .WithTags("Storefront")
+            .WithName("GetPathStatus")
+            .WithSummary("Whether a storefront address after the locale (c/{category}[/{sub}], b/{brand}, l/{slug}, blog/{slug} or a content page slug) exists; the web answers 404 when not.");
 
         var admin = app.MapGroup("/api/v1/admin/landing-pages").WithTags("Admin: content")
             .RequireAuthorization(Permissions.Policy(Permissions.ContentManage));

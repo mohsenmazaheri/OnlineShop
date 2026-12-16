@@ -51,13 +51,25 @@ describe("fetchProductSlug", () => {
     expect(fetchImpl).toHaveBeenCalledWith("http://api/api/v1/catalog/products/1001/slug?locale=fa", expect.anything());
   });
 
-  it("returns null for a missing product or an unreachable API", async () => {
+  it("passes the visitor's address on, so the API's rate limit counts the visitor", async () => {
+    const fetchImpl = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => Response.json({ slug: "phone" }));
+    await fetchProductSlug("http://api", parts, fetchImpl as unknown as typeof fetch, "203.0.113.7");
+    await fetchProductSlug("http://api", parts, fetchImpl as unknown as typeof fetch);
+    expect(fetchImpl.mock.calls.map(([, init]) => init.headers)).toEqual([
+      { Accept: "application/json", "X-Forwarded-For": "203.0.113.7" },
+      { Accept: "application/json" },
+    ]);
+  });
+
+  it("returns false for a missing product, null when the API cannot tell", async () => {
     const notFound = vi.fn(async () => new Response(null, { status: 404 }));
+    const failing = vi.fn(async () => new Response(null, { status: 503 }));
     const down = vi.fn(async () => {
       throw new Error("ECONNREFUSED");
     });
 
-    expect(await fetchProductSlug("http://api", parts, notFound as unknown as typeof fetch)).toBeNull();
+    expect(await fetchProductSlug("http://api", parts, notFound as unknown as typeof fetch)).toBe(false);
+    expect(await fetchProductSlug("http://api", parts, failing as unknown as typeof fetch)).toBeNull();
     expect(await fetchProductSlug("http://api", parts, down as unknown as typeof fetch)).toBeNull();
   });
 });

@@ -30,19 +30,30 @@ export function productRedirectTarget(parts: ProductPathParts, currentSlug: stri
 }
 
 /**
- * Asks the API for the product's slug in a language. Null when the product does not exist or the API cannot be
- * reached in time — the page itself then decides (404 or the content), so a slow API never blocks the shop.
+ * Asks the API for the product's slug in a language: false when there is no such (published) product, so the proxy
+ * answers a real 404; null when the API cannot be reached in time — the page itself then decides, so a slow API never
+ * blocks the shop.
  */
+/**
+ * Headers of the proxy's lookups: the visitor's X-Forwarded-For (from the reverse proxy) goes along, so the API's rate
+ * limit counts the visitor and not the web server, whose own budget the pages need.
+ */
+export function lookupHeaders(forwardedFor: string | null): Record<string, string> {
+  return forwardedFor ? { Accept: "application/json", "X-Forwarded-For": forwardedFor } : { Accept: "application/json" };
+}
+
 export async function fetchProductSlug(
   apiBase: string,
   parts: ProductPathParts,
   fetchImpl: typeof fetch = fetch,
-): Promise<string | null> {
+  forwardedFor: string | null = null,
+): Promise<string | false | null> {
   try {
     const response = await fetchImpl(`${apiBase}/api/v1/catalog/products/${parts.number}/slug?locale=${parts.locale}`, {
-      headers: { Accept: "application/json" },
+      headers: lookupHeaders(forwardedFor),
       signal: AbortSignal.timeout(2000),
     });
+    if (response.status === 404) return false;
     if (!response.ok) return null;
     const body = (await response.json()) as { slug?: unknown };
     return typeof body.slug === "string" ? body.slug : null;

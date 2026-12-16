@@ -123,6 +123,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/path-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether a storefront address after the locale (c/{category}[/{sub}], b/{brand}, l/{slug}, blog/{slug} or a content page slug) exists; the web answers 404 when not. */
+        get: operations["GetPathStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{number}": {
         parameters: {
             query?: never;
@@ -3548,6 +3565,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/settings/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Google Search Console and Bing Webmaster Tools verification codes every storefront page carries. */
+        get: operations["GetSiteVerification"];
+        /** Change the site verification codes (a pasted meta tag is reduced to its code); in effect at once (empty = none). */
+        put: operations["SaveSiteVerification"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/settings/badges": {
         parameters: {
             query?: never;
@@ -5283,6 +5318,9 @@ export interface components {
             referrer: null | string;
             landing: boolean;
         };
+        PathStatus: {
+            exists: boolean;
+        };
         PaymentGatewayView: {
             key: string;
             name: string;
@@ -6354,6 +6392,10 @@ export interface components {
             /** Format: double */
             durationSeconds: null | number;
         };
+        SiteVerification: {
+            google: null | string;
+            bing: null | string;
+        };
         /** @enum {unknown} */
         SpecBetter: "None" | "Higher" | "Lower";
         SpecChoice: {
@@ -6615,6 +6657,7 @@ export interface components {
             cookieConsent: boolean;
             trustBadges: components["schemas"]["TrustBadgeView"][];
             tags: components["schemas"]["MarketingTags"];
+            verification: components["schemas"]["SiteVerification"];
         };
         StoreSettingsView: {
             name: null | string;
@@ -7086,6 +7129,28 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetPathStatus: {
+        parameters: {
+            query?: {
+                path?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathStatus"];
                 };
             };
         };
@@ -14010,6 +14075,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketingTags"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    GetSiteVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteVerification"];
+                };
+            };
+        };
+    };
+    SaveSiteVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteVerification"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteVerification"];
                 };
             };
             /** @description Bad Request */

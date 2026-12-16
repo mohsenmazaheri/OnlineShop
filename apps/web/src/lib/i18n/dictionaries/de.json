@@ -528,7 +528,9 @@
       "tag_ga4_invalid": "Eine GA4-ID sieht so aus: G-XXXXXXXXXX.",
       "tag_pixel_invalid": "Eine Meta-Pixel-ID besteht nur aus Ziffern.",
       "tag_matomo_url_invalid": "Die Matomo-Adresse muss mit https beginnen und darf keine Parameter haben.",
-      "tag_matomo_site_invalid": "Matomo braucht die Adresse und die numerische Website-ID."
+      "tag_matomo_site_invalid": "Matomo braucht die Adresse und die numerische Website-ID.",
+      "verification_google_invalid": "Ein Google-Code enthält nur Buchstaben, Ziffern, - und _ (oder fügen Sie das ganze Meta-Tag ein).",
+      "verification_bing_invalid": "Ein Bing-Code enthält nur Buchstaben, Ziffern, - und _ (oder fügen Sie das ganze Meta-Tag ein)."
     },
     "brandingIntro": "Änderungen gelten sofort im Shop; kein neuer Build nötig.",
     "brandColor": "Hauptfarbe",
@@ -1564,6 +1566,10 @@
     "settingsTagPixel": "Meta-Pixel-ID",
     "settingsTagMatomoUrl": "Matomo-Adresse",
     "settingsTagMatomoSite": "Matomo-Website-ID",
+    "settingsVerification": "Bestätigung bei Suchmaschinen",
+    "settingsVerificationHint": "Geben Sie die Bestätigungscodes aus der Google Search Console und den Bing Webmaster Tools ein (oder fügen Sie das ganze Meta-Tag ein). Jede Seite des Shops trägt sie; leer bedeutet keiner.",
+    "settingsVerificationGoogle": "Code der Google Search Console",
+    "settingsVerificationBing": "Code der Bing Webmaster Tools",
     "analyticsErrors": {
       "range_invalid": "Der Zeitraum muss vorwärts laufen und darf höchstens 366 Tage umfassen."
     },

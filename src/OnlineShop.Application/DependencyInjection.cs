@@ -61,6 +61,7 @@ public static class DependencyInjection
         services.AddScoped<Catalog.LandingPageService>();
         services.AddScoped<Catalog.SitemapService>();
         services.AddScoped<Content.ContentService>();
+        services.AddScoped<Seo.PublicPathService>();
         services.AddScoped<Sales.CartService>();
         services.AddScoped<Sales.ShippingMethodService>();
         services.AddScoped<Sales.TaxSettingsService>();

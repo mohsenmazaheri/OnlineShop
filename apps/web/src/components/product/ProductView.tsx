@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { CompareButton } from "@/components/compare/CompareButton";
 import { WishlistButton } from "@/components/wishlist/WishlistButton";
 import { productPath } from "@/lib/catalog/product-path";
+import { productCrumbs } from "@/lib/seo/product";
 import { Countdown } from "./Countdown";
 import { RatingLine } from "./ProductCard";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
@@ -45,10 +47,16 @@ export function ProductView({ product, locale, money, baseName, texts, cartError
               {texts.home}
             </Link>
           </li>
-          <li aria-hidden>/</li>
-          <li>{product.category.name}</li>
-          <li aria-hidden>/</li>
-          <li>{product.subCategory.name}</li>
+          {productCrumbs(locale, product).map((crumb) => (
+            <Fragment key={crumb.path}>
+              <li aria-hidden>/</li>
+              <li>
+                <Link href={crumb.path} className="hover:text-primary">
+                  {crumb.name}
+                </Link>
+              </li>
+            </Fragment>
+          ))}
         </ol>
       </nav>
 

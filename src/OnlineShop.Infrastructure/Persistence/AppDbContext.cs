@@ -520,6 +520,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.Ga4Id).HasMaxLength(20);
             e.Property(x => x.MetaPixelId).HasMaxLength(20);
             e.Property(x => x.MatomoUrl).HasMaxLength(Application.Settings.MarketingTagRules.MatomoUrlMaxLength);
+            e.Property(x => x.GoogleSiteVerification).HasMaxLength(Application.Settings.SiteVerificationRules.MaxLength);
+            e.Property(x => x.BingSiteVerification).HasMaxLength(Application.Settings.SiteVerificationRules.MaxLength);
             e.Property(x => x.MatomoSiteId).HasMaxLength(6);
         });
         b.Entity<Domain.Analytics.VisitCount>(e =>

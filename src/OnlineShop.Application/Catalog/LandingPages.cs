@@ -156,6 +156,10 @@ public sealed class LandingPageService(IApplicationDbContext db, IProductBrowse 
     }
 
     /// <summary>A published page by its slug in any language, shown in <paramref name="locale"/>.</summary>
+    /// <summary>Whether a published landing page has this slug in any language (what <see cref="GetAsync"/> finds).</summary>
+    public Task<bool> ExistsAsync(string slug, CancellationToken cancellationToken = default) =>
+        db.LandingPages.AnyAsync(p => p.IsPublished && (p.Slug == slug || p.Translations.Any(t => t.Slug == slug)), cancellationToken);
+
     public async Task<Result<LandingPageContent>> GetAsync(string slug, string locale, CancellationToken cancellationToken = default)
     {
         var page = await db.LandingPages.AsNoTracking()

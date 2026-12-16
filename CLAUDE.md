@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–10, 11a (page performance, Lighthouse CI), 11b (large catalogue) and 11c (engine facets); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–10, 11a (page performance, Lighthouse CI), 11b (large catalogue), 11c (engine facets) and 11d (SEO audit, real 404s); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -377,7 +377,8 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   `StoreOptions.Name`/`GuestCheckout` or `AuthOptions.*SignUp` directly; offer gateways via `PaymentService.Offered`
   (a gateway turned off still verifies/refunds). Shop days via `StoreTime` (`Today`, `DateOf`, `StartUtc`), never
   `DateOnly.FromDateTime(utc)`. Loaded after seeding, refreshed by `StoreSettingsWorker` and on save. `/store` adds
-  `contact` + `timeZone` (footer contact links).
+  `contact` + `timeZone` (footer contact links) and `verification` (Search Console / Bing codes, `SiteVerificationRules`:
+  a pasted meta tag is reduced to its code; the layout writes `google-site-verification` and `msvalidate.01`).
 - **Audit log** (`audit_entries`): `AuditLogInterceptor` (registered after `AuditableEntityInterceptor`) records every
   Added/Modified/soft-deleted row (owned translations under their owner) when `IAuditActor.StaffUserId` is set =
   signed-in request under `/api/v1/admin` (`HttpAuditActor`). Values of personal types (its `Personal` list) and
@@ -413,6 +414,14 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   JSON-LD from the same response as the visible price. Listings `/c/{cat}[/{sub}]`, `/b/{brand}`, `/search`
   (`lib/catalog/browse.ts`, `listing-page.ts`): facet links `rel=nofollow`, ranges as GET forms, filtered/sorted →
   `noindex,follow`, canonical = plain list (page ≥ 2 keeps `?page`). Streamed pages cannot change HTTP status.
+- **Real 404s** (11d): `proxy.ts` decides before the page streams (`lib/seo/missing.ts`): `pathCheck` sorts the path (app
+  routes `appRoutes`, lookups `c b l blog` + one-segment content pages through `GET /catalog/path-status` =
+  `PublicPathService`, products through the slug lookup); unknown → rewrite to `/{locale}/missing` (`notFound()` before
+  streaming = HTTP 404 + noindex). **A new folder under `app/[locale]` must be added to `appRoutes` or `lookupRoutes`**
+  (a test compares them) and its top-level slug to `ContentService.ReservedSlugs`; a new kind of looked-up address goes
+  into `PublicPathService`. API unknown/down → the page renders (never a false 404). Lookups send the visitor's
+  `X-Forwarded-For` (`lookupHeaders`) so the API rate limit counts the visitor, not the web server. Next 16 serves
+  `notFound()` as an empty shell the browser fills (`[locale]/not-found.tsx`, locale via `next/root-params`).
 - Money: `formatMoney`; display currency via `loadDisplayCurrency(locale)` (cookie `os_currency`) and
   `convertAmount`/`displayMoney` — never store or send converted prices (convert typed prices back to base).
 - Theme: `<head>` script sets `data-theme` before paint; never read the theme on the server. Fonts via
@@ -427,6 +436,14 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   colour). An accessible name must contain the visible text. CI job `lighthouse` (`apps/web/lighthouserc.json`) skips
   `is-crawlable` (non-production noindex) and `meta-description` (Next streams dynamic metadata into the body for
   browsers and Googlebot; html-limited bots get it in `<head>`).
+- **SEO audit** (11d): rules in `lib/seo/audit/checks.ts` (pure, unit-tested); `site-audit.test.ts` crawls a running shop
+  only with `SEO_AUDIT_URL` (every sitemap page, noindex pages, unknown addresses → 404, JSON-LD vs API price in the
+  locale's display currency, Google/Meta feeds), errors fail, warnings are printed. Needs the web with `SITE_URL` = that
+  address + `SEO_ALLOW_INDEXING=true` and the API with `RateLimiting__PermitPerWindow` raised (one client address):
+  `SEO_AUDIT_URL=http://localhost:3000 npx vitest run src/lib/seo/audit/site-audit.test.ts --silent=false` against a
+  production build. Runs in the CI `lighthouse` job. Home JSON-LD: `OnlineStore` + `WebSite`/`SearchAction`
+  (`lib/seo/site.ts`); product: `Product`/`ProductGroup` + `BreadcrumbList` (`productCrumbs`, also the visible trail).
+  Meta feed: an item without brand/GTIN/MPN gets the shop name as brand (`ShoppingDialect.BrandRequired`).
 
 ## Commits
 

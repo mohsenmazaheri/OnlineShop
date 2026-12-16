@@ -280,6 +280,36 @@
         }
       }
     },
+    "/api/v1/catalog/path-status": {
+      "get": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Whether a storefront address after the locale (c/{category}[/{sub}], b/{brand}, l/{slug}, blog/{slug} or a content page slug) exists; the web answers 404 when not.",
+        "operationId": "GetPathStatus",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/{number}": {
       "get": {
         "tags": [
@@ -9948,6 +9978,66 @@
         }
       }
     },
+    "/api/v1/admin/settings/verification": {
+      "get": {
+        "tags": [
+          "Admin: settings"
+        ],
+        "summary": "The Google Search Console and Bing Webmaster Tools verification codes every storefront page carries.",
+        "operationId": "GetSiteVerification",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteVerification"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin: settings"
+        ],
+        "summary": "Change the site verification codes (a pasted meta tag is reduced to its code); in effect at once (empty = none).",
+        "operationId": "SaveSiteVerification",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteVerification"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/settings/badges": {
       "get": {
         "tags": [
@@ -16305,6 +16395,17 @@
           }
         }
       },
+      "PathStatus": {
+        "required": [
+          "exists"
+        ],
+        "type": "object",
+        "properties": {
+          "exists": {
+            "type": "boolean"
+          }
+        }
+      },
       "PaymentGatewayView": {
         "required": [
           "key",
@@ -20517,6 +20618,27 @@
           }
         }
       },
+      "SiteVerification": {
+        "required": [
+          "google",
+          "bing"
+        ],
+        "type": "object",
+        "properties": {
+          "google": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bing": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SpecBetter": {
         "enum": [
           "None",
@@ -21505,7 +21627,8 @@
           "timeZone",
           "cookieConsent",
           "trustBadges",
-          "tags"
+          "tags",
+          "verification"
         ],
         "type": "object",
         "properties": {
@@ -21556,6 +21679,9 @@
           },
           "tags": {
             "$ref": "#/components/schemas/MarketingTags"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/SiteVerification"
           }
         },
         "description": "Store settings the storefront needs; `Currency` = base currency (ISO 4217), `TimeZone` = IANA id of the shop's days (null = UTC)."

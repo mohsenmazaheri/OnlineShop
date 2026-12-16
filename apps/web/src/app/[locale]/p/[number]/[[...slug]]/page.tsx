@@ -14,7 +14,7 @@ import { loadDisplayCurrency } from "@/lib/currency/load";
 import { currencyName } from "@/lib/i18n/display-names";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { absoluteUrl, jsonLdScript, productAlternates, productJsonLd } from "@/lib/seo/product";
+import { absoluteUrl, jsonLdScript, productAlternates, productBreadcrumbJsonLd, productJsonLd } from "@/lib/seo/product";
 import { siteUrl } from "@/lib/seo/config";
 import { loadStore } from "@/lib/store/load";
 
@@ -93,6 +93,10 @@ async function Product({ params, searchParams }: { params: Params; searchParams:
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(productJsonLd(product, pageUrl, offer.currency, siteUrl(), offer.priceOf, { items: shown })) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(productBreadcrumbJsonLd(product, locale, siteUrl(), dict.product.home, pageUrl)) }}
       />
       <TrackEvent event={itemsEvent("view_item", store.currency, [shopItem({ number: product.number, name: product.name, price: product.price })])} />
       <ProductView product={product} locale={locale} money={money} baseName={currencyName(money.base, locale)} texts={dict.product} cartErrors={dict.cart.errors} />

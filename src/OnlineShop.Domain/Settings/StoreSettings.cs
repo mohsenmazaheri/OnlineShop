@@ -49,6 +49,11 @@ public sealed class StoreSettings : BaseEntity
 
     public string? MatomoSiteId { get; set; }
 
+    /// <summary>Site verification codes (the content of their meta tags): Google Search Console and Bing Webmaster Tools.</summary>
+    public string? GoogleSiteVerification { get; set; }
+
+    public string? BingSiteVerification { get; set; }
+
     /// <summary>Configured external sign-in providers the admin turned off (comma-separated slugs).</summary>
     public string DisabledLogins { get; set; } = string.Empty;
 
