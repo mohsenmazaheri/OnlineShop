@@ -17,10 +17,7 @@ public sealed record SignInMethods(bool Password, bool PhoneCode, IReadOnlyList<
 /// <summary>Checkout rules: whether customers may buy without an account, and where the shop ships (ISO country codes).</summary>
 public sealed record CheckoutSettings(bool Guest, IReadOnlyList<string> ShippingCountries);
 
-/// <summary>
-/// Store settings the storefront needs; <c>Currency</c> is the base currency of all prices (ISO 4217), <c>TimeZone</c>
-/// the IANA id of the shop's days (null = UTC).
-/// </summary>
+/// <summary>Store settings the storefront needs; <c>Currency</c> = base currency (ISO 4217), <c>TimeZone</c> = IANA id of the shop's days (null = UTC).</summary>
 public sealed record StoreInfoResponse(string Name, string DefaultLocale, IReadOnlyList<string> Locales, string Currency, SignUpMethods SignUp, SignInMethods SignIn,
     CheckoutSettings Checkout, BrandingView Branding, StoreContact Contact, string? TimeZone);
 

@@ -5844,10 +5844,7 @@ export interface components {
             phone: null | string;
             address: null | string;
         };
-        /**
-         * @description Store settings the storefront needs; `Currency` is the base currency of all prices (ISO 4217), `TimeZone`
-         *     the IANA id of the shop's days (null = UTC).
-         */
+        /** @description Store settings the storefront needs; `Currency` = base currency (ISO 4217), `TimeZone` = IANA id of the shop's days (null = UTC). */
         StoreInfoResponse: {
             name: string;
             defaultLocale: string;
