@@ -60,7 +60,7 @@ async function Posts({ locale, dict, searchParams }: { locale: Locale; dict: Dic
       <h1 className="text-2xl font-extrabold">{tag ? t.tagTitle.replace("{tag}", tag) : t.title}</h1>
       {list.tags.length > 0 && (
         <nav aria-label={t.tags} className="flex flex-wrap gap-2 text-sm">
-          <Link href={`/${locale}/blog`} aria-current={tag ? undefined : "page"} className="rounded-full bg-surface-muted px-3 py-1 aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary">
+          <Link href={`/${locale}/blog`} aria-current={tag ? undefined : "page"} className="rounded-full bg-surface-muted px-3 py-1 aria-[current=page]:bg-primary/10 aria-[current=page]:font-bold aria-[current=page]:ring-1 aria-[current=page]:ring-primary">
             {t.allPosts}
           </Link>
           {list.tags.map((name) => (
@@ -69,7 +69,7 @@ async function Posts({ locale, dict, searchParams }: { locale: Locale; dict: Dic
               href={`/${locale}/blog?tag=${encodeURIComponent(name)}`}
               rel="nofollow"
               aria-current={name === tag ? "page" : undefined}
-              className="rounded-full bg-surface-muted px-3 py-1 aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+              className="rounded-full bg-surface-muted px-3 py-1 aria-[current=page]:bg-primary/10 aria-[current=page]:font-bold aria-[current=page]:ring-1 aria-[current=page]:ring-primary"
             >
               #{name}
             </Link>

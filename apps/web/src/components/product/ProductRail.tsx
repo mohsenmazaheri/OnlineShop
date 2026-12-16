@@ -34,9 +34,9 @@ export function ProductRail({ id, heading, products, locale, money, texts, varia
           </h2>
         </div>
         <ul className="flex snap-x gap-2 overflow-x-auto pb-1 md:gap-3">
-          {products.map((product, i) => (
+          {products.map((product) => (
             <li key={product.number} className="w-40 shrink-0 snap-start md:w-48">
-              <ProductCard product={product} locale={locale} money={money} texts={texts} priority={i < 2} />
+              <ProductCard product={product} locale={locale} money={money} texts={texts} />
             </li>
           ))}
         </ul>

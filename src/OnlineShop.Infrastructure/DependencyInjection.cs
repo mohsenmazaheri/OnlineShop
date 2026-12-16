@@ -43,6 +43,9 @@ public static class DependencyInjection
         services.AddScoped<AuditableEntityInterceptor>();
         services.AddScoped<SearchOutboxInterceptor>();
         services.AddScoped<AuditLogInterceptor>();
+        services.AddOptions<SlowQueryOptions>().Bind(configuration.GetSection(DatabaseOptions.SectionName))
+            .ValidateDataAnnotations().ValidateOnStart();
+        services.AddSingleton<SlowQueryInterceptor>();
         // Hosts without web requests have nobody to audit (the API registers the request's actor first).
         services.TryAddScoped<Application.Audit.IAuditActor, Application.Audit.NoAuditActor>();
 
@@ -58,7 +61,7 @@ public static class DependencyInjection
             options.UseSnakeCaseNamingConvention()
                 .AddInterceptors(
                     sp.GetRequiredService<AuditableEntityInterceptor>(), sp.GetRequiredService<SearchOutboxInterceptor>(),
-                    sp.GetRequiredService<AuditLogInterceptor>());
+                    sp.GetRequiredService<AuditLogInterceptor>(), sp.GetRequiredService<SlowQueryInterceptor>());
         });
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<Application.Analytics.IVisitCounter, Analytics.VisitCounter>();

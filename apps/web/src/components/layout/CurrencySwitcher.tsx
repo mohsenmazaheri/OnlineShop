@@ -21,12 +21,14 @@ export function CurrencySwitcher({ locale, current, options, label }: Props) {
 
   return (
     <details ref={details} className="relative">
+      {/* The accessible name contains the visible text ("IRR"), as screen-reader and voice-control users expect. */}
       <summary
-        aria-label={`${label}: ${currentOption?.label ?? current}`}
         title={label}
         className="flex h-10 cursor-pointer list-none items-center rounded-lg px-2 text-sm font-bold text-muted hover:bg-surface-muted hover:text-foreground [&::-webkit-details-marker]:hidden"
       >
+        <span className="sr-only">{label}: </span>
         {currentOption?.short ?? current}
+        {currentOption && currentOption.label !== currentOption.short && <span className="sr-only"> ({currentOption.label})</span>}
       </summary>
       <ul className="absolute end-0 z-40 mt-1 max-h-80 min-w-52 overflow-y-auto rounded-xl border border-border bg-surface p-1 shadow-lg">
         {options.map((option) => (
