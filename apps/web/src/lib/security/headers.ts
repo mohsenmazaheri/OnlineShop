@@ -1,3 +1,5 @@
+import { trustBadgeHosts } from "@/lib/store/trust-badges";
+
 /**
  * Security headers for every page served by the Next.js app.
  *
@@ -24,7 +26,8 @@ export function contentSecurityPolicy({ isDev, https }: HeaderOptions): string {
     "default-src": ["'self'"],
     "script-src": ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : [])],
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "data:", "blob:"],
+    // Trust seals only count when their image loads from the issuer (lib/store/trust-badges.ts).
+    "img-src": ["'self'", "data:", "blob:", ...trustBadgeHosts.map((host) => `https://${host}`)],
     "font-src": ["'self'"],
     "connect-src": ["'self'", ...(isDev ? ["ws:"] : [])],
     "media-src": ["'self'"],

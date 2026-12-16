@@ -32,6 +32,9 @@ public sealed class StoreSettings : BaseEntity
     public bool GuestCheckout { get; set; } = true;
     public bool SmsEnabled { get; set; } = true;
 
+    /// <summary>Ask visitors for consent before optional cookies and tags (the EU's cookie banner); off by default.</summary>
+    public bool CookieConsent { get; set; }
+
     /// <summary>Configured external sign-in providers the admin turned off (comma-separated slugs).</summary>
     public string DisabledLogins { get; set; } = string.Empty;
 

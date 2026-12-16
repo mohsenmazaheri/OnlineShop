@@ -23,9 +23,14 @@ describe("security headers", () => {
   });
 
   it("loads no third-party fonts, scripts or images", () => {
-    for (const directive of contentSecurityPolicy(production).split("; ").filter((d) => !d.startsWith("form-action"))) {
+    for (const directive of contentSecurityPolicy(production).split("; ").filter((d) => !d.startsWith("form-action") && !d.startsWith("img-src"))) {
       expect(directive).not.toMatch(/https?:\/\//);
     }
+  });
+
+  it("allows images only from the shop and the trust seal issuers", () => {
+    const images = contentSecurityPolicy(production).split("; ").find((d) => d.startsWith("img-src"));
+    expect(images).toBe("img-src 'self' data: blob: https://trustseal.enamad.ir https://logo.samandehi.ir");
   });
 
   it("lets forms post only to the shop and to the bank page that needs a posted form", () => {

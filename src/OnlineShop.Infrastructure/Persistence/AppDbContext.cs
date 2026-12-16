@@ -86,6 +86,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<LocaleCurrency> LocaleCurrencies => Set<LocaleCurrency>();
     public DbSet<StoreBranding> StoreBranding => Set<StoreBranding>();
     public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
+    public DbSet<TrustBadge> TrustBadges => Set<TrustBadge>();
     public DbSet<TaxSettings> TaxSettings => Set<TaxSettings>();
     public DbSet<ShippingMethod> ShippingMethods => Set<ShippingMethod>();
     public DbSet<DiscountCode> DiscountCodes => Set<DiscountCode>();
@@ -506,6 +507,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.DisabledLogins).HasMaxLength(Domain.Settings.StoreSettings.KeysMaxLength);
             e.Property(x => x.DisabledGateways).HasMaxLength(Domain.Settings.StoreSettings.KeysMaxLength);
         });
+        b.Entity<TrustBadge>(e =>
+        {
+            e.ToTable("trust_badges");
+            e.Property(x => x.Name).HasMaxLength(TrustBadge.NameMaxLength);
+            e.Property(x => x.LinkUrl).HasMaxLength(TrustBadge.UrlMaxLength);
+            e.Property(x => x.ImageUrl).HasMaxLength(TrustBadge.UrlMaxLength);
+        });
         b.Entity<TaxSettings>(e =>
         {
             e.ToTable("tax_settings");
@@ -822,6 +830,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.AuthorName).HasMaxLength(100);
             e.Property(x => x.RelatedProducts).HasMaxLength(500);
             e.HasIndex(x => new { x.Kind, x.Slug }).IsUnique().HasFilter(NotDeletedFilter);
+            e.Property(x => x.Legal).HasConversion<string>().HasMaxLength(16);
+            // One page per legal role.
+            e.HasIndex(x => x.Legal).IsUnique().HasFilter("legal IS NOT NULL AND " + NotDeletedFilter);
             // The blog lists published posts, newest first.
             e.HasIndex(x => new { x.Kind, x.IsPublished, x.PublishedUtc });
             e.OwnsMany(x => x.Translations, t =>

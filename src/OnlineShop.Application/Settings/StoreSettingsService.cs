@@ -42,7 +42,8 @@ public sealed record StoreSettingsView(
     MethodSwitch GuestCheckout,
     MethodSwitch Sms,
     IReadOnlyList<SettingSwitch> Logins,
-    IReadOnlyList<SettingSwitch> Gateways);
+    IReadOnlyList<SettingSwitch> Gateways,
+    bool CookieConsent);
 
 /// <summary>Contact details as the storefront shows them (each null when not set).</summary>
 public sealed record StoreContact(string? Email, string? Phone, string? Address);
@@ -59,7 +60,8 @@ public sealed record SaveStoreSettingsRequest(
     bool GuestCheckout,
     bool Sms,
     IReadOnlyList<string>? LoginsOff,
-    IReadOnlyList<string>? GatewaysOff);
+    IReadOnlyList<string>? GatewaysOff,
+    bool CookieConsent = false);
 
 public sealed partial class SaveStoreSettingsRequestValidator : AbstractValidator<SaveStoreSettingsRequest>
 {
@@ -138,6 +140,7 @@ public sealed class StoreSettingsService(
         row.SmsEnabled = request.Sms;
         row.DisabledLogins = Join(request.LoginsOff);
         row.DisabledGateways = Join(request.GatewaysOff);
+        row.CookieConsent = request.CookieConsent;
         await db.SaveChangesAsync(cancellationToken);
 
         settings.Update(Values(row));
@@ -162,12 +165,13 @@ public sealed class StoreSettingsService(
             new MethodSwitch(values.GuestCheckout, store.Value.GuestCheckout),
             new MethodSwitch(values.SmsEnabled, sms.IsConfigured),
             configuredLogins.Select(p => new SettingSwitch(p, p, settings.LoginOn(p))).ToList(),
-            gateways.Where(g => g.IsEnabled).Select(g => new SettingSwitch(g.Key, g.Name, settings.GatewayOn(g.Key))).ToList());
+            gateways.Where(g => g.IsEnabled).Select(g => new SettingSwitch(g.Key, g.Name, settings.GatewayOn(g.Key))).ToList(),
+            values.CookieConsent);
     }
 
     private static StoreSettingsValues Values(StoreSettingsRow row) =>
         new(row.Name, row.ContactEmail, row.ContactPhone, row.Address, row.TimeZone, row.EmailSignUp, row.PhoneSignUp, row.GuestCheckout, row.SmsEnabled,
-            Split(row.DisabledLogins), Split(row.DisabledGateways));
+            Split(row.DisabledLogins), Split(row.DisabledGateways), row.CookieConsent);
 
     private static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

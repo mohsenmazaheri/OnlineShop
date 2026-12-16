@@ -9481,6 +9481,72 @@
           }
         }
       }
+    },
+    "/api/v1/admin/settings/badges": {
+      "get": {
+        "tags": [
+          "Admin: settings"
+        ],
+        "summary": "The trust seals shown in the storefront's footer.",
+        "operationId": "GetTrustBadges",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrustBadgeView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin: settings"
+        ],
+        "summary": "Replace the trust seals (eNamad, Samandehi: images only from the issuer's own server).",
+        "operationId": "SaveTrustBadges",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTrustBadgesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrustBadgeView"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -11715,7 +11781,8 @@
           "publishedUtc",
           "showInFooter",
           "coverImageUrl",
-          "modifiedUtc"
+          "modifiedUtc",
+          "legal"
         ],
         "type": "object",
         "properties": {
@@ -11767,6 +11834,16 @@
           "modifiedUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "legal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LegalPage"
+              }
+            ]
           }
         }
       },
@@ -12605,6 +12682,16 @@
           },
           "slug": {
             "type": "string"
+          },
+          "legal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LegalPage"
+              }
+            ]
           }
         }
       },
@@ -13194,6 +13281,15 @@
             "type": "boolean"
           }
         }
+      },
+      "LegalPage": {
+        "enum": [
+          "Terms",
+          "Privacy",
+          "Imprint",
+          "Returns",
+          null
+        ]
       },
       "LocaleCurrencyView": {
         "required": [
@@ -17087,6 +17183,16 @@
           },
           "showInFooter": {
             "type": "boolean"
+          },
+          "legal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LegalPage"
+              }
+            ]
           }
         }
       },
@@ -17686,6 +17792,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "cookieConsent": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -17783,6 +17893,20 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "SaveTrustBadgesRequest": {
+        "required": [
+          "badges"
+        ],
+        "type": "object",
+        "properties": {
+          "badges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrustBadgeView"
             }
           }
         }
@@ -19314,7 +19438,9 @@
           "checkout",
           "branding",
           "contact",
-          "timeZone"
+          "timeZone",
+          "cookieConsent",
+          "trustBadges"
         ],
         "type": "object",
         "properties": {
@@ -19353,6 +19479,15 @@
               "null",
               "string"
             ]
+          },
+          "cookieConsent": {
+            "type": "boolean"
+          },
+          "trustBadges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrustBadgeView"
+            }
           }
         },
         "description": "Store settings the storefront needs; `Currency` = base currency (ISO 4217), `TimeZone` = IANA id of the shop's days (null = UTC)."
@@ -19370,7 +19505,8 @@
           "guestCheckout",
           "sms",
           "logins",
-          "gateways"
+          "gateways",
+          "cookieConsent"
         ],
         "type": "object",
         "properties": {
@@ -19430,6 +19566,9 @@
             "items": {
               "$ref": "#/components/schemas/SettingSwitch"
             }
+          },
+          "cookieConsent": {
+            "type": "boolean"
           }
         }
       },
@@ -19850,6 +19989,25 @@
           "creditBalance": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "TrustBadgeView": {
+        "required": [
+          "name",
+          "linkUrl",
+          "imageUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "linkUrl": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
           }
         }
       },

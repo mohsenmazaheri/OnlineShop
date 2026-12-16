@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gatewayField, loginField, runtimeTimeZones, settingsRequest, timeZoneChoices, type StoreSettingsAdmin } from "./settings";
+import { badgeFromSnippet, badgesRequest, gatewayField, loginField, runtimeTimeZones, settingsRequest, timeZoneChoices, type StoreSettingsAdmin } from "./settings";
 
 const view: StoreSettingsAdmin = {
   name: null,
@@ -17,7 +17,22 @@ const view: StoreSettingsAdmin = {
     { key: "zarinpal", name: "ZarinPal", on: true },
     { key: "mellat", name: "Mellat", on: true },
   ],
+  cookieConsent: false,
 };
+
+describe("trust seals", () => {
+  it("trims the rows and drops empty ones", () => {
+    expect(badgesRequest([{ name: " eNamad ", linkUrl: " https://a ", imageUrl: "https://b" }, { name: " ", linkUrl: "", imageUrl: "" }])).toEqual({
+      badges: [{ name: "eNamad", linkUrl: "https://a", imageUrl: "https://b" }],
+    });
+  });
+
+  it("reads both addresses from the issuer's HTML snippet", () => {
+    const snippet = `<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=1&amp;Code=x'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=1&amp;Code=x' alt='' style='cursor:pointer' code='x'></a>`;
+    expect(badgeFromSnippet(snippet)).toEqual({ linkUrl: "https://trustseal.enamad.ir/?id=1&Code=x", imageUrl: "https://trustseal.enamad.ir/logo.aspx?id=1&Code=x" });
+    expect(badgeFromSnippet("https://trustseal.enamad.ir/?id=1")).toBeNull();
+  });
+});
 
 describe("store settings form", () => {
   it("sends the texts as typed and the switches that are off", () => {
@@ -41,7 +56,10 @@ describe("store settings form", () => {
       sms: false,
       loginsOff: ["google"],
       gatewaysOff: ["zarinpal"],
+      cookieConsent: false,
     });
+    form.set("cookieConsent", "on");
+    expect(settingsRequest(form, view).cookieConsent).toBe(true);
     form.set(loginField("google"), "on");
     expect(settingsRequest(form, view).loginsOff).toEqual([]);
   });

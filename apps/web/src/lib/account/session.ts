@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { apiBaseUrl } from "@/lib/api/base-url";
 import type { components } from "@/lib/api/schema";
 import { sessionCookieName } from "./cookie";
-import type { StoreSettingsAdmin } from "@/lib/admin/settings";
+import type { StoreSettingsAdmin, TrustBadgeRow } from "@/lib/admin/settings";
 
 export type CurrentUser = components["schemas"]["CurrentUser"];
 export type ExternalLoginsView = components["schemas"]["ExternalLoginsView"];
@@ -85,6 +85,11 @@ export function getBrandingAdmin(fetchImpl: typeof fetch = fetch): Promise<Brand
 /** The shop's settings for the admin (settings.manage). */
 export function getStoreSettingsAdmin(fetchImpl: typeof fetch = fetch): Promise<StoreSettingsAdmin | null> {
   return getForUser<StoreSettingsAdmin>("/api/v1/admin/settings", fetchImpl);
+}
+
+/** The trust seals for the settings page, or null when the API cannot answer. */
+export function getTrustBadgesAdmin(fetchImpl: typeof fetch = fetch): Promise<TrustBadgeRow[] | null> {
+  return getForUser<TrustBadgeRow[]>("/api/v1/admin/settings/badges", fetchImpl);
 }
 
 export type CatalogTree = components["schemas"]["CatalogTree"];

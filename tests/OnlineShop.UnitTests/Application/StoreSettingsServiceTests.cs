@@ -64,6 +64,7 @@ public sealed class StoreSettingsServiceTests : IDisposable
             var request = Request(" My Shop ", "Asia/Tehran") with
             {
                 EmailSignUp = false, GuestCheckout = false, Sms = false, LoginsOff = [ExternalProviders.Google, ExternalProviders.Google], GatewaysOff = ["fake"],
+                CookieConsent = true,
             };
 
             var view = await Service(db, settings).SaveAsync(request);
@@ -76,6 +77,7 @@ public sealed class StoreSettingsServiceTests : IDisposable
             Assert.False(settings.LoginOn(ExternalProviders.Google));
             Assert.True(settings.LoginOn(ExternalProviders.Facebook));
             Assert.Equal(3.5, settings.TimeZone.BaseUtcOffset.TotalHours);
+            Assert.True(view.CookieConsent && settings.Values.CookieConsent);
         }
 
         await using (var db = _database.CreateContext())

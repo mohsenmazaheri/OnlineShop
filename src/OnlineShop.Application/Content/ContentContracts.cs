@@ -13,12 +13,16 @@ public static class ContentErrors
     public const string LocaleInvalid = "content.locale_invalid";
     public const string SlugTaken = "content.slug_taken";
     public const string SlugReserved = "content.slug_reserved";
+    public const string LegalTaken = "content.legal_taken";
 }
 
 /// <summary>A post's or page's texts in one language (an empty title in another language: not translated).</summary>
 public sealed record ContentText(string Locale, string Title, string? Slug, string? Summary, string Body, string? MetaTitle, string? MetaDescription, string? Tags);
 
-/// <summary>Create or change a post or page. <paramref name="PublishedUtc"/>: empty = now, on publishing.</summary>
+/// <summary>
+/// Create or change a post or page. <paramref name="PublishedUtc"/>: empty = now, on publishing. <paramref name="Legal"/>:
+/// the legal page a page is (posts never are).
+/// </summary>
 public sealed record SaveContentRequest(
     ContentKind Kind,
     IReadOnlyList<ContentText> Texts,
@@ -26,7 +30,8 @@ public sealed record SaveContentRequest(
     IReadOnlyList<long> RelatedProducts,
     bool IsPublished,
     DateTime? PublishedUtc,
-    bool ShowInFooter);
+    bool ShowInFooter,
+    LegalPage? Legal = null);
 
 public sealed class SaveContentRequestValidator : AbstractValidator<SaveContentRequest>
 {
@@ -45,6 +50,7 @@ public sealed class SaveContentRequestValidator : AbstractValidator<SaveContentR
         });
         RuleFor(r => r.AuthorName).MaximumLength(100).WithErrorCode(ContentErrors.TooLong);
         RuleFor(r => r.RelatedProducts).NotNull().Must(r => r.Count <= 12).WithErrorCode(ContentErrors.TooLong);
+        RuleFor(r => r.Legal).IsInEnum();
     }
 }
 
@@ -59,7 +65,8 @@ public sealed record ContentView(
     DateTime? PublishedUtc,
     bool ShowInFooter,
     string? CoverImageUrl,
-    DateTime ModifiedUtc);
+    DateTime ModifiedUtc,
+    LegalPage? Legal);
 
 public sealed record ContentList(string DefaultLocale, IReadOnlyList<string> Locales, IReadOnlyList<ContentView> Items);
 
@@ -89,4 +96,4 @@ public sealed record PostSummary(string Title, string Slug, string? Summary, str
 public sealed record PostList(IReadOnlyList<PostSummary> Items, int Page, int PageSize, int Total, IReadOnlyList<string> Tags);
 
 /// <summary>A page linked in the footer.</summary>
-public sealed record FooterPage(string Title, string Slug);
+public sealed record FooterPage(string Title, string Slug, LegalPage? Legal = null);

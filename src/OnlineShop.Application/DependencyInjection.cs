@@ -129,6 +129,7 @@ public static class DependencyInjection
         services.AddScoped<CurrencyService>();
         services.AddScoped<BrandingService>();
         services.AddScoped<StoreSettingsService>();
+        services.AddScoped<TrustBadgeService>();
         services.TryAddSingleton<IStoreSettings, StoreSettingsState>();
         services.TryAddSingleton<StoreTime>();
         services.TryAddSingleton<IExchangeRateSource, NoExchangeRateSource>();

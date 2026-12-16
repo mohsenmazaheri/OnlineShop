@@ -1646,6 +1646,11 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                         .HasColumnType("character varying(8)")
                         .HasColumnName("kind");
 
+                    b.Property<string>("Legal")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("legal");
+
                     b.Property<string>("MetaDescription")
                         .HasMaxLength(400)
                         .HasColumnType("character varying(400)")
@@ -1697,6 +1702,11 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_content_pages");
+
+                    b.HasIndex("Legal")
+                        .IsUnique()
+                        .HasDatabaseName("ix_content_pages_legal")
+                        .HasFilter("legal IS NOT NULL AND is_deleted = false");
 
                     b.HasIndex("Kind", "Slug")
                         .IsUnique()
@@ -3950,6 +3960,10 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("contact_phone");
 
+                    b.Property<bool>("CookieConsent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cookie_consent");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_utc");
@@ -4038,6 +4052,53 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                         .HasName("pk_tax_settings");
 
                     b.ToTable("tax_settings", (string)null);
+                });
+
+            modelBuilder.Entity("OnlineShop.Domain.Settings.TrustBadge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_utc");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("image_url");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("LinkUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("link_url");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_utc");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id")
+                        .HasName("pk_trust_badges");
+
+                    b.ToTable("trust_badges", (string)null);
                 });
 
             modelBuilder.Entity("OnlineShop.Domain.Staff.StaffAuditEntry", b =>

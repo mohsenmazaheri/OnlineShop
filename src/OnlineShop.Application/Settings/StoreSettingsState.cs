@@ -16,7 +16,8 @@ public sealed record StoreSettingsValues(
     bool GuestCheckout,
     bool SmsEnabled,
     IReadOnlyList<string> DisabledLogins,
-    IReadOnlyList<string> DisabledGateways)
+    IReadOnlyList<string> DisabledGateways,
+    bool CookieConsent = false)
 {
     public static StoreSettingsValues Defaults { get; } = new(null, null, null, null, null, true, true, true, true, [], []);
 }

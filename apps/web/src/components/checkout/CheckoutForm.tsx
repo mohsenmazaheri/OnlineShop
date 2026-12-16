@@ -5,6 +5,7 @@ import { useEffect, useState, type ComponentProps, type FormEvent } from "react"
 import { FormAlert, FormField, SelectField } from "@/components/account/FormParts";
 import type { PayButton } from "@/components/orders/PayButton";
 import { Button } from "@/components/ui/Button";
+import { TextWithLink } from "@/components/ui/TextWithLink";
 import { sendJson } from "@/lib/account/client";
 import { messageFor, problemMessage, type ErrorTexts, type Problem } from "@/lib/account/problems";
 import { notifyCartChanged } from "@/lib/cart/count";
@@ -32,6 +33,8 @@ type Props = {
   signInHref: string;
   /** Online payment after placing (none: the shop confirms payments by hand). */
   payment?: CheckoutPayment;
+  /** The shop's terms and privacy pages, mentioned next to the order button (null: the shop has none). */
+  legal?: { terms: string | null; privacy: string | null };
 };
 
 /** The texts of the pay button shown after placing (the gateways come with each currency of the view). */
@@ -47,7 +50,7 @@ const NEW = "new";
  * note, and the summary. Every total comes from the API's quote for the current choices; placing the order sends the
  * total the customer saw, so a price change in between is refused instead of charged.
  */
-export function CheckoutForm({ locale, view, money, preferredCurrency: preferred, texts, addressTexts, errors, signInHref, payment }: Props) {
+export function CheckoutForm({ locale, view, money, preferredCurrency: preferred, texts, addressTexts, errors, signInHref, payment, legal }: Props) {
   const currencies = checkoutCurrencies(view.currencies, money);
   const [currencyCode, setCurrencyCode] = useState(() => preferredCurrency(currencies, preferred).code);
   const shown = currencies.find((c) => c.code === currencyCode) ?? currencies[0];
@@ -370,6 +373,8 @@ export function CheckoutForm({ locale, view, money, preferredCurrency: preferred
           </dl>
         )}
         <p className="text-xs text-muted">{texts.currencyNote.replace("{currency}", shown.code)}</p>
+        {legal?.terms && <TextWithLink text={texts.termsNote} token="{terms}" href={legal.terms} label={texts.termsLink} className="text-xs text-muted" />}
+        {legal?.privacy && <TextWithLink text={texts.privacyNote} token="{privacy}" href={legal.privacy} label={texts.privacyLink} className="text-xs text-muted" />}
         {formError && <FormAlert kind="error">{formError}</FormAlert>}
         <Button type="submit" size="lg" disabled={busy || !quote || !current || !method || quote.hasProblems}>
           {busy ? texts.placing : texts.place}

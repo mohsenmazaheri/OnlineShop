@@ -24,7 +24,16 @@ describe("store settings from the API", () => {
       branding: defaultBranding,
       contact: { email: null, phone: null, address: null },
       timeZone: null,
+      cookieConsent: false,
+      trustBadges: [],
     });
+  });
+
+  it("takes the cookie banner switch and only valid trust seals", () => {
+    const seal = { name: "eNamad", linkUrl: "https://trustseal.enamad.ir/?id=1", imageUrl: "https://trustseal.enamad.ir/logo.aspx?id=1" };
+    const store = toStoreSettings({ name: "S", locales: ["fa"], defaultLocale: "fa", cookieConsent: true, trustBadges: [seal, { ...seal, imageUrl: "https://x.test/a.png" }] });
+    expect(store.cookieConsent).toBe(true);
+    expect(store.trustBadges).toEqual([seal]);
   });
 
   it("drops locales this web build cannot render, and repeats", () => {

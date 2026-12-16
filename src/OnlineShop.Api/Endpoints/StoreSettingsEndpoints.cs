@@ -25,6 +25,16 @@ public static class StoreSettingsEndpoints
             .WithName("SaveStoreSettings")
             .WithSummary("Change the shop's settings; in effect at once.");
 
+        admin.MapGet("/badges", async (TrustBadgeService badges, CancellationToken ct) => TypedResults.Ok(await badges.ListAsync(ct)))
+            .WithName("GetTrustBadges")
+            .WithSummary("The trust seals shown in the storefront's footer.");
+
+        admin.MapPut("/badges", async (SaveTrustBadgesRequest request, TrustBadgeService badges, CancellationToken ct) =>
+                TypedResults.Ok(await badges.SaveAsync(request, ct)))
+            .Validate<SaveTrustBadgesRequest>()
+            .WithName("SaveTrustBadges")
+            .WithSummary("Replace the trust seals (eNamad, Samandehi: images only from the issuer's own server).");
+
         return app;
     }
 }

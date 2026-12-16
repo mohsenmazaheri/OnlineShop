@@ -10,6 +10,18 @@ public enum ContentKind
 }
 
 /// <summary>
+/// The legal pages the storefront links to from every page (footer), checkout, sign-up and the cookie banner. A shop has
+/// at most one page per role; an Impressum is the German imprint.
+/// </summary>
+public enum LegalPage
+{
+    Terms,
+    Privacy,
+    Imprint,
+    Returns,
+}
+
+/// <summary>
 /// A blog post or a content page, written by the shop (docs/SEO-MARKETING.md §9). The default language is in the own
 /// columns, the others in <see cref="Translations"/> (translated by hand only). The body is plain text with a small set
 /// of marks (paragraphs, ## headings, - lists, **bold**, [links](…)), rendered safely by the storefront.
@@ -50,6 +62,9 @@ public sealed class ContentPage : BaseEntity
 
     /// <summary>Pages: listed in the shop's footer.</summary>
     public bool ShowInFooter { get; set; }
+
+    /// <summary>Pages: the legal page this one is (unique per role); always linked from the footer.</summary>
+    public LegalPage? Legal { get; set; }
 
     public ICollection<ContentTranslation> Translations { get; set; } = new List<ContentTranslation>();
 }

@@ -409,7 +409,8 @@
       "AccountingSettings": "Buchhaltungseinstellungen",
       "CashTransaction": "Kassen- und Bankbuchung",
       "StaffInvitation": "Mitarbeitereinladung",
-      "StoreSettings": "Shop-Einstellungen"
+      "StoreSettings": "Shop-Einstellungen",
+      "TrustBadge": "Gütesiegel"
     },
     "auditActions": {
       "Invited": "hat eingeladen",
@@ -512,7 +513,11 @@
       "phone_invalid": "Bitte eine Telefonnummer aus Ziffern eingeben (+ und Trennzeichen erlaubt).",
       "address_too_long": "Die Adresse darf höchstens 500 Zeichen haben.",
       "time_zone_invalid": "Bitte eine Zeitzone aus der Liste wählen.",
-      "keys_invalid": "Die Schalterliste ist ungültig; bitte die Seite neu laden."
+      "keys_invalid": "Die Schalterliste ist ungültig; bitte die Seite neu laden.",
+      "badges_too_many": "Höchstens 6 Siegel sind möglich.",
+      "badge_name_required": "Geben Sie jedem Siegel einen Namen.",
+      "badge_link_invalid": "Die Prüfseite muss eine https-Adresse auf der Website von eNamad oder Samandehi sein.",
+      "badge_image_invalid": "Das Bild muss eine https-Adresse auf der Website von eNamad oder Samandehi sein."
     },
     "brandingIntro": "Änderungen gelten sofort im Shop; kein neuer Build nötig.",
     "brandColor": "Hauptfarbe",
@@ -1129,7 +1134,8 @@
       "too_long": "Ein Text ist zu lang.",
       "locale_invalid": "Ein Text ist in einer Sprache, die der Shop nicht anbietet.",
       "slug_taken": "Ein anderer Beitrag oder eine andere Seite verwendet diese Adresse bereits.",
-      "slug_reserved": "Diese Adresse gehört dem Shop selbst (etwa account oder blog). Wählen Sie eine andere."
+      "slug_reserved": "Diese Adresse gehört dem Shop selbst (etwa account oder blog). Wählen Sie eine andere.",
+      "legal_taken": "Eine andere Seite hat diese rechtliche Rolle schon."
     },
     "navShipping": "Versand und Steuer",
     "navDiscounts": "Rabattcodes",
@@ -1494,7 +1500,26 @@
       "report_unknown": "Diesen Bericht gibt es nicht."
     },
     "automaticFrom": "Automatische Buchungen ab",
-    "automaticFromHint": "Der Shop bucht ab diesem Tag selbst (Verkäufe, Erstattungen, Einkäufe, Bestand); der Bestand davor ist der Anfangsbestand."
+    "automaticFromHint": "Der Shop bucht ab diesem Tag selbst (Verkäufe, Erstattungen, Einkäufe, Bestand); der Bestand davor ist der Anfangsbestand.",
+    "contentLegal": "Rechtliche Seite",
+    "contentLegalNone": "Keine",
+    "contentLegalRoles": {
+      "Terms": "AGB",
+      "Privacy": "Datenschutzerklärung",
+      "Imprint": "Impressum",
+      "Returns": "Widerrufsbelehrung"
+    },
+    "settingsPrivacy": "Cookies",
+    "settingsPrivacyHint": "In Europa müssen Besucher optionalen Cookies, Statistik- und Marketing-Tools vorher zustimmen.",
+    "settingsCookieConsent": "Cookie-Banner anzeigen",
+    "settingsBadges": "Gütesiegel",
+    "settingsBadgesHint": "Etwa eNamad und Samandehi: Prüfseite und Siegelbild, beide auf der Website des Ausstellers. Sie können den HTML-Code des Siegels in das Feld der Prüfseite einfügen.",
+    "settingsBadgesEmpty": "Noch keine Siegel.",
+    "settingsBadgeName": "Name",
+    "settingsBadgeLink": "Adresse der Prüfseite",
+    "settingsBadgeImage": "Bildadresse",
+    "settingsBadgeAdd": "Siegel hinzufügen",
+    "settingsBadgeRemove": "Entfernen"
   },
   "footer": {
     "shopping": "Einkaufen",
@@ -1515,7 +1540,17 @@
     "installDismiss": "Schließen",
     "blog": "Blog",
     "aboutShop": "Über den Shop",
-    "contact": "Kontakt"
+    "contact": "Kontakt",
+    "legal": "Rechtliches",
+    "trust": "Gütesiegel"
+  },
+  "consent": {
+    "title": "Cookies",
+    "text": "Für den Betrieb des Shops nötige Cookies sind immer aktiv. Optionale Cookies (Statistik und Marketing) setzen wir nur mit Ihrer Einwilligung.",
+    "acceptAll": "Alle akzeptieren",
+    "necessaryOnly": "Nur notwendige",
+    "privacy": "Datenschutzerklärung",
+    "settings": "Cookie-Einstellungen"
   },
   "search": {
     "title": "Suche",
@@ -1774,7 +1809,11 @@
       "currency_invalid": "In dieser Währung kann nicht bestellt werden. Wählen Sie eine andere."
     },
     "viewOrder": "Bestellung ansehen",
-    "currencyLabel": "Währung der Bestellung"
+    "currencyLabel": "Währung der Bestellung",
+    "termsNote": "Mit der Bestellung akzeptieren Sie die {terms}.",
+    "termsLink": "Allgemeinen Geschäftsbedingungen",
+    "privacyNote": "Wie wir Ihre Daten verwenden: {privacy}.",
+    "privacyLink": "Datenschutzerklärung"
   },
   "orders": {
     "title": "Meine Bestellungen",

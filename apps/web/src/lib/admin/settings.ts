@@ -29,6 +29,7 @@ export function settingsRequest(form: FormData, view: StoreSettingsAdmin): SaveS
     sms: on("sms", view.sms),
     loginsOff: view.logins.filter((l) => form.get(loginField(l.key)) !== "on").map((l) => l.key),
     gatewaysOff: view.gateways.filter((g) => form.get(gatewayField(g.key)) !== "on").map((g) => g.key),
+    cookieConsent: form.get("cookieConsent") === "on",
   };
 }
 
@@ -46,4 +47,25 @@ export function runtimeTimeZones(): string[] {
   } catch {
     return [];
   }
+}
+
+export type TrustBadgeRow = { name: string; linkUrl: string; imageUrl: string };
+
+/** The seals to save: trimmed, rows left completely empty dropped (the API checks the rest). */
+export function badgesRequest(rows: readonly TrustBadgeRow[]): { badges: TrustBadgeRow[] } {
+  return {
+    badges: rows
+      .map((r) => ({ name: r.name.trim(), linkUrl: r.linkUrl.trim(), imageUrl: r.imageUrl.trim() }))
+      .filter((r) => r.name !== "" || r.linkUrl !== "" || r.imageUrl !== ""),
+  };
+}
+
+/**
+ * The seal from an issuer's HTML snippet (eNamad gives `<a href="…"><img src="…"></a>`): the admin can paste it into
+ * the link field. Returns null when the text is not such a snippet.
+ */
+export function badgeFromSnippet(text: string): Pick<TrustBadgeRow, "linkUrl" | "imageUrl"> | null {
+  const link = /<a\b[^>]*\shref\s*=\s*["']([^"']+)["']/i.exec(text)?.[1];
+  const image = /<img\b[^>]*\ssrc\s*=\s*["']([^"']+)["']/i.exec(text)?.[1];
+  return link && image ? { linkUrl: link.replaceAll("&amp;", "&"), imageUrl: image.replaceAll("&amp;", "&") } : null;
 }
