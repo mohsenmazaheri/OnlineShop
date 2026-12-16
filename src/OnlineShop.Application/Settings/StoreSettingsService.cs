@@ -174,6 +174,30 @@ public sealed class StoreSettingsService(
         return settings.Values.MarketingTags;
     }
 
+    /// <summary>The site verification codes as saved.</summary>
+    public async Task<SiteVerification> GetVerificationAsync(CancellationToken cancellationToken = default)
+    {
+        await LoadAsync(cancellationToken);
+        return settings.Values.SiteVerification;
+    }
+
+    /// <summary>Saves the site verification codes (checked by <see cref="SiteVerificationValidator"/>); in effect at once.</summary>
+    public async Task<SiteVerification> SaveVerificationAsync(SiteVerification codes, CancellationToken cancellationToken = default)
+    {
+        var clean = SiteVerificationRules.Normalize(codes);
+        var row = await db.StoreSettings.OrderBy(s => s.CreatedUtc).FirstOrDefaultAsync(cancellationToken);
+        if (row is null)
+        {
+            row = new StoreSettingsRow();
+            db.StoreSettings.Add(row);
+        }
+        row.GoogleSiteVerification = clean.Google;
+        row.BingSiteVerification = clean.Bing;
+        await db.SaveChangesAsync(cancellationToken);
+        settings.Update(Values(row));
+        return settings.Values.SiteVerification;
+    }
+
     /// <summary>Turns the product feeds with these keys off and every other one on; in effect at once.</summary>
     public async Task SaveFeedsAsync(IReadOnlyList<string> off, CancellationToken cancellationToken = default)
     {
@@ -213,7 +237,8 @@ public sealed class StoreSettingsService(
     private static StoreSettingsValues Values(StoreSettingsRow row) =>
         new(row.Name, row.ContactEmail, row.ContactPhone, row.Address, row.TimeZone, row.EmailSignUp, row.PhoneSignUp, row.GuestCheckout, row.SmsEnabled,
             Split(row.DisabledLogins), Split(row.DisabledGateways), row.CookieConsent,
-            new MarketingTags(row.GtmId, row.Ga4Id, row.MetaPixelId, row.MatomoUrl, row.MatomoSiteId), Split(row.DisabledFeeds));
+            new MarketingTags(row.GtmId, row.Ga4Id, row.MetaPixelId, row.MatomoUrl, row.MatomoSiteId), Split(row.DisabledFeeds),
+            new SiteVerification(row.GoogleSiteVerification, row.BingSiteVerification));
 
     private static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

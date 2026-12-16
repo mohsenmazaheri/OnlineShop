@@ -113,6 +113,26 @@ public sealed class DemoCatalogSeederTests : IDisposable
     }
 
     [Fact]
+    public async Task Gives_demo_products_seeded_without_brands_their_brands()
+    {
+        await SeedAsync();
+        await using (var db = _database.CreateContext())
+        {
+            await db.Products.ExecuteUpdateAsync(s => s.SetProperty(p => p.BrandId, (Guid?)null));
+            db.Brands.RemoveRange(await db.Brands.ToListAsync());
+            await db.SaveChangesAsync();
+        }
+
+        await SeedAsync();
+
+        await using var check = _database.CreateContext();
+        Assert.Equal(DemoCatalogData.AllProducts.Count(p => p.Brand is not null), await check.Products.CountAsync(p => p.BrandId != null));
+        Assert.Equal(DemoCatalogData.AllProducts.Count(), await check.Products.CountAsync());
+        var phone = await check.Products.Include(p => p.Brand).SingleAsync(p => p.SKU == "DEMO-PHN-001");
+        Assert.Equal("Orvia", phone.Brand!.Name);
+    }
+
+    [Fact]
     public async Task Runs_only_once()
     {
         await SeedAsync();

@@ -11,6 +11,7 @@ import { directionOf, isLocale, supportedLocales, type Locale } from "@/lib/i18n
 import { formatYear } from "@/lib/i18n/format-date";
 import { brandingCss } from "@/lib/branding/style";
 import { indexingAllowed, siteUrl } from "@/lib/seo/config";
+import { verificationMetadata } from "@/lib/seo/verification";
 import { fontVariables } from "@/lib/fonts";
 import { getFooterPages } from "@/lib/api/storefront";
 import { CookieBanner } from "@/components/consent/CookieBanner";
@@ -33,6 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: store.name,
     // Test/staging instances are never indexed (SEO_ALLOW_INDEXING must be "true" in production).
     robots: indexingAllowed() ? undefined : { index: false, follow: false },
+    verification: verificationMetadata(store.verification),
   };
 }
 

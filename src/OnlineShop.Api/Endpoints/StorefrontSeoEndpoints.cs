@@ -3,10 +3,12 @@ using OnlineShop.Api.Common;
 using OnlineShop.Application.Authorization;
 using OnlineShop.Application.Catalog;
 using OnlineShop.Application.Common;
+using OnlineShop.Application.Sales;
+using OnlineShop.Application.Seo;
 
 namespace OnlineShop.Api.Endpoints;
 
-/// <summary>Sitemap data and landing pages (the storefront's SEO pages, phase 6f).</summary>
+/// <summary>Sitemap data, landing pages and address checks (the storefront's SEO pages, phases 6f and 11d).</summary>
 public static class StorefrontSeoEndpoints
 {
     public static IEndpointRouteBuilder MapStorefrontSeoEndpoints(this IEndpointRouteBuilder app)
@@ -14,7 +16,12 @@ public static class StorefrontSeoEndpoints
         app.MapGet("/api/v1/catalog/sitemap", async (SitemapService sitemap, CancellationToken ct) => TypedResults.Ok(await sitemap.PartsAsync(ct)))
             .WithTags("Storefront")
             .WithName("GetSitemapParts")
-            .WithSummary("How many sitemaps the products need (the sitemap index lists each).");
+            .WithSummary("How many sitemaps the products need, and which kinds have no pages (the sitemap index lists the rest).");
+
+        app.MapGet("/api/v1/catalog/offer-terms", async (OfferTermsService terms, CancellationToken ct) => TypedResults.Ok(await terms.GetAsync(ct)))
+            .WithTags("Storefront")
+            .WithName("GetOfferTerms")
+            .WithSummary("The delivery methods and return window every offer promises (product structured data).");
 
         app.MapGet("/api/v1/catalog/sitemap/{kind}", async (SitemapKind kind, int? page, SitemapService sitemap, CancellationToken ct) =>
                 TypedResults.Ok(await sitemap.ListAsync(kind, page ?? 1, ct)))
@@ -29,6 +36,11 @@ public static class StorefrontSeoEndpoints
             .WithSummary("A published landing page by its slug (any language), in the requested language, with its fixed browse query.")
             .Produces<LandingPageContent>()
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        app.MapGet("/api/v1/catalog/path-status", async (string? path, int? page, PublicPathService paths, CancellationToken ct) => TypedResults.Ok(await paths.FindAsync(path, page, ct)))
+            .WithTags("Storefront")
+            .WithName("GetPathStatus")
+            .WithSummary("Whether a storefront address after the locale (c/{category}[/{sub}], b/{brand}, l/{slug}, blog/{slug} or a content page slug) exists, and for a product listing whether it reaches page (from 2 on); the web answers 404 when not.");
 
         var admin = app.MapGroup("/api/v1/admin/landing-pages").WithTags("Admin: content")
             .RequireAuthorization(Permissions.Policy(Permissions.ContentManage));

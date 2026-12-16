@@ -23,6 +23,9 @@ public static class SeoEndpoints
         admin.MapDelete("/synonyms/{id:guid}", async (Guid id, SynonymService synonyms, CancellationToken ct) => (await synonyms.DeleteAsync(id, ct)).ToHttpResult())
             .WithName("DeleteSynonym").WithSummary("Delete a synonym group.");
 
+        admin.MapGet("/long-titles", async (TitleReportService titles, CancellationToken ct) => TypedResults.Ok(await titles.LongTitlesAsync(ct)))
+            .WithName("GetLongTitles").WithSummary("Published product pages whose title (with the shop name) is longer than search results show, longest first.");
+
         admin.MapGet("/redirects", async (RedirectService redirects, CancellationToken ct) => TypedResults.Ok(await redirects.ListAsync(ct)))
             .WithName("ListRedirects").WithSummary("Every redirect with how often it was used.");
         admin.MapPost("/redirects", async (SaveRedirectRequest request, RedirectService redirects, CancellationToken ct) => (await redirects.CreateAsync(request, ct)).ToHttpResult())

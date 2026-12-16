@@ -528,7 +528,9 @@
       "tag_ga4_invalid": "GA4 նույնացուցիչը նման է G-XXXXXXXXXX-ին։",
       "tag_pixel_invalid": "Meta Pixel նույնացուցիչը միայն թվեր է։",
       "tag_matomo_url_invalid": "Matomo հասցեն պետք է սկսվի https-ով և չունենա պարամետրեր։",
-      "tag_matomo_site_invalid": "Matomo-ին պետք են և՛ հասցեն, և՛ կայքի թվային նույնացուցիչը։"
+      "tag_matomo_site_invalid": "Matomo-ին պետք են և՛ հասցեն, և՛ կայքի թվային նույնացուցիչը։",
+      "verification_google_invalid": "Google-ի կոդը պարունակում է միայն լատինական տառեր, թվանշաններ, - և _ (կամ տեղադրեք ամբողջ meta պիտակը)։",
+      "verification_bing_invalid": "Bing-ի կոդը պարունակում է միայն լատինական տառեր, թվանշաններ, - և _ (կամ տեղադրեք ամբողջ meta պիտակը)։"
     },
     "brandingIntro": "Փոփոխությունները կիրառվում են անմիջապես. նոր կառուցում պետք չէ։",
     "brandColor": "Հիմնական գույն",
@@ -1079,6 +1081,11 @@
     "reservationConfirmRelease": "Ազատե՞լ «{reference}»-ի ամբողջ ամրագրումը։",
     "stockReserved": "{count} ամրագրված",
     "stockAvailable": "{count} հասանելի",
+    "longTitlesTitle": "Էջերի երկար վերնագրեր",
+    "longTitlesIntro": "Ապրանքի {count} էջի վերնագիրը (խանութի անվամբ) {limit} նիշից երկար է, և որոնման արդյունքները կտրում են այն։ Կրճատեք ապրանքի «Որոնման վերնագիր»-ը (Որոնողական համակարգերում)։",
+    "longTitlesFirst": "Ցուցադրված են ամենաերկար {shown}-ը։",
+    "longTitlesLength": "{length} նիշ",
+    "longTitlesNone": "Ապրանքի բոլոր էջերի վերնագրերը տեղավորվում են {limit} նիշում։",
     "searchIndexTitle": "Որոնման ինդեքս",
     "searchIndexIntro": "Որոնումն աշխատում է ամեն ապրանքի պատրաստված տեքստով ամեն լեզվով։ Կատալոգի փոփոխությունները հասնում են վայրկյանների ընթացքում։ Վերակառուցեք, եթե արդյունքները հնացած են թվում։",
     "searchIndexStatus": "{documents} որոնման փաստաթուղթ, {pending} փոփոխություն հերթում",
@@ -1564,6 +1571,10 @@
     "settingsTagPixel": "Meta Pixel նույնացուցիչ",
     "settingsTagMatomoUrl": "Matomo հասցե",
     "settingsTagMatomoSite": "Matomo կայքի նույնացուցիչ",
+    "settingsVerification": "Հաստատում որոնողական համակարգերում",
+    "settingsVerificationHint": "Մուտքագրեք Google Search Console-ի և Bing Webmaster Tools-ի հաստատման կոդերը (կամ տեղադրեք ամբողջ meta պիտակը)։ Խանութի բոլոր էջերը կրում են դրանք․ դատարկը նշանակում է առանց կոդի։",
+    "settingsVerificationGoogle": "Google Search Console-ի կոդ",
+    "settingsVerificationBing": "Bing Webmaster Tools-ի կոդ",
     "analyticsErrors": {
       "range_invalid": "Ժամանակահատվածը պետք է առաջ գնա և լինի առավելագույնը 366 օր։"
     },

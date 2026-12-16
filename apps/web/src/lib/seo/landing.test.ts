@@ -65,6 +65,10 @@ describe("sitemaps", () => {
     expect(sitemapIndexXml(site, 0).match(/<sitemap>/g)).toHaveLength(7);
     expect(sitemapIndexXml(site, 500).match(/products-/g)).toHaveLength(maxProductPages - 1);
 
+    // Kinds without pages are left out (the home pages never are).
+    const some = [...sitemapIndexXml(site, 2, ["Brands", "Landing", "Products"]).matchAll(/sitemap\/([^.]+)\.xml/g)].map((m) => m[1]);
+    expect(some).toEqual(["pages", "categories", "posts", "content"]);
+
     expect(sitemapPart("products")).toEqual({ kind: "products", page: 1 });
     expect(sitemapPart("products-2")).toEqual({ kind: "products", page: 2 });
     expect(sitemapPart(`products-${maxProductPages}`)).toEqual({ kind: "products", page: maxProductPages });

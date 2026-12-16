@@ -79,8 +79,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** How many sitemaps the products need (the sitemap index lists each). */
+        /** How many sitemaps the products need, and which kinds have no pages (the sitemap index lists the rest). */
         get: operations["GetSitemapParts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/offer-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The delivery methods and return window every offer promises (product structured data). */
+        get: operations["GetOfferTerms"];
         put?: never;
         post?: never;
         delete?: never;
@@ -115,6 +132,23 @@ export interface paths {
         };
         /** A published landing page by its slug (any language), in the requested language, with its fixed browse query. */
         get: operations["GetLandingPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/path-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether a storefront address after the locale (c/{category}[/{sub}], b/{brand}, l/{slug}, blog/{slug} or a content page slug) exists, and for a product listing whether it reaches page (from 2 on); the web answers 404 when not. */
+        get: operations["GetPathStatus"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2225,6 +2259,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/seo/long-titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published product pages whose title (with the shop name) is longer than search results show, longest first. */
+        get: operations["GetLongTitles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/seo/redirects": {
         parameters: {
             query?: never;
@@ -3541,6 +3592,24 @@ export interface paths {
         get: operations["GetMarketingTags"];
         /** Change the marketing tags; in effect at once (empty = off). */
         put: operations["SaveMarketingTags"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Google Search Console and Bing Webmaster Tools verification codes every storefront page carries. */
+        get: operations["GetSiteVerification"];
+        /** Change the site verification codes (a pasted meta tag is reduced to its code); in effect at once (empty = none). */
+        put: operations["SaveSiteVerification"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4959,6 +5028,21 @@ export interface components {
             password: string;
             rememberMe: boolean;
         };
+        LongTitle: {
+            /** Format: int64 */
+            number: number;
+            locale: string;
+            title: string;
+            /** Format: int32 */
+            length: number;
+        };
+        LongTitleReport: {
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+            items: components["schemas"]["LongTitle"][];
+        };
         MarketingTags: {
             gtmId: null | string;
             ga4Id: null | string;
@@ -5075,6 +5159,12 @@ export interface components {
             locale: string;
             /** Format: date-time */
             subscribedUtc: string;
+        };
+        OfferTerms: {
+            shipping: components["schemas"]["ShippingTerms"][];
+            returnCountries: string[];
+            /** Format: int32 */
+            returnDays: number;
         };
         OpenStocktakeRequest: {
             /** Format: uuid */
@@ -5282,6 +5372,9 @@ export interface components {
             path: string;
             referrer: null | string;
             landing: boolean;
+        };
+        PathStatus: {
+            exists: boolean;
         };
         PaymentGatewayView: {
             key: string;
@@ -6318,6 +6411,19 @@ export interface components {
             /** Format: double */
             cost: number;
         };
+        ShippingTerms: {
+            countries: string[];
+            /** Format: double */
+            cost: number;
+            /** Format: double */
+            costPerKg: number;
+            /** Format: double */
+            freeOver: null | number;
+            /** Format: int32 */
+            minDays: null | number;
+            /** Format: int32 */
+            maxDays: null | number;
+        };
         /** @description Sign-in methods currently available (SMS codes need a configured SMS provider). */
         SignInMethods: {
             password: boolean;
@@ -6345,6 +6451,7 @@ export interface components {
         SitemapParts: {
             /** Format: int32 */
             productPages: number;
+            empty: components["schemas"]["SitemapKind"][];
         };
         SitemapVideo: {
             url: string;
@@ -6353,6 +6460,10 @@ export interface components {
             description: null | string;
             /** Format: double */
             durationSeconds: null | number;
+        };
+        SiteVerification: {
+            google: null | string;
+            bing: null | string;
         };
         /** @enum {unknown} */
         SpecBetter: "None" | "Higher" | "Lower";
@@ -6615,6 +6726,7 @@ export interface components {
             cookieConsent: boolean;
             trustBadges: components["schemas"]["TrustBadgeView"][];
             tags: components["schemas"]["MarketingTags"];
+            verification: components["schemas"]["SiteVerification"];
         };
         StoreSettingsView: {
             name: null | string;
@@ -7033,6 +7145,26 @@ export interface operations {
             };
         };
     };
+    GetOfferTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferTerms"];
+                };
+            };
+        };
+    };
     GetSitemapEntries: {
         parameters: {
             query?: {
@@ -7086,6 +7218,29 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetPathStatus: {
+        parameters: {
+            query?: {
+                path?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathStatus"];
                 };
             };
         };
@@ -11627,6 +11782,26 @@ export interface operations {
             };
         };
     };
+    GetLongTitles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LongTitleReport"];
+                };
+            };
+        };
+    };
     ListRedirects: {
         parameters: {
             query?: never;
@@ -14010,6 +14185,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketingTags"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    GetSiteVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteVerification"];
+                };
+            };
+        };
+    };
+    SaveSiteVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteVerification"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteVerification"];
                 };
             };
             /** @description Bad Request */

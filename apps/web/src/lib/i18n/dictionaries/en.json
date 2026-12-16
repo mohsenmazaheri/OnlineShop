@@ -528,7 +528,9 @@
       "tag_ga4_invalid": "A GA4 id looks like G-XXXXXXXXXX.",
       "tag_pixel_invalid": "A Meta Pixel id is digits only.",
       "tag_matomo_url_invalid": "The Matomo address must start with https and have no parameters.",
-      "tag_matomo_site_invalid": "Matomo needs both its address and the numeric site id."
+      "tag_matomo_site_invalid": "Matomo needs both its address and the numeric site id.",
+      "verification_google_invalid": "A Google code has only letters, digits, - and _ (or paste the whole meta tag).",
+      "verification_bing_invalid": "A Bing code has only letters, digits, - and _ (or paste the whole meta tag)."
     },
     "brandingIntro": "Changes apply to the shop right away; no rebuild needed.",
     "brandColor": "Main colour",
@@ -1079,6 +1081,11 @@
     "reservationConfirmRelease": "Release everything \"{reference}\" holds?",
     "stockReserved": "{count} reserved",
     "stockAvailable": "{count} available",
+    "longTitlesTitle": "Long page titles",
+    "longTitlesIntro": "{count} product pages have a title longer than {limit} characters (with the shop name), so search results cut it. Shorten the product's search title (In search engines).",
+    "longTitlesFirst": "The longest {shown} are listed.",
+    "longTitlesLength": "{length} characters",
+    "longTitlesNone": "Every product page title fits in {limit} characters.",
     "searchIndexTitle": "Search index",
     "searchIndexIntro": "Search reads a prepared text of every product in each language. Catalog changes reach it within seconds. Rebuild it if results look out of date.",
     "searchIndexStatus": "{documents} search documents, {pending} changes waiting",
@@ -1564,6 +1571,10 @@
     "settingsTagPixel": "Meta Pixel id",
     "settingsTagMatomoUrl": "Matomo address",
     "settingsTagMatomoSite": "Matomo site id",
+    "settingsVerification": "Search engine verification",
+    "settingsVerificationHint": "Enter the verification codes from Google Search Console and Bing Webmaster Tools (or paste the whole meta tag). Every shop page carries them; empty means none.",
+    "settingsVerificationGoogle": "Google Search Console code",
+    "settingsVerificationBing": "Bing Webmaster Tools code",
     "analyticsErrors": {
       "range_invalid": "The period must run forward and span at most 366 days."
     },

@@ -1,16 +1,18 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { apiBaseUrl } from "@/lib/api/base-url";
 import { sessionCookieName } from "@/lib/account/cookie";
-import { fetchProductSlug, parseProductPath, productRedirectTarget } from "@/lib/catalog/product-path";
+import { fetchProductSlug } from "@/lib/catalog/product-path";
 import { accountRedirectTarget, isApiPath, localeRedirectTarget } from "@/lib/routing";
 import { tagsAllowedOn } from "@/lib/analytics/tags";
 import { securityHeaders } from "@/lib/security/headers";
 import { indexingAllowed, siteUrl } from "@/lib/seo/config";
+import { answerPath, createPathStatusCache } from "@/lib/seo/missing";
 import { createRedirectCache, matchRedirect, redirectAnswer } from "@/lib/seo/redirects";
 import { createStoreSettingsCache } from "@/lib/store/proxy-cache";
 
 const storeSettings = createStoreSettingsCache(() => apiBaseUrl());
 const redirects = createRedirectCache(() => apiBaseUrl());
+const pathExists = createPathStatusCache(() => apiBaseUrl());
 
 /** Counts a used redirect in the API after the answer is sent; a failure only loses the count. */
 function recordHit(event: NextFetchEvent, fromPath: string, origin: string) {
@@ -45,15 +47,22 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const target =
     localeRedirectTarget(pathname, search, await storeSettings()) ??
     accountRedirectTarget(pathname, search, request.cookies.has(sessionCookieName));
-  // A product address with an old, wrong or missing slug: 301 to the current one. Here and not in the page, because
-  // the page streams (its status is 200 before the product is loaded).
-  const product = target ? null : parseProductPath(pathname);
-  const productTarget = product ? productRedirectTarget(product, (await fetchProductSlug(apiBaseUrl(), product)) ?? "", search) : null;
+  // Unknown addresses answer a real 404 and a product address with an old, wrong or missing slug a 301 to the current
+  // one. Here and not in the page, because the page streams (its status is 200 before anything is loaded).
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  const answer = target
+    ? null
+    : await answerPath(pathname, search, {
+        productSlug: (parts) => fetchProductSlug(apiBaseUrl(), parts, fetch, forwardedFor),
+        exists: (path, page) => pathExists(path, forwardedFor, page),
+      });
   const response = target
     ? NextResponse.redirect(new URL(target, request.url), 307)
-    : productTarget
-      ? NextResponse.redirect(new URL(productTarget, request.url), 301)
-      : NextResponse.next();
+    : answer?.kind === "redirect"
+      ? NextResponse.redirect(new URL(answer.location, request.url), 301)
+      : answer?.kind === "missing"
+        ? NextResponse.rewrite(new URL(answer.rewrite, request.url))
+        : NextResponse.next();
 
   const isDev = process.env.NODE_ENV !== "production";
   // The shop's marketing tags widen the CSP by their own hosts only (settings cached for a minute), never in the panel.

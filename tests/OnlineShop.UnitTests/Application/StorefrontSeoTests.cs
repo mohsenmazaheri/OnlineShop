@@ -103,6 +103,13 @@ public sealed class SitemapServiceTests : DemoCatalogTestBase
 
         Assert.Contains(await sitemap.ListAsync(SitemapKind.Brands), b => b.Links[0].Path.StartsWith("b/", StringComparison.Ordinal));
         Assert.Empty(await sitemap.ListAsync(SitemapKind.Landing));
+
+        // The index leaves out the kinds without pages (no landing pages yet), never the ones with some.
+        var empty = (await sitemap.PartsAsync()).Empty;
+        Assert.Contains(SitemapKind.Landing, empty);
+        Assert.DoesNotContain(SitemapKind.Products, empty);
+        Assert.DoesNotContain(SitemapKind.Categories, empty);
+        Assert.DoesNotContain(SitemapKind.Brands, empty);
     }
 
     [Fact]
@@ -140,6 +147,8 @@ public sealed class SitemapServiceTests : DemoCatalogTestBase
         Assert.Equal(SitemapService.MaxAddresses / 5, five.ProductsPerPage);
         var parts = await five.PartsAsync();
         Assert.Equal(1, parts.ProductPages);
+        // A shop without anything yet: every kind is empty (the index still lists the home and blog pages).
+        Assert.Equal(Enum.GetValues<SitemapKind>(), parts.Empty.Order());
     }
 }
 

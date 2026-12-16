@@ -2,6 +2,7 @@ import { isLocale, supportedLocales, type Locale } from "@/lib/i18n/config";
 import { isMediaUrl } from "@/lib/media/image";
 import { toTrustBadges, type TrustBadge } from "./trust-badges";
 import { noTags, toMarketingTags, type MarketingTags } from "@/lib/analytics/tags";
+import { noVerification, toSiteVerification, type SiteVerification } from "@/lib/seo/verification";
 
 /** External sign-in providers this web build has buttons for (slugs from the API). */
 export const externalProviders = ["google", "facebook", "microsoft"] as const;
@@ -34,6 +35,8 @@ export type StoreSettings = {
   trustBadges: TrustBadge[];
   /** Marketing tags, loaded after consent (lib/analytics). */
   tags: MarketingTags;
+  /** Search Console and Bing codes for every page's meta tags (lib/seo/verification.ts). */
+  verification: SiteVerification;
 };
 
 export type StoreContact = { email: string | null; phone: string | null; address: string | null };
@@ -80,6 +83,7 @@ export type StoreInfoLike = {
   cookieConsent?: boolean | null;
   trustBadges?: readonly { name?: string | null; linkUrl?: string | null; imageUrl?: string | null }[] | null;
   tags?: { [K in keyof MarketingTags]?: string | null } | null;
+  verification?: { google?: string | null; bing?: string | null } | null;
 };
 
 /** Used when the API cannot be reached, so pages and redirects still work. */
@@ -97,6 +101,7 @@ export const fallbackStore: StoreSettings = {
   cookieConsent: false,
   trustBadges: [],
   tags: noTags,
+  verification: noVerification,
 };
 
 /** Validates API data: drops locales this web build cannot render and keeps the default among the locales. */
@@ -122,12 +127,13 @@ export function toStoreSettings(info: StoreInfoLike | null | undefined): StoreSe
   const cookieConsent = info.cookieConsent === true;
   const trustBadges = toTrustBadges(info.trustBadges);
   const tags = toMarketingTags(info.tags);
+  const verification = toSiteVerification(info.verification);
 
   const locales = [...new Set((info.locales ?? []).filter(isLocale))];
-  if (locales.length === 0) return { ...fallbackStore, name, currency, signUp, signIn, checkout, branding: toBranding(info.branding), contact, timeZone, cookieConsent, trustBadges, tags };
+  if (locales.length === 0) return { ...fallbackStore, name, currency, signUp, signIn, checkout, branding: toBranding(info.branding), contact, timeZone, cookieConsent, trustBadges, tags, verification };
 
   const defaultLocale = isLocale(info.defaultLocale) && locales.includes(info.defaultLocale) ? info.defaultLocale : locales[0];
-  return { name, defaultLocale, locales, currency, signUp, signIn, checkout, branding: toBranding(info.branding), contact, timeZone, cookieConsent, trustBadges, tags };
+  return { name, defaultLocale, locales, currency, signUp, signIn, checkout, branding: toBranding(info.branding), contact, timeZone, cookieConsent, trustBadges, tags, verification };
 }
 
 /**

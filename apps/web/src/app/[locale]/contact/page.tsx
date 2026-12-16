@@ -18,10 +18,13 @@ type Props = PageProps<"/[locale]/contact">;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = routeLocale((await params).locale);
   const [dict, store] = await Promise.all([getDictionary(locale), loadStore()]);
+  const alternates = buildAlternates("/contact", locale, store.locales, store.defaultLocale);
+  const { contactTitle: title, contactDescription: description } = dict.messages;
   return {
-    title: dict.messages.contactTitle,
-    description: dict.messages.contactDescription,
-    alternates: buildAlternates("/contact", locale, store.locales, store.defaultLocale),
+    title,
+    description,
+    alternates,
+    openGraph: { siteName: store.name, locale, type: "website", title, description, url: alternates.canonical as string },
   };
 }
 

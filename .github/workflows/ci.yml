@@ -17,8 +17,10 @@ jobs:
     name: .NET build, tests, vulnerability scan
     runs-on: ubuntu-latest
     services:
+      # Official images from Amazon ECR Public: Docker Hub refuses anonymous pulls from shared GitHub runners (429).
+      # Elasticsearch already comes from its own registry.
       postgres:
-        image: postgres:18-alpine
+        image: public.ecr.aws/docker/library/postgres:18-alpine
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci-only-password
@@ -29,7 +31,7 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
       # The optional search engines (Search:Provider); the engine integration tests run against both.
       opensearch:
-        image: opensearchproject/opensearch:2.19.1
+        image: public.ecr.aws/opensearchproject/opensearch:2.19.1
         env:
           discovery.type: single-node
           DISABLE_SECURITY_PLUGIN: "true"
@@ -105,11 +107,11 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
   lighthouse:
-    name: Lighthouse (mobile)
+    name: Lighthouse (mobile) and SEO audit
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18-alpine
+        image: public.ecr.aws/docker/library/postgres:18-alpine
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci-only-password
@@ -123,6 +125,8 @@ jobs:
       NEXT_TELEMETRY_DISABLED: 1
       # Development: migrates a fresh database and seeds the demo catalog; the web app runs on its default port 3000.
       ConnectionStrings__Default: Host=localhost;Port=5432;Database=onlineshop_lighthouse;Username=ci;Password=ci-only-password
+      # The SEO audit reads every page of the sitemaps from one address: above the default 300 requests a minute.
+      RateLimiting__PermitPerWindow: 100000
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
@@ -140,6 +144,10 @@ jobs:
         run: npm ci --no-audit --no-fund && npm run build
       - name: Start the web app (production build)
         working-directory: apps/web
+        # Indexing on, as in production: the SEO audit checks that public pages are indexable and the rest are not.
+        env:
+          SITE_URL: http://localhost:3000
+          SEO_ALLOW_INDEXING: "true"
         run: nohup npm start -- -p 3000 > ../../web.log 2>&1 &
       - name: Wait for both
         run: |
@@ -170,6 +178,11 @@ jobs:
             --collect.url="http://localhost:3000$product" \
             --collect.url=http://localhost:3000/fa/blog \
             --collect.url=http://localhost:3000/fa/contact
+      - name: SEO audit (every sitemap page, noindex pages, 404s, JSON-LD, feeds)
+        working-directory: apps/web
+        env:
+          SEO_AUDIT_URL: http://localhost:3000
+        run: npx vitest run src/lib/seo/audit/site-audit.test.ts --silent=false
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@v4

@@ -164,6 +164,20 @@ public sealed class ShoppingFeedXmlTests
         Assert.Null(item.Element(G + "sale_price"));
         Assert.Null(item.Element(G + "identifier_exists"));
         Assert.Equal("4006381333931", item.Element(G + "gtin")!.Value);
+        // A GTIN is enough: no brand is made up.
+        Assert.Null(Only(ShoppingFeedXml.Write([Item() with { Brand = null, Gtin = "4006381333931" }], Eur, ShoppingDialect.Meta, "Shop", "https://shop.test/en", Now)).Element(G + "brand"));
+    }
+
+    [Fact]
+    public void Meta_names_the_shop_as_brand_when_an_item_has_no_brand_gtin_or_mpn()
+    {
+        var unbranded = Item() with { Brand = null };
+        Assert.Equal("My Shop", Only(ShoppingFeedXml.Write([unbranded], Eur, ShoppingDialect.Meta, "My Shop", "https://shop.test/en", Now)).Element(G + "brand")!.Value);
+        Assert.Equal("Ranna", Only(ShoppingFeedXml.Write([Item()], Eur, ShoppingDialect.Meta, "My Shop", "https://shop.test/en", Now)).Element(G + "brand")!.Value);
+        // Google takes identifier_exists=no instead.
+        var google = Only(ShoppingFeedXml.Write([unbranded], Eur, ShoppingDialect.Google, "My Shop", "https://shop.test/en", Now));
+        Assert.Null(google.Element(G + "brand"));
+        Assert.Equal("no", google.Element(G + "identifier_exists")!.Value);
     }
 
     [Fact]

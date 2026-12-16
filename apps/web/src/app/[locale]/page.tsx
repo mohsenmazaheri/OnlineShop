@@ -12,7 +12,9 @@ import { homeLayouts, type HomeSection } from "@/lib/branding/style";
 import { loadDisplayCurrency } from "@/lib/currency/load";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { getDictionary, type Dictionary } from "@/lib/i18n/dictionaries";
-import { buildAlternates } from "@/lib/seo/config";
+import { buildAlternates, siteUrl } from "@/lib/seo/config";
+import { jsonLdScript } from "@/lib/seo/product";
+import { siteJsonLd } from "@/lib/seo/site";
 import { loadStore } from "@/lib/store/load";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
@@ -142,6 +144,7 @@ async function HomeSections({ locale, dict }: { locale: Locale; dict: Dictionary
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(siteJsonLd({ store, site: siteUrl(), locale })) }} />
       {/* Templates without the banner still need the page's h1. */}
       {!sections.includes("hero") && <h1 className="sr-only">{store.name}</h1>}
       {sections.map((section) => (

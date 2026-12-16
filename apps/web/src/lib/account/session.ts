@@ -7,6 +7,7 @@ import type { StoreSettingsAdmin, TrustBadgeRow } from "@/lib/admin/settings";
 import type { AnalyticsReport, ChannelReport, NotFoundRow, SearchTermsReport } from "@/lib/admin/analytics";
 import type { FeedView } from "@/lib/admin/feeds";
 import type { MarketingTags } from "@/lib/analytics/tags";
+import type { SiteVerification } from "@/lib/seo/verification";
 
 export type CurrentUser = components["schemas"]["CurrentUser"];
 export type ExternalLoginsView = components["schemas"]["ExternalLoginsView"];
@@ -100,6 +101,11 @@ export function getMarketingTagsAdmin(fetchImpl: typeof fetch = fetch): Promise<
   return getForUser<MarketingTags>("/api/v1/admin/settings/tags", fetchImpl);
 }
 
+/** The Search Console and Bing verification codes, or null. */
+export function getSiteVerificationAdmin(fetchImpl: typeof fetch = fetch): Promise<SiteVerification | null> {
+  return getForUser<SiteVerification>("/api/v1/admin/settings/verification", fetchImpl);
+}
+
 /** The shop's visit statistics for a period (query from analyticsQuery), or null. */
 export function getAnalytics(query: string, fetchImpl: typeof fetch = fetch): Promise<AnalyticsReport | null> {
   return getForUser<AnalyticsReport>(`/api/v1/admin/analytics${query}`, fetchImpl);
@@ -177,6 +183,13 @@ export function getSynonyms(fetchImpl: typeof fetch = fetch): Promise<SynonymLis
 /** Every redirect with its usage (admin). */
 export function getRedirects(fetchImpl: typeof fetch = fetch): Promise<RedirectView[] | null> {
   return getForUser<RedirectView[]>("/api/v1/admin/seo/redirects", fetchImpl);
+}
+
+export type LongTitleReport = components["schemas"]["LongTitleReport"];
+
+/** Product pages whose title search results would cut (admin, catalog.manage). */
+export function getLongTitles(fetchImpl: typeof fetch = fetch): Promise<LongTitleReport | null> {
+  return getForUser<LongTitleReport>("/api/v1/admin/seo/long-titles", fetchImpl);
 }
 
 export type WarehouseView = components["schemas"]["WarehouseView"];

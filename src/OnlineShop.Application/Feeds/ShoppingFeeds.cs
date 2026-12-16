@@ -8,13 +8,18 @@ using OnlineShop.Application.Pricing;
 namespace OnlineShop.Application.Feeds;
 
 /// <summary>Where Google and Meta differ in the same RSS 2.0 format.</summary>
-public sealed record ShoppingDialect(string InStock, string OutOfStock, bool IdentifierExists, bool DescriptionRequired)
+/// <param name="BrandRequired">The catalogue refuses items without a brand, GTIN or MPN and has no identifier_exists: the
+/// shop's name is then the brand (Meta).</param>
+public sealed record ShoppingDialect(string InStock, string OutOfStock, bool IdentifierExists, bool DescriptionRequired, bool BrandRequired)
 {
     /// <summary>Google Merchant Center product data specification.</summary>
-    public static ShoppingDialect Google { get; } = new("in_stock", "out_of_stock", IdentifierExists: true, DescriptionRequired: false);
+    public static ShoppingDialect Google { get; } = new("in_stock", "out_of_stock", IdentifierExists: true, DescriptionRequired: false, BrandRequired: false);
 
-    /// <summary>Meta (Facebook/Instagram) catalogue: same tags, availability with a space, a description always.</summary>
-    public static ShoppingDialect Meta { get; } = new("in stock", "out of stock", IdentifierExists: false, DescriptionRequired: true);
+    /// <summary>
+    /// Meta (Facebook/Instagram) catalogue: same tags, availability with a space, a description always, a brand (or GTIN/MPN)
+    /// always.
+    /// </summary>
+    public static ShoppingDialect Meta { get; } = new("in stock", "out of stock", IdentifierExists: false, DescriptionRequired: true, BrandRequired: true);
 }
 
 /// <summary>
@@ -53,14 +58,14 @@ public static class ShoppingFeedXml
             xml.WriteElementString("link", homeUrl);
             xml.WriteElementString("description", shopName);
             foreach (var item in items)
-                WriteItem(xml, item, currency, dialect, nowUtc);
+                WriteItem(xml, item, currency, dialect, shopName, nowUtc);
             xml.WriteEndElement();
             xml.WriteEndElement();
         }
         return output.ToString();
     }
 
-    private static void WriteItem(XmlWriter xml, FeedItem item, PublicCurrency currency, ShoppingDialect dialect, DateTime nowUtc)
+    private static void WriteItem(XmlWriter xml, FeedItem item, PublicCurrency currency, ShoppingDialect dialect, string shopName, DateTime nowUtc)
     {
         void G(string name, string? value)
         {
@@ -91,7 +96,7 @@ public static class ShoppingFeedXml
             G("price", Money(item.Price, currency));
         }
         G("condition", "new");
-        G("brand", item.Brand);
+        G("brand", item.Brand ?? (dialect.BrandRequired && item.Gtin is null && item.Mpn is null ? shopName : null));
         G("gtin", item.Gtin);
         G("mpn", item.Mpn);
         // Google asks for "no" when a product has no barcode and no brand + part number (made by the shop, say).

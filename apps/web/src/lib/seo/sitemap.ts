@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import type { SitemapKind } from "@/lib/api/storefront";
 import type { Locale } from "@/lib/i18n/config";
 import { buildAlternates } from "./config";
 
@@ -35,6 +36,16 @@ export type SitemapSource = {
 export const sitemapIds = ["pages", "products", "categories", "brands", "landing", "posts", "content"] as const;
 export type SitemapId = (typeof sitemapIds)[number];
 
+/** The API's kind of page each part lists. */
+export const sitemapKinds: Record<Exclude<SitemapId, "pages">, SitemapKind> = {
+  products: "Products",
+  categories: "Categories",
+  brands: "Brands",
+  landing: "Landing",
+  posts: "Posts",
+  content: "Pages",
+};
+
 /** The most product sitemaps (the API's SitemapService.MaxProductPages): "products", then "products-2" and on. */
 export const maxProductPages = 50;
 
@@ -60,10 +71,13 @@ export function sitemapPart(id: string): { kind: Exclude<SitemapId, "pages">; pa
 /**
  * The sitemap index (docs/SEO-MARKETING.md §6): the address of every part, the products in as many pages as they need.
  * @param productPages how many product sitemaps there are (the API's /catalog/sitemap)
+ * @param empty the kinds without any page: left out (search engines report an empty sitemap; the home pages always stay)
  */
-export function sitemapIndexXml(site: string, productPages = 1): string {
+export function sitemapIndexXml(site: string, productPages = 1, empty: readonly string[] = []): string {
   const pages = Math.min(Math.max(1, Math.floor(productPages)), maxProductPages);
-  const ids = sitemapIds.flatMap((id) => (id === "products" ? Array.from({ length: pages }, (_, i) => productPageId(i + 1)) : [id]));
+  const ids = sitemapIds
+    .filter((id) => id === "pages" || !empty.includes(sitemapKinds[id]))
+    .flatMap((id) => (id === "products" ? Array.from({ length: pages }, (_, i) => productPageId(i + 1)) : [id]));
   const parts = ids.map((id) => `  <sitemap><loc>${site}/sitemaps/sitemap/${id}.xml</loc></sitemap>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${parts}\n</sitemapindex>\n`;
 }

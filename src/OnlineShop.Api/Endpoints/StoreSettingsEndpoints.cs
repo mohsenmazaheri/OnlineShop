@@ -35,6 +35,16 @@ public static class StoreSettingsEndpoints
             .WithName("SaveMarketingTags")
             .WithSummary("Change the marketing tags; in effect at once (empty = off).");
 
+        admin.MapGet("/verification", async (StoreSettingsService settings, CancellationToken ct) => TypedResults.Ok(await settings.GetVerificationAsync(ct)))
+            .WithName("GetSiteVerification")
+            .WithSummary("The Google Search Console and Bing Webmaster Tools verification codes every storefront page carries.");
+
+        admin.MapPut("/verification", async (SiteVerification request, StoreSettingsService settings, CancellationToken ct) =>
+                TypedResults.Ok(await settings.SaveVerificationAsync(request, ct)))
+            .Validate<SiteVerification>()
+            .WithName("SaveSiteVerification")
+            .WithSummary("Change the site verification codes (a pasted meta tag is reduced to its code); in effect at once (empty = none).");
+
         admin.MapGet("/badges", async (TrustBadgeService badges, CancellationToken ct) => TypedResults.Ok(await badges.ListAsync(ct)))
             .WithName("GetTrustBadges")
             .WithSummary("The trust seals shown in the storefront's footer.");

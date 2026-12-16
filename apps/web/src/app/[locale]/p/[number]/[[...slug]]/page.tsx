@@ -6,7 +6,7 @@ import { TrackEvent } from "@/components/analytics/TrackEvent";
 import { itemsEvent, shopItem } from "@/lib/analytics/events";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { firstParam } from "@/lib/account/page-helpers";
-import { getProduct, getProductReviews } from "@/lib/api/storefront";
+import { getOfferTerms, getProduct, getProductReviews } from "@/lib/api/storefront";
 import { productPath } from "@/lib/catalog/product-path";
 import { imageVariant } from "@/lib/media/image";
 import { convertAmount, isIsoCurrency, type DisplayCurrency } from "@/lib/currency/display";
@@ -14,7 +14,7 @@ import { loadDisplayCurrency } from "@/lib/currency/load";
 import { currencyName } from "@/lib/i18n/display-names";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { absoluteUrl, jsonLdScript, productAlternates, productJsonLd } from "@/lib/seo/product";
+import { absoluteUrl, jsonLdScript, productAlternates, productBreadcrumbJsonLd, productJsonLd } from "@/lib/seo/product";
 import { siteUrl } from "@/lib/seo/config";
 import { loadStore } from "@/lib/store/load";
 
@@ -72,10 +72,11 @@ async function Product({ params, searchParams }: { params: Params; searchParams:
   const { locale, store, product } = data;
   // ?reviews=N pages through the reviews (the canonical stays the plain product address).
   const reviewPage = Math.min(1000, Math.max(1, Number.parseInt(firstParam((await searchParams).reviews), 10) || 1));
-  const [dict, { money }, reviews] = await Promise.all([
+  const [dict, { money }, reviews, terms] = await Promise.all([
     getDictionary(locale as Locale),
     loadDisplayCurrency(locale, store.currency),
     getProductReviews(product.number, reviewPage).catch(() => null),
+    getOfferTerms().catch(() => null),
   ]);
   const path = productPath(locale, product.number, product.slug);
   const pageUrl = `${siteUrl()}${path}`;
@@ -92,7 +93,11 @@ async function Product({ params, searchParams }: { params: Params; searchParams:
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdScript(productJsonLd(product, pageUrl, offer.currency, siteUrl(), offer.priceOf, { items: shown })) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(productJsonLd(product, pageUrl, offer.currency, siteUrl(), offer.priceOf, { items: shown }, terms)) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(productBreadcrumbJsonLd(product, locale, siteUrl(), dict.product.home, pageUrl)) }}
       />
       <TrackEvent event={itemsEvent("view_item", store.currency, [shopItem({ number: product.number, name: product.name, price: product.price })])} />
       <ProductView product={product} locale={locale} money={money} baseName={currencyName(money.base, locale)} texts={dict.product} cartErrors={dict.cart.errors} />

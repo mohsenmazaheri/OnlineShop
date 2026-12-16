@@ -19,13 +19,17 @@ public sealed record StoreSettingsValues(
     IReadOnlyList<string> DisabledGateways,
     bool CookieConsent = false,
     MarketingTags? Tags = null,
-    IReadOnlyList<string>? FeedsOff = null)
+    IReadOnlyList<string>? FeedsOff = null,
+    SiteVerification? Verification = null)
 {
     /// <summary>The product feeds the admin turned off (all are on until then).</summary>
     public IReadOnlyList<string> DisabledFeeds => FeedsOff ?? [];
 
     /// <summary>The marketing tags (none until the admin sets some).</summary>
     public MarketingTags MarketingTags => Tags ?? MarketingTags.None;
+
+    /// <summary>The Search Console and Bing codes (none until the admin sets them).</summary>
+    public SiteVerification SiteVerification => Verification ?? SiteVerification.None;
 
     public static StoreSettingsValues Defaults { get; } = new(null, null, null, null, null, true, true, true, true, [], []);
 }

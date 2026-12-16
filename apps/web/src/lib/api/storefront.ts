@@ -123,6 +123,15 @@ export async function getSitemapEntries(kind: SitemapKind, page = 1): Promise<Si
 }
 
 export type SitemapParts = components["schemas"]["SitemapParts"];
+export type OfferTerms = components["schemas"]["OfferTerms"];
+
+/** The delivery methods and return window every offer promises (product structured data); cleared with the store. */
+export async function getOfferTerms(): Promise<OfferTerms> {
+  "use cache";
+  cacheTag(cacheTags.store);
+  cacheLife("hours");
+  return apiGet<OfferTerms>("/api/v1/catalog/offer-terms");
+}
 
 /** How many product sitemaps the index lists. */
 export async function getSitemapParts(): Promise<SitemapParts> {

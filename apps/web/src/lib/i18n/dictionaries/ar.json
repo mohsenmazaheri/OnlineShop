@@ -528,7 +528,9 @@
       "tag_ga4_invalid": "معرّف GA4 يشبه G-XXXXXXXXXX.",
       "tag_pixel_invalid": "معرّف Meta Pixel أرقام فقط.",
       "tag_matomo_url_invalid": "يجب أن يبدأ عنوان Matomo بـ https وألا يحتوي على معاملات.",
-      "tag_matomo_site_invalid": "يحتاج Matomo إلى العنوان ومعرّف الموقع الرقمي معًا."
+      "tag_matomo_site_invalid": "يحتاج Matomo إلى العنوان ومعرّف الموقع الرقمي معًا.",
+      "verification_google_invalid": "رمز Google يحتوي على أحرف لاتينية وأرقام و- و_ فقط (أو الصق وسم meta كاملًا).",
+      "verification_bing_invalid": "رمز Bing يحتوي على أحرف لاتينية وأرقام و- و_ فقط (أو الصق وسم meta كاملًا)."
     },
     "brandingIntro": "تُطبَّق التغييرات على المتجر فورًا دون إعادة بناء.",
     "brandColor": "اللون الرئيسي",
@@ -1079,6 +1081,11 @@
     "reservationConfirmRelease": "تحرير كل ما يحجزه «{reference}»؟",
     "stockReserved": "{count} محجوز",
     "stockAvailable": "{count} متاح",
+    "longTitlesTitle": "عناوين الصفحات الطويلة",
+    "longTitlesIntro": "عنوان {count} من صفحات المنتجات (مع اسم المتجر) أطول من {limit} حرفًا، فتقصّه نتائج البحث. اختصر «عنوان البحث» للمنتج (في محركات البحث).",
+    "longTitlesFirst": "عُرض أطول {shown} منها.",
+    "longTitlesLength": "{length} حرفًا",
+    "longTitlesNone": "كل عناوين صفحات المنتجات تتسع في {limit} حرفًا.",
     "searchIndexTitle": "فهرس البحث",
     "searchIndexIntro": "يقرأ البحث نصًا مُعدًّا لكل منتج بكل لغة. تصل تغييرات الكتالوج خلال ثوانٍ. أعد البناء إن بدت النتائج قديمة.",
     "searchIndexStatus": "{documents} مستند بحث، {pending} تغييرات في الانتظار",
@@ -1564,6 +1571,10 @@
     "settingsTagPixel": "معرّف Meta Pixel",
     "settingsTagMatomoUrl": "عنوان Matomo",
     "settingsTagMatomoSite": "معرّف الموقع في Matomo",
+    "settingsVerification": "التحقق لدى محركات البحث",
+    "settingsVerificationHint": "أدخل رموز التحقق من Google Search Console وBing Webmaster Tools (أو الصق وسم meta كاملًا). تحملها كل صفحات المتجر؛ الحقل الفارغ يعني بلا رمز.",
+    "settingsVerificationGoogle": "رمز Google Search Console",
+    "settingsVerificationBing": "رمز Bing Webmaster Tools",
     "analyticsErrors": {
       "range_invalid": "يجب أن تسير الفترة إلى الأمام وألا تتجاوز 366 يومًا."
     },

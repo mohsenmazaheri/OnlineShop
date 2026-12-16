@@ -1,17 +1,8 @@
 import type { MetadataRoute } from "next";
-import { getSitemapEntries, type SitemapKind } from "@/lib/api/storefront";
-import { allSitemapIds, buildSitemap, entriesSitemap, sitemapPart, type SitemapId } from "@/lib/seo/sitemap";
+import { getSitemapEntries } from "@/lib/api/storefront";
+import { allSitemapIds, buildSitemap, entriesSitemap, sitemapKinds, sitemapPart } from "@/lib/seo/sitemap";
 import { siteUrl } from "@/lib/seo/config";
 import { loadStore } from "@/lib/store/load";
-
-const kinds: Record<Exclude<SitemapId, "pages">, SitemapKind> = {
-  products: "Products",
-  categories: "Categories",
-  brands: "Brands",
-  landing: "Landing",
-  posts: "Posts",
-  content: "Pages",
-};
 
 /** The parts of the sitemap index at /sitemap.xml: /sitemaps/sitemap/{id}.xml (products in pages: products-2, …). */
 export function generateSitemaps() {
@@ -27,6 +18,6 @@ export default async function sitemap({ id }: { id: Promise<string> }): Promise<
   const part = sitemapPart(await id);
   const store = await loadStore();
   if (!part) return buildSitemap(["/", "/blog", "/contact"], store.locales, store.defaultLocale);
-  const entries = await getSitemapEntries(kinds[part.kind], part.page).catch(() => []);
+  const entries = await getSitemapEntries(sitemapKinds[part.kind], part.page).catch(() => []);
   return entriesSitemap(entries, store.defaultLocale, siteUrl());
 }

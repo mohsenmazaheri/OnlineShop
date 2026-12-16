@@ -4,6 +4,7 @@ import { brandOf } from "@/lib/catalog/specs";
 import { optionOf, variantLabel } from "@/lib/catalog/variants";
 import { productPath } from "@/lib/catalog/product-path";
 import type { Locale } from "@/lib/i18n/config";
+import { offerTermsJsonLd, type OfferTerms } from "@/lib/seo/offer-terms";
 
 type Alternates = NonNullable<Metadata["alternates"]>;
 
@@ -55,6 +56,7 @@ export function productJsonLd(
   siteUrl: string,
   priceOf: (basePrice: number) => number = (p) => p,
   reviews: JsonLdReviews = { items: [] },
+  terms: OfferTerms | null = null,
 ) {
   const brand = product.brand?.name ?? brandOf(product.specs);
   const image = product.images.map((i) => absoluteUrl(siteUrl, i.url));
@@ -67,6 +69,8 @@ export function productJsonLd(
     itemCondition: "https://schema.org/NewCondition",
     // A special offer: the price is valid until the offer ends.
     ...(product.saleEndsUtc ? { priceValidUntil: product.saleEndsUtc.slice(0, 10) } : {}),
+    // Delivery to the shop's countries and its return window (variants weigh what the product weighs, as at checkout).
+    ...offerTermsJsonLd(terms, price, product.weightGrams, currency, priceOf),
   });
   // Each video as a VideoObject about this product (thumbnail: its poster, else the main image).
   const videos = product.videos.map((video) => {
@@ -149,4 +153,29 @@ export function isoDuration(seconds: number): string {
 /** JSON for a <script type="application/ld+json">: "<" escaped so product text can never close the script tag. */
 export function jsonLdScript(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+/** The product's place in the shop as the page shows it (category, subcategory), with their listing addresses. */
+export function productCrumbs(locale: string, product: Pick<ProductDetail, "category" | "subCategory">): { name: string; path: string }[] {
+  const category = `/${locale}/c/${product.category.slug}`;
+  return [
+    { name: product.category.name, path: category },
+    { name: product.subCategory.name, path: `${category}/${product.subCategory.slug}` },
+  ];
+}
+
+/** schema.org BreadcrumbList matching the page's trail: home, category, subcategory, the product itself. */
+export function productBreadcrumbJsonLd(
+  product: Pick<ProductDetail, "name" | "category" | "subCategory">,
+  locale: string,
+  siteUrl: string,
+  homeName: string,
+  pageUrl: string,
+) {
+  const crumbs = [{ name: homeName, url: `${siteUrl}/${locale}` }, ...productCrumbs(locale, product).map((c) => ({ name: c.name, url: `${siteUrl}${c.path}` })), { name: product.name, url: pageUrl }];
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: c.url })),
+  };
 }

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using OnlineShop.Application.Catalog;
 using OnlineShop.Application.Common;
 using OnlineShop.Application.Media;
+using OnlineShop.Application.Seo;
 using OnlineShop.Domain.Content;
 
 namespace OnlineShop.Application.Content;
@@ -20,7 +21,7 @@ public sealed class ContentService(IApplicationDbContext db, IProductQueries pro
     public static readonly IReadOnlySet<string> ReservedSlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "account", "admin", "api", "b", "blog", "c", "cart", "checkout", "compare", "contact", "currency", "l", "newsletter", "offline", "order", "p", "search",
-        "sitemap", "sitemaps", "manifest", "robots", "icon", "apple-icon", "sw", "unsubscribe",
+        "sitemap", "sitemaps", "manifest", "robots", "icon", "apple-icon", "sw", "unsubscribe", PublicPathService.MissingRoute,
     };
 
     private StoreOptions Store => store.Value;
@@ -97,6 +98,10 @@ public sealed class ContentService(IApplicationDbContext db, IProductQueries pro
     }
 
     /// <summary>A published post or page by its slug in any language, shown in <paramref name="locale"/>.</summary>
+    /// <summary>Whether a published post or page has this slug in any language (what <see cref="GetAsync"/> finds).</summary>
+    public Task<bool> ExistsAsync(ContentKind kind, string slug, CancellationToken cancellationToken = default) =>
+        Published(clock.GetUtcNow().UtcDateTime).AnyAsync(p => p.Kind == kind && (p.Slug == slug || p.Translations.Any(t => t.Slug == slug)), cancellationToken);
+
     public async Task<Result<ContentArticle>> GetAsync(ContentKind kind, string slug, string locale, CancellationToken cancellationToken = default)
     {
         var now = clock.GetUtcNow().UtcDateTime;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProductDetail } from "@/lib/api/storefront";
-import { absoluteUrl, isoDuration, jsonLdScript, productAlternates, productJsonLd } from "./product";
+import { absoluteUrl, isoDuration, jsonLdScript, productAlternates, productBreadcrumbJsonLd, productCrumbs, productJsonLd } from "./product";
 
 const site = "https://shop.example.com";
 
@@ -171,5 +171,24 @@ describe("absoluteUrl", () => {
     expect(absoluteUrl(site, "https://cdn.example.com/a.png")).toBe("https://cdn.example.com/a.png");
     expect(absoluteUrl(site, "/demo/a.svg")).toBe(`${site}/demo/a.svg`);
     expect(absoluteUrl(site, "demo/a.svg")).toBe(`${site}/demo/a.svg`);
+  });
+});
+
+describe("product breadcrumbs", () => {
+  it("lead from home through the category and subcategory listings to the product", () => {
+    expect(productCrumbs("en", product)).toEqual([
+      { name: "Electronics", path: "/en/c/electronics" },
+      { name: "Phones", path: "/en/c/electronics/phones" },
+    ]);
+    expect(productBreadcrumbJsonLd(product, "en", "https://shop.test", "Home", "https://shop.test/en/p/1001/orvia-x1")).toEqual({
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://shop.test/en" },
+        { "@type": "ListItem", position: 2, name: "Electronics", item: "https://shop.test/en/c/electronics" },
+        { "@type": "ListItem", position: 3, name: "Phones", item: "https://shop.test/en/c/electronics/phones" },
+        { "@type": "ListItem", position: 4, name: "Orvia X1", item: "https://shop.test/en/p/1001/orvia-x1" },
+      ],
+    });
   });
 });
