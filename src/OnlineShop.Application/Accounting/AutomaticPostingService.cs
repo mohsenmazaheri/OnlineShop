@@ -6,6 +6,7 @@ using OnlineShop.Application.Sales;
 using OnlineShop.Domain.Accounting;
 using OnlineShop.Domain.Inventory;
 using OnlineShop.Domain.Sales;
+using OnlineShop.Application.Settings;
 
 namespace OnlineShop.Application.Accounting;
 
@@ -41,7 +42,7 @@ public sealed record SaleSource(
 /// Amounts in another currency are booked in the base currency at the order's rate (the line keeps the original).
 /// </summary>
 public sealed partial class AutomaticPostingService(
-    IApplicationDbContext db, LedgerService ledger, IOptions<StoreOptions> store, TimeProvider clock, ILogger<AutomaticPostingService> logger)
+    IApplicationDbContext db, LedgerService ledger, IOptions<StoreOptions> store, TimeProvider clock, StoreTime time, ILogger<AutomaticPostingService> logger)
 {
     public const int BatchSize = 200;
 
@@ -120,7 +121,7 @@ public sealed partial class AutomaticPostingService(
             var lines = SaleLines(sale, Math.Max(0, cost), online, store.Value.Currency);
             if (!lines.Any(l => l.Debit > 0))
                 continue;
-            var entry = new AutomaticEntry($"order:{sale.OrderNumber}:paid", Ledger.ToDate(sale.IssuedUtc),
+            var entry = new AutomaticEntry($"order:{sale.OrderNumber}:paid", time.DateOf(sale.IssuedUtc),
                 Text(Texts.Sale, sale.OrderNumber, sale.InvoiceNumber), lines, EntrySources.Sale, sale.OrderId);
             if (await BookAsync(entry, cancellationToken))
                 booked++;
@@ -183,7 +184,7 @@ public sealed partial class AutomaticPostingService(
         {
             var amount = ToBase(p.Amount, p.ExchangeRate);
             var foreign = p.Currency != store.Value.Currency;
-            var entry = new AutomaticEntry($"payment:{p.Id:N}:deposit", Ledger.ToDate(p.CompletedUtc!.Value), Text(Texts.Deposit, p.Number),
+            var entry = new AutomaticEntry($"payment:{p.Id:N}:deposit", time.DateOf(p.CompletedUtc!.Value), Text(Texts.Deposit, p.Number),
             [
                 new(AccountRoles.Gateways, amount, 0, Currency: foreign ? p.Currency : null, CurrencyAmount: foreign ? p.Amount : null, ExchangeRate: foreign ? p.ExchangeRate : null),
                 new(AccountRoles.CustomerDeposits, 0, amount),
@@ -211,7 +212,7 @@ public sealed partial class AutomaticPostingService(
             var amount = ToBase(r.Amount, r.ExchangeRate);
             var foreign = r.Currency != store.Value.Currency;
             // A sale is paid back as a sales return; money of an order that could not take it leaves the deposit.
-            var entry = new AutomaticEntry($"refund:{r.Id:N}", Ledger.ToDate(r.CreatedUtc), Text(Texts.Refund, r.Number),
+            var entry = new AutomaticEntry($"refund:{r.Id:N}", time.DateOf(r.CreatedUtc), Text(Texts.Refund, r.Number),
             [
                 new(r.Invoiced ? AccountRoles.SalesReturns : AccountRoles.CustomerDeposits, amount, 0),
                 new(r.PaymentId is null ? AccountRoles.Bank : AccountRoles.Gateways, 0, amount,
@@ -238,7 +239,7 @@ public sealed partial class AutomaticPostingService(
             var lines = StockLines(movement);
             if (lines.Count == 0)
                 continue;
-            var entry = new AutomaticEntry($"stock:{movement.Id:N}", Ledger.ToDate(movement.CreatedUtc),
+            var entry = new AutomaticEntry($"stock:{movement.Id:N}", time.DateOf(movement.CreatedUtc),
                 Text(Texts.Stock, KindText(movement.Kind), movement.Reference ?? ""), lines, EntrySources.Stock, movement.Id);
             if (await BookAsync(entry, cancellationToken))
                 booked++;

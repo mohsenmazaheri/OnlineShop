@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Accounts;
+using OnlineShop.Application.Settings;
 
 namespace OnlineShop.Infrastructure.Identity;
 
@@ -57,8 +58,11 @@ public static class ExternalSchemes
 }
 
 /// <summary>Providers with credentials, read at runtime (settings can change between deployments of the same image).</summary>
-public sealed class ConfiguredExternalProviders(IOptionsMonitor<ExternalLoginOptions> options) : IExternalLoginProviders
+public sealed class ConfiguredExternalProviders(IOptionsMonitor<ExternalLoginOptions> options, IStoreSettings settings) : IExternalLoginProviders
 {
-    public IReadOnlyList<string> Enabled =>
+    public IReadOnlyList<string> Configured =>
         ExternalProviders.All.Where(p => options.CurrentValue.For(p).IsConfigured).ToList();
+
+    /// <summary>Configured and not turned off by the admin.</summary>
+    public IReadOnlyList<string> Enabled => Configured.Where(settings.LoginOn).ToList();
 }

@@ -5,6 +5,7 @@ using OnlineShop.Application.Authorization;
 using OnlineShop.Application.Common;
 using OnlineShop.Application.Notifications;
 using OnlineShop.Domain.Staff;
+using OnlineShop.Application.Settings;
 
 namespace OnlineShop.Application.Staff;
 
@@ -19,6 +20,7 @@ public sealed class StaffService(
     LoginIdentifierParser identifiers,
     IEmailSender email,
     IOptions<StoreOptions> store,
+    IStoreSettings settings,
     TimeProvider clock)
 {
     public async Task<StaffOverview> GetOverviewAsync(CancellationToken cancellationToken = default)
@@ -231,7 +233,7 @@ public sealed class StaffService(
             ? requestedLocale
             : options.DefaultLocale;
         var link = new Uri($"{options.PublicUrl.TrimEnd('/')}/{locale}/account");
-        await email.SendAsync(EmailTemplates.Render(EmailTemplate.StaffInvitation, locale, options.DefaultLocale, to, options.Name, link), cancellationToken);
+        await email.SendAsync(EmailTemplates.Render(EmailTemplate.StaffInvitation, locale, options.DefaultLocale, to, settings.Name, link), cancellationToken);
     }
 
     private void Audit(string actorId, StaffAuditAction action, string? targetUserId, string? targetIdentifier, string? details) =>

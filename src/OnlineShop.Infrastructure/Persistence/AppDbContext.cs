@@ -85,6 +85,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Currency> Currencies => Set<Currency>();
     public DbSet<LocaleCurrency> LocaleCurrencies => Set<LocaleCurrency>();
     public DbSet<StoreBranding> StoreBranding => Set<StoreBranding>();
+    public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
     public DbSet<TaxSettings> TaxSettings => Set<TaxSettings>();
     public DbSet<ShippingMethod> ShippingMethods => Set<ShippingMethod>();
     public DbSet<DiscountCode> DiscountCodes => Set<DiscountCode>();
@@ -493,6 +494,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.HomeLayout).HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.LogoUrl).HasMaxLength(2048);
             e.Property(x => x.HeroImageUrl).HasMaxLength(2048);
+        });
+        b.Entity<StoreSettings>(e =>
+        {
+            e.ToTable("store_settings");
+            e.Property(x => x.Name).HasMaxLength(Domain.Settings.StoreSettings.NameMaxLength);
+            e.Property(x => x.ContactEmail).HasMaxLength(Domain.Settings.StoreSettings.EmailMaxLength);
+            e.Property(x => x.ContactPhone).HasMaxLength(Domain.Settings.StoreSettings.PhoneMaxLength);
+            e.Property(x => x.Address).HasMaxLength(Domain.Settings.StoreSettings.AddressMaxLength);
+            e.Property(x => x.TimeZone).HasMaxLength(Domain.Settings.StoreSettings.TimeZoneMaxLength);
+            e.Property(x => x.DisabledLogins).HasMaxLength(Domain.Settings.StoreSettings.KeysMaxLength);
+            e.Property(x => x.DisabledGateways).HasMaxLength(Domain.Settings.StoreSettings.KeysMaxLength);
         });
         b.Entity<TaxSettings>(e =>
         {

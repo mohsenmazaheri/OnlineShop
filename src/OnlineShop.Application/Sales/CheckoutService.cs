@@ -8,6 +8,7 @@ using OnlineShop.Application.Notifications;
 using OnlineShop.Application.Payments;
 using OnlineShop.Application.Pricing;
 using OnlineShop.Domain.Sales;
+using OnlineShop.Application.Settings;
 
 namespace OnlineShop.Application.Sales;
 
@@ -38,7 +39,8 @@ public sealed class CheckoutService(
     CurrencyService currencies,
     IEnumerable<IPaymentGateway> gateways,
     TimeProvider clock,
-    IOptions<StoreOptions> store)
+    IOptions<StoreOptions> store,
+    IStoreSettings storeSettings)
 {
     public const long FirstOrderNumber = 1001;
 
@@ -52,7 +54,7 @@ public sealed class CheckoutService(
         var settings = await currencies.GetPublicAsync(cancellationToken);
         var baseCode = store.Value.Currency;
         return settings.Currencies
-            .Select(c => (Currency: c, Gateways: PaymentService.Offered(gateways, c.Code)))
+            .Select(c => (Currency: c, Gateways: PaymentService.Offered(gateways, storeSettings, c.Code)))
             .Where(c => c.Currency.Code == baseCode || c.Gateways.Count > 0)
             .OrderBy(c => c.Currency.Code == baseCode ? 0 : 1)
             .Select(c => new CheckoutCurrency(c.Currency.Code, c.Currency.Symbol, c.Currency.Decimals, c.Currency.RoundingStep, c.Currency.Rate, c.Gateways))
@@ -88,7 +90,7 @@ public sealed class CheckoutService(
         }
         var priced = await PriceAsync(cart, null, null, null, new DiscountCustomer(owner.UserId, null, null), locale, null, cancellationToken);
         return new CheckoutView(
-            cart.View, owner.UserId is not null, store.Value.GuestCheckout, owner.UserId is null && !sms.IsEnabled, contact, book,
+            cart.View, owner.UserId is not null, storeSettings.GuestCheckout, owner.UserId is null && !sms.IsEnabled, contact, book,
             store.Value.ShippingCountryList, priced.Options, await taxes.GetAsync(cancellationToken), await CurrenciesAsync(cancellationToken));
     }
 
@@ -109,7 +111,7 @@ public sealed class CheckoutService(
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(request);
         var userId = owner.UserId;
-        if (userId is null && !store.Value.GuestCheckout)
+        if (userId is null && !storeSettings.GuestCheckout)
             return AppError.Forbidden(CheckoutErrors.SignInRequired, "Sign in to order.");
 
         var cart = await carts.GetForCheckoutAsync(owner, locale, cancellationToken);

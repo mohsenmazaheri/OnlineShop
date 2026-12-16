@@ -164,12 +164,15 @@ app.MapTwoFactorEndpoints();
 app.MapProfileEndpoints();
 app.MapAddressEndpoints();
 app.MapStaffEndpoints();
+app.MapStoreSettingsEndpoints();
 
 // Build-time OpenAPI generation starts the app without a database: skip migrations and seeding there.
 if (!isOpenApiGeneration)
 {
     using var scope = app.Services.CreateScope();
     await scope.ServiceProvider.GetRequiredService<DataSeeder>().SeedAsync();
+    // The admin's store settings are in effect from the first request on (StoreSettingsWorker keeps them fresh).
+    await scope.ServiceProvider.GetRequiredService<OnlineShop.Application.Settings.StoreSettingsService>().LoadAsync();
 }
 
 await app.RunAsync();

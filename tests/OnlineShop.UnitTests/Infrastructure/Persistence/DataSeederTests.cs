@@ -174,7 +174,8 @@ public sealed class DataSeederTests : IDisposable
             new CurrencySeeder(db, Options.Create(new StoreOptions { Locales = "fa,en", Currency = "IRR", PublicUrl = "http://localhost:3000" })),
             TestLedger.For(db, new StoreOptions { Locales = "fa", PublicUrl = "http://localhost:3000" }),
             new OnlineShop.Application.Accounting.LedgerService(
-                db, new FixedCurrentUser(null), Options.Create(new StoreOptions { Locales = "fa", DefaultLocale = "fa", PublicUrl = "http://localhost:3000" }), _database.Clock));
+                db, new FixedCurrentUser(null), Options.Create(new StoreOptions { Locales = "fa", DefaultLocale = "fa", PublicUrl = "http://localhost:3000" }), _database.Clock,
+                TestStoreSettings.Time(_database.Clock)));
 
         await seeder.SeedAsync();
     }

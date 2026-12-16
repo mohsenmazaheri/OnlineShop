@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Common;
+using OnlineShop.Application.Settings;
 
 namespace OnlineShop.Application.Accounts;
 
@@ -11,7 +12,7 @@ namespace OnlineShop.Application.Accounts;
 public sealed class TwoFactorService(
     ITwoFactorIdentity twoFactor,
     IAccountIdentity identity,
-    IOptions<StoreOptions> store,
+    IStoreSettings settings,
     IOptionsMonitor<SecurityOptions> security)
 {
     public async Task<Result<TwoFactorStatus>> GetStatusAsync(string userId)
@@ -30,7 +31,7 @@ public sealed class TwoFactorService(
         var key = await twoFactor.GetOrCreateAuthenticatorKeyAsync(userId);
         var user = await identity.FindAsync(userId);
         var label = user?.Email ?? user?.PhoneNumber ?? user?.DisplayName ?? userId;
-        return new AuthenticatorSetup(FormatKey(key), AuthenticatorUri(store.Value.Name, label, key));
+        return new AuthenticatorSetup(FormatKey(key), AuthenticatorUri(settings.Name, label, key));
     }
 
     /// <summary>Turns it on once the user proves the app works with a first code; returns the recovery codes (shown once).</summary>

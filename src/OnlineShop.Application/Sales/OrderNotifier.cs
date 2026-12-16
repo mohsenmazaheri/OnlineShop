@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Common;
 using OnlineShop.Application.Notifications;
+using OnlineShop.Application.Settings;
 
 namespace OnlineShop.Application.Sales;
 
@@ -20,6 +21,7 @@ public sealed partial class OrderNotifier(
     IOrderLinks links,
     Customers.PushSubscriptionService push,
     IOptions<StoreOptions> store,
+    IStoreSettings settings,
     ILogger<OrderNotifier> logger)
 {
     /// <summary>The order's page: the account page for customers, the signed link for guests (relative to the language).</summary>
@@ -53,7 +55,7 @@ public sealed partial class OrderNotifier(
         {
             try
             {
-                await email.SendAsync(OrderMessages.Email(notice, locale, order.Email, options.Name, data), cancellationToken);
+                await email.SendAsync(OrderMessages.Email(notice, locale, order.Email, settings.Name, data), cancellationToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -67,7 +69,7 @@ public sealed partial class OrderNotifier(
             var path = $"/{{0}}/{PathFor(order.Id, order.Number, customerId)}";
             await push.NotifyAsync(customerId, browserLocale =>
             {
-                var (title, body) = OrderMessages.Push(notice, browserLocale, options.Name, data);
+                var (title, body) = OrderMessages.Push(notice, browserLocale, settings.Name, data);
                 return new PushMessage(title, body, string.Format(CultureInfo.InvariantCulture, path, browserLocale));
             }, cancellationToken);
         }

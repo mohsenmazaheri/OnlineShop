@@ -5,13 +5,16 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Common;
 using OnlineShop.Application.Notifications;
+using OnlineShop.Application.Settings;
 
 namespace OnlineShop.Infrastructure.Notifications;
 
-/// <summary>SMS is on unless the provider is <see cref="SmsProvider.None"/>.</summary>
-public sealed class ConfiguredSmsCapability(IOptions<SmsOptions> options) : ISmsCapability
+/// <summary>SMS is configured unless the provider is <see cref="SmsProvider.None"/>, and on unless the admin turned it off.</summary>
+public sealed class ConfiguredSmsCapability(IOptions<SmsOptions> options, IStoreSettings settings) : ISmsCapability
 {
-    public bool IsEnabled => options.Value.Provider != SmsProvider.None;
+    public bool IsConfigured => options.Value.Provider != SmsProvider.None;
+
+    public bool IsEnabled => IsConfigured && settings.Values.SmsEnabled;
 }
 
 internal static class IranianNumbers
@@ -22,13 +25,13 @@ internal static class IranianNumbers
 }
 
 /// <summary>Development/testing: writes each message to a text file (and sends nothing).</summary>
-public sealed class PickupSmsSender(IOptions<SmsOptions> options, IOptions<StoreOptions> store, TimeProvider clock) : ISmsSender
+public sealed class PickupSmsSender(IOptions<SmsOptions> options, IOptions<StoreOptions> store, IStoreSettings settings, TimeProvider clock) : ISmsSender
 {
     public async Task SendVerificationCodeAsync(string phoneE164, string code, string locale, CancellationToken cancellationToken = default)
     {
         var directory = Path.GetFullPath(options.Value.PickupDirectory);
         Directory.CreateDirectory(directory);
-        var text = SmsTexts.VerificationCode(locale, store.Value.Name, code, new Uri(store.Value.PublicUrl).Host);
+        var text = SmsTexts.VerificationCode(locale, settings.Name, code, new Uri(store.Value.PublicUrl).Host);
         var file = Path.Combine(directory, $"{clock.GetUtcNow():yyyyMMdd-HHmmss-fff}-{phoneE164.TrimStart('+')}.txt");
         await File.WriteAllTextAsync(file, $"To: {phoneE164}\n\n{text}\n", Encoding.UTF8, cancellationToken);
     }
@@ -37,7 +40,7 @@ public sealed class PickupSmsSender(IOptions<SmsOptions> options, IOptions<Store
     {
         var directory = Path.GetFullPath(options.Value.PickupDirectory);
         Directory.CreateDirectory(directory);
-        var text = OrderMessages.SmsText(notice, locale, store.Value.Name, data);
+        var text = OrderMessages.SmsText(notice, locale, settings.Name, data);
         var file = Path.Combine(directory, $"{clock.GetUtcNow():yyyyMMdd-HHmmss-fff}-{phoneE164.TrimStart('+')}-order.txt");
         await File.WriteAllTextAsync(file, $"To: {phoneE164}\n\n{text}\n", Encoding.UTF8, cancellationToken);
         return true;
@@ -142,16 +145,16 @@ public sealed class SmsIrSmsSender(HttpClient http, IOptions<SmsOptions> options
 }
 
 /// <summary>Twilio Messages API: POST /2010-04-01/Accounts/{sid}/Messages.json with basic auth.</summary>
-public sealed class TwilioSmsSender(HttpClient http, IOptions<SmsOptions> options, IOptions<StoreOptions> store) : ISmsSender
+public sealed class TwilioSmsSender(HttpClient http, IOptions<SmsOptions> options, IOptions<StoreOptions> store, IStoreSettings settings) : ISmsSender
 {
     public const string BaseAddress = "https://api.twilio.com/";
 
     public Task SendVerificationCodeAsync(string phoneE164, string code, string locale, CancellationToken cancellationToken = default) =>
-        SendAsync(phoneE164, SmsTexts.VerificationCode(locale, store.Value.Name, code, new Uri(store.Value.PublicUrl).Host), cancellationToken);
+        SendAsync(phoneE164, SmsTexts.VerificationCode(locale, settings.Name, code, new Uri(store.Value.PublicUrl).Host), cancellationToken);
 
     public async Task<bool> SendOrderUpdateAsync(string phoneE164, OrderNotice notice, OrderMessageData data, string locale, CancellationToken cancellationToken = default)
     {
-        await SendAsync(phoneE164, OrderMessages.SmsText(notice, locale, store.Value.Name, data), cancellationToken);
+        await SendAsync(phoneE164, OrderMessages.SmsText(notice, locale, settings.Name, data), cancellationToken);
         return true;
     }
 

@@ -16,7 +16,7 @@ public sealed class TwoFactorServiceTests
         _identity.Users.Add(new FakeAccountIdentity.User("u1", "ali@example.com", null, "correct horse 42", "fa"));
 
     private TwoFactorService Create(bool requireStaff = false) =>
-        new(_twoFactor, _identity, Options.Create(new StoreOptions { Name = "My Shop" }),
+        new(_twoFactor, _identity, TestStoreSettings.For(new StoreOptions { Name = "My Shop" }),
             new StaticSecurity(new SecurityOptions { RequireStaffTwoFactor = requireStaff }));
 
     [Fact]

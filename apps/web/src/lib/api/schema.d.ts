@@ -3323,6 +3323,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The shop's settings and which sign-in methods, gateways and SMS the deployment offers. */
+        get: operations["GetStoreSettings"];
+        /** Change the shop's settings; in effect at once. */
+        put: operations["SaveStoreSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4289,6 +4307,10 @@ export interface components {
             identifier: string;
             password: string;
             rememberMe: boolean;
+        };
+        MethodSwitch: {
+            on: boolean;
+            available: boolean;
         };
         ModerateReviewRequest: {
             status: components["schemas"]["ReviewStatus"];
@@ -5410,6 +5432,19 @@ export interface components {
             options: components["schemas"]["SpecOptionInput"][];
             better?: components["schemas"]["SpecBetter"];
         };
+        SaveStoreSettingsRequest: {
+            name: null | string;
+            contactEmail: null | string;
+            contactPhone: null | string;
+            address: null | string;
+            timeZone: null | string;
+            emailSignUp: boolean;
+            phoneSignUp: boolean;
+            guestCheckout: boolean;
+            sms: boolean;
+            loginsOff: null | string[];
+            gatewaysOff: null | string[];
+        };
         SaveSupplierRequest: {
             name: string;
             contactName: null | string;
@@ -5487,6 +5522,11 @@ export interface components {
         SetQuantityRequest: {
             /** Format: int32 */
             quantity: number;
+        };
+        SettingSwitch: {
+            key: string;
+            name: string;
+            on: boolean;
         };
         ShipOrderRequest: {
             carrier: string;
@@ -5799,7 +5839,12 @@ export interface components {
             /** Format: int32 */
             pageSize: number;
         };
-        /** @description Store settings the storefront needs; `Currency` is the base currency of all prices (ISO 4217). */
+        StoreContact: {
+            email: null | string;
+            phone: null | string;
+            address: null | string;
+        };
+        /** @description Store settings the storefront needs; `Currency` = base currency (ISO 4217), `TimeZone` = IANA id of the shop's days (null = UTC). */
         StoreInfoResponse: {
             name: string;
             defaultLocale: string;
@@ -5809,6 +5854,22 @@ export interface components {
             signIn: components["schemas"]["SignInMethods"];
             checkout: components["schemas"]["CheckoutSettings"];
             branding: components["schemas"]["BrandingView"];
+            contact: components["schemas"]["StoreContact"];
+            timeZone: null | string;
+        };
+        StoreSettingsView: {
+            name: null | string;
+            configuredName: string;
+            contactEmail: null | string;
+            contactPhone: null | string;
+            address: null | string;
+            timeZone: null | string;
+            emailSignUp: components["schemas"]["MethodSwitch"];
+            phoneSignUp: components["schemas"]["MethodSwitch"];
+            guestCheckout: components["schemas"]["MethodSwitch"];
+            sms: components["schemas"]["MethodSwitch"];
+            logins: components["schemas"]["SettingSwitch"][];
+            gateways: components["schemas"]["SettingSwitch"][];
         };
         SubCategoryNode: {
             /** Format: uuid */
@@ -12754,6 +12815,59 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetStoreSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettingsView"];
+                };
+            };
+        };
+    };
+    SaveStoreSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveStoreSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSettingsView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
         };

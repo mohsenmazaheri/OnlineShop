@@ -24,7 +24,7 @@ public sealed class StaffServiceTests : IDisposable
     {
         _db = _database.CreateContext();
         var store = new StoreOptions { Name = "Shop", Locales = "fa,en", DefaultLocale = "fa", PublicUrl = "https://shop.test", PhoneRegion = "IR" };
-        _service = new StaffService(_db, _identity, new LoginIdentifierParser(new PhoneNumberNormalizer()), _email, Options.Create(store), _database.Clock);
+        _service = new StaffService(_db, _identity, new LoginIdentifierParser(new PhoneNumberNormalizer()), _email, Options.Create(store), TestStoreSettings.For(store), _database.Clock);
 
         // Invitations reference the inviting user (FK), so the admin also exists in the database.
         var admin = TestData.User("owner@shop.test");

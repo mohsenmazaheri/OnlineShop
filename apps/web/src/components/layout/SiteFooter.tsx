@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Locale } from "@/lib/i18n/config";
 import { nativeLanguageName } from "@/lib/i18n/display-names";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { telHref, type StoreContact } from "@/lib/store/settings";
+import { Icon } from "@/components/ui/Icon";
 import { Brand } from "./Brand";
 import { InstallPrompt } from "./InstallPrompt";
 
@@ -16,12 +18,14 @@ type Props = {
   logoUrl?: string | null;
   /** Content pages the admin listed in the footer ("about", "returns"). */
   pages?: readonly { title: string; slug: string }[];
+  /** The shop's contact details from its settings (nothing is shown for what is not set). */
+  contact?: StoreContact;
 };
 
 const linkClass = "flex min-h-9 items-center text-inverse-foreground hover:text-white";
 
 /** The dark band at the bottom of every page: about the shop, the main links, languages and the copyright line. */
-export function SiteFooter({ locale, storeName, locales, description, texts, year, logoUrl, pages = [] }: Props) {
+export function SiteFooter({ locale, storeName, locales, description, texts, year, logoUrl, pages = [], contact }: Props) {
   const shopping = [
     { href: `/${locale}#categories`, label: texts.categories },
     { href: `/${locale}/search`, label: texts.search },
@@ -42,6 +46,28 @@ export function SiteFooter({ locale, storeName, locales, description, texts, yea
           <div className="flex min-w-64 flex-[2] flex-col gap-3">
             <Brand locale={locale} name={storeName} inverse logoUrl={logoUrl} />
             <p className="max-w-sm">{description}</p>
+            {contact && (contact.address || contact.phone || contact.email) && (
+              <address className="flex max-w-sm flex-col gap-1 not-italic" aria-label={texts.contact}>
+                {contact.address && (
+                  <span className="flex items-start gap-2">
+                    <Icon name="pin" size={16} className="mt-0.5 shrink-0" />
+                    <span className="whitespace-pre-line">{contact.address}</span>
+                  </span>
+                )}
+                {contact.phone && (
+                  <a href={telHref(contact.phone)} className="flex min-h-9 items-center gap-2 hover:text-white">
+                    <Icon name="phone" size={16} className="shrink-0" />
+                    <bdi dir="ltr">{contact.phone}</bdi>
+                  </a>
+                )}
+                {contact.email && (
+                  <a href={`mailto:${contact.email}`} className="flex min-h-9 items-center gap-2 hover:text-white">
+                    <Icon name="message" size={16} className="shrink-0" />
+                    <bdi dir="ltr">{contact.email}</bdi>
+                  </a>
+                )}
+              </address>
+            )}
             <div className="max-w-sm">
               <InstallPrompt texts={texts} />
             </div>

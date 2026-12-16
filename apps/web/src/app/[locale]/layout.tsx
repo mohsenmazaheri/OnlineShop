@@ -72,6 +72,7 @@ async function StoreFooter({ locale, dict }: { locale: Locale; dict: Dictionary 
       pages={pages}
       storeName={store.name}
       logoUrl={store.branding.logoUrl}
+      contact={store.contact}
       locales={store.locales}
       description={dict.meta.description}
       texts={dict.footer}

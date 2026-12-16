@@ -22,13 +22,18 @@ internal sealed class SalesKit(SqliteTestDatabase database, StoreOptions store, 
     public FakeWebPushSender Push { get; } = new();
     public FakePaymentGateway Gateway { get; } = new();
 
+    /// <summary>What the admin changed (nothing until a test updates it).</summary>
+    public OnlineShop.Application.Settings.IStoreSettings Settings => _settings ??= TestStoreSettings.For(store);
+
+    private OnlineShop.Application.Settings.IStoreSettings? _settings;
+
     /// <summary>The staff member acting (null: the shop itself).</summary>
     public string? StaffUserId { get; set; }
 
     public OrderNotifier Notifier(AppDbContext db, StoreOptions? options = null) =>
         new(db, Emails, Sms, new FixedSmsCapability(SmsEnabled), Links,
             new PushSubscriptionService(db, Push, Options.Create(options ?? store), NullLogger<PushSubscriptionService>.Instance),
-            Options.Create(options ?? store), NullLogger<OrderNotifier>.Instance);
+            Options.Create(options ?? store), TestStoreSettings.For(options ?? store), NullLogger<OrderNotifier>.Instance);
 
     public StockReservationService Reservations(AppDbContext db, StoreOptions? options = null) =>
         new(db, TestLedger.For(db, options ?? store), database.Clock, Options.Create(new InventoryOptions()), Options.Create(options ?? store));
@@ -42,21 +47,21 @@ internal sealed class SalesKit(SqliteTestDatabase database, StoreOptions store, 
             new DiscountCodeService(db, database.Clock), new TaxSettingsService(db), Reservations(db, options),
             new FakeAccountDataIdentity(Identity), phones, new FixedSmsCapability(SmsEnabled), Notifier(db, options),
             new OnlineShop.Application.Pricing.CurrencyService(db, o, new OnlineShop.Application.Pricing.NoExchangeRateSource(), database.Clock), [Gateway],
-            database.Clock, o);
+            database.Clock, o, options is null ? Settings : TestStoreSettings.For(options, values: Settings.Values));
     }
 
     public OrderLifecycleService Lifecycle(AppDbContext db) =>
         new(db, Reservations(db), new DiscountCodeService(db, database.Clock), TestLedger.For(db, store), new SalesSettingsService(db), Notifier(db),
-            new FixedCurrentUser(StaffUserId), Options.Create(store), database.Clock);
+            new FixedCurrentUser(StaffUserId), TestStoreSettings.For(store), database.Clock);
 
     public ReturnService Returns(AppDbContext db) =>
         new(db, TestLedger.For(db, store), new SalesSettingsService(db), Notifier(db), new FixedCurrentUser(StaffUserId), [Gateway], database.Clock);
 
-    public OrderQueries Queries(AppDbContext db) => new(db, Links, new SalesSettingsService(db), [Gateway], database.Clock);
+    public OrderQueries Queries(AppDbContext db) => new(db, Links, new SalesSettingsService(db), [Gateway], Settings, database.Clock);
 
     public OnlineShop.Application.Payments.PaymentService Payments(AppDbContext db) =>
         new(db, [Gateway], Reservations(db), Lifecycle(db), Notifier(db), Options.Create(new OnlineShop.Application.Payments.PaymentOptions()),
-            Options.Create(store), database.Clock, NullLogger<OnlineShop.Application.Payments.PaymentService>.Instance);
+            Options.Create(store), Settings, database.Clock, NullLogger<OnlineShop.Application.Payments.PaymentService>.Instance);
 }
 
 /// <summary>A gateway that answers as told and remembers what it was asked.</summary>

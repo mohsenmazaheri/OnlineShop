@@ -18,7 +18,7 @@ public sealed class LedgerServiceTests : IDisposable
     private static readonly DateOnly Day = new(2026, 12, 10);
 
     private LedgerService Service(AppDbContext db, StoreOptions? store = null) =>
-        new(db, new FixedCurrentUser("acc-1"), Options.Create(store ?? _store), _database.Clock);
+        new(db, new FixedCurrentUser("acc-1"), Options.Create(store ?? _store), _database.Clock, TestStoreSettings.Time(_database.Clock));
 
     private async Task<Dictionary<string, Guid>> ChartAsync(AppDbContext db)
     {

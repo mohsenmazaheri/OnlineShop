@@ -9,7 +9,7 @@ namespace OnlineShop.Application.Sales;
 /// order for staff. Customers never see internal notes or who changed what.
 /// </summary>
 public sealed class OrderQueries(
-    IApplicationDbContext db, IOrderLinks links, SalesSettingsService settings, IEnumerable<Payments.IPaymentGateway> gateways, TimeProvider clock)
+    IApplicationDbContext db, IOrderLinks links, SalesSettingsService settings, IEnumerable<Payments.IPaymentGateway> gateways, Settings.IStoreSettings storeSettings, TimeProvider clock)
 {
     public const int PageSize = 20;
 
@@ -193,7 +193,7 @@ public sealed class OrderQueries(
             // Also for money that arrived for an order that could not take it (no invoice): it goes back through its gateway.
             CanRefund = staff && (refundable > 0 || payments.Any(p => p.RefundableOnline > 0)),
             CanPay = !staff && order.Status == OrderStatus.Pending && order.PaymentDueUtc > clock.GetUtcNow().UtcDateTime
-                && Payments.PaymentService.Offered(gateways, order.Currency).Count > 0,
+                && Payments.PaymentService.Offered(gateways, storeSettings, order.Currency).Count > 0,
         };
         var symbol = (await SymbolsAsync(db, cancellationToken)).GetValueOrDefault(order.Currency);
         var address = order.IsPickup ? null : new OrderAddressView(order.CountryCode, order.Region, order.City, order.Line1, order.Line2, order.PostalCode);

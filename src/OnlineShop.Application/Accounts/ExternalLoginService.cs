@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Common;
 using OnlineShop.Application.Notifications;
+using OnlineShop.Application.Settings;
 
 namespace OnlineShop.Application.Accounts;
 
@@ -15,7 +16,7 @@ public sealed class ExternalLoginService(
     IExternalLoginProviders providers,
     AccountService accounts,
     ISmsCapability sms,
-    IOptions<AuthOptions> authOptions)
+    IStoreSettings settings)
 {
     public async Task<Result<ExternalSignInResult>> SignInAsync(ExternalLoginInfo info, string? locale, CancellationToken cancellationToken = default)
     {
@@ -44,7 +45,7 @@ public sealed class ExternalLoginService(
             }
             else
             {
-                if (!authOptions.Value.EmailSignUp)
+                if (!settings.EmailSignUp)
                     return AppError.Validation(AccountErrors.EmailSignUpDisabled, "Sign-up with email is not available.");
 
                 var resolvedLocale = accounts.ResolveLocale(locale);

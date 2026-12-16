@@ -22,7 +22,15 @@ export type StoreSettings = {
   checkout: { guest: boolean; shippingCountries: string[] };
   /** The shop's look, applied at runtime (see lib/branding/style.ts). */
   branding: Branding;
+  /** Contact details the admin entered (each null when not set). */
+  contact: StoreContact;
+  /** IANA time zone of the shop's days, or null (UTC). */
+  timeZone: string | null;
 };
+
+export type StoreContact = { email: string | null; phone: string | null; address: string | null };
+
+const noContact: StoreContact = { email: null, phone: null, address: null };
 
 export type Branding = {
   primaryColor: string;
@@ -59,6 +67,8 @@ export type StoreInfoLike = {
   signUp?: { email?: boolean | null; phone?: boolean | null } | null;
   signIn?: { password?: boolean | null; phoneCode?: boolean | null; external?: readonly string[] | null } | null;
   checkout?: { guest?: boolean | null; shippingCountries?: readonly string[] | null } | null;
+  contact?: { email?: string | null; phone?: string | null; address?: string | null } | null;
+  timeZone?: string | null;
 };
 
 /** Used when the API cannot be reached, so pages and redirects still work. */
@@ -71,6 +81,8 @@ export const fallbackStore: StoreSettings = {
   signIn: { password: true, phoneCode: false, external: [] },
   checkout: { guest: true, shippingCountries: [] },
   branding: defaultBranding,
+  contact: noContact,
+  timeZone: null,
 };
 
 /** Validates API data: drops locales this web build cannot render and keeps the default among the locales. */
@@ -91,9 +103,43 @@ export function toStoreSettings(info: StoreInfoLike | null | undefined): StoreSe
     shippingCountries: [...new Set((info.checkout?.shippingCountries ?? []).filter((c) => /^[A-Z]{2}$/.test(c)))],
   };
 
+  const contact = toContact(info.contact);
+  const timeZone = isTimeZone(info.timeZone) ? info.timeZone : null;
+
   const locales = [...new Set((info.locales ?? []).filter(isLocale))];
-  if (locales.length === 0) return { ...fallbackStore, name, currency, signUp, signIn, checkout, branding: toBranding(info.branding) };
+  if (locales.length === 0) return { ...fallbackStore, name, currency, signUp, signIn, checkout, branding: toBranding(info.branding), contact, timeZone };
 
   const defaultLocale = isLocale(info.defaultLocale) && locales.includes(info.defaultLocale) ? info.defaultLocale : locales[0];
-  return { name, defaultLocale, locales, currency, signUp, signIn, checkout, branding: toBranding(info.branding) };
+  return { name, defaultLocale, locales, currency, signUp, signIn, checkout, branding: toBranding(info.branding), contact, timeZone };
+}
+
+/**
+ * Contact details as links can use them: an email that looks like one (it goes into mailto:), a phone number of digits
+ * and separators (tel:), and the address as plain text. Anything else is dropped.
+ */
+export function toContact(value: { email?: string | null; phone?: string | null; address?: string | null } | null | undefined): StoreContact {
+  const email = value?.email?.trim() ?? "";
+  const phone = value?.phone?.trim() ?? "";
+  const address = value?.address?.trim() ?? "";
+  return {
+    email: /^[^@\s"<>]+@[^@\s"<>]+\.[^@\s"<>]+$/.test(email) ? email : null,
+    phone: /^\+?[0-9][0-9 ()-]{2,30}$/.test(phone) ? phone : null,
+    address: address || null,
+  };
+}
+
+/** The phone number as a tel: address (digits and a leading +). */
+export function telHref(phone: string): string {
+  return `tel:${phone.replace(/[^0-9+]/g, "")}`;
+}
+
+/** A time zone this runtime knows (an IANA id such as Asia/Tehran). */
+export function isTimeZone(value: unknown): value is string {
+  if (typeof value !== "string" || value.length === 0 || value.length > 64) return false;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
 }

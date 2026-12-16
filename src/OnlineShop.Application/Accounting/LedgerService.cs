@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Common;
 using OnlineShop.Domain.Accounting;
+using OnlineShop.Application.Settings;
 
 namespace OnlineShop.Application.Accounting;
 
@@ -15,13 +16,13 @@ namespace OnlineShop.Application.Accounting;
 /// per source; one dated in a closed period is booked on the first open day.</item>
 /// </list>
 /// </summary>
-public sealed class LedgerService(IApplicationDbContext db, ICurrentUser currentUser, IOptions<StoreOptions> store, TimeProvider clock)
+public sealed class LedgerService(IApplicationDbContext db, ICurrentUser currentUser, IOptions<StoreOptions> store, TimeProvider clock, StoreTime time)
 {
     public const int PageSize = 30;
 
     private sealed record AccountSum(Guid AccountId, decimal Debit, decimal Credit);
 
-    private DateOnly Today => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+    private DateOnly Today => time.Today;
 
     // ---- Chart of accounts --------------------------------------------------------------------------------------
 

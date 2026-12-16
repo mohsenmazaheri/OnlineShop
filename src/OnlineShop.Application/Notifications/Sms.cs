@@ -3,7 +3,11 @@ namespace OnlineShop.Application.Notifications;
 /// <summary>Whether an SMS provider is configured. SMS is optional: without it every SMS feature stays off.</summary>
 public interface ISmsCapability
 {
+    /// <summary>SMS can be sent now: a provider is configured and the admin has not turned SMS off.</summary>
     bool IsEnabled { get; }
+
+    /// <summary>A provider is configured (the admin may still have turned SMS off).</summary>
+    bool IsConfigured => IsEnabled;
 }
 
 /// <summary>Default when nothing else is registered: no SMS.</summary>

@@ -26,10 +26,10 @@ public sealed class AutomaticPostingTests : DemoCatalogTestBase
 
     private const string Phone = "DEMO-PHN-001";
 
-    private LedgerService Ledger(AppDbContext db) => new(db, new FixedCurrentUser(null), Options.Create(Store), Database.Clock);
+    private LedgerService Ledger(AppDbContext db) => new(db, new FixedCurrentUser(null), Options.Create(Store), Database.Clock, TestStoreSettings.Time(Database.Clock));
 
     private AutomaticPostingService Posting(AppDbContext db) =>
-        new(db, Ledger(db), Options.Create(Store), Database.Clock, NullLogger<AutomaticPostingService>.Instance);
+        new(db, Ledger(db), Options.Create(Store), Database.Clock, TestStoreSettings.Time(Database.Clock), NullLogger<AutomaticPostingService>.Instance);
 
     /// <summary>The books start now; the phone gets a known cost from a purchase.</summary>
     private async Task<Guid> StartAsync()
