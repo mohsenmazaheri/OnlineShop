@@ -169,12 +169,33 @@
         }
       }
     },
+    "/api/v1/catalog/sitemap": {
+      "get": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "How many sitemaps the products need (the sitemap index lists each).",
+        "operationId": "GetSitemapParts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SitemapParts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/catalog/sitemap/{kind}": {
       "get": {
         "tags": [
           "Storefront"
         ],
-        "summary": "The pages of one sitemap (Products, Categories, Brands, Landing) with their address in every translated language.",
+        "summary": "The pages of one sitemap (Products, Categories, Brands, Landing) with their address in every translated language; products by page (from 1).",
         "operationId": "GetSitemapEntries",
         "parameters": [
           {
@@ -183,6 +204,14 @@
             "required": true,
             "schema": {
               "$ref": "#/components/schemas/SitemapKind"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
             }
           }
         ],
@@ -20436,6 +20465,18 @@
           },
           "path": {
             "type": "string"
+          }
+        }
+      },
+      "SitemapParts": {
+        "required": [
+          "productPages"
+        ],
+        "type": "object",
+        "properties": {
+          "productPages": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

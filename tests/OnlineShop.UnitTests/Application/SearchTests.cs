@@ -189,6 +189,8 @@ public sealed class ProductSearchTests : DemoCatalogTestBase
         Assert.Empty(await engine.MatchAsync(SearchTerms.From("oodie", ["oodie"], []), "en", 10));
         Assert.Equal("hoodie", await engine.SimilarWordAsync("hodie", "en"));
         Assert.Null(await engine.SimilarWordAsync("zz", "en"));
+        // "Orvia X1 Smartphone, 128 GB": the word is offered without the comma.
+        Assert.Equal("smartphone", await engine.SimilarWordAsync("smartphon", "en"));
     }
 
     [Fact]

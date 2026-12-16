@@ -236,6 +236,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.HasIndex(x => x.Name);
             // Special offers: the ones still running, and the expiry job.
             e.HasIndex(x => x.SaleEndsUtc);
+            // Newest first (the home page's rail), read backwards: no sort of the whole catalogue for a dozen products.
+            e.HasIndex(x => new { x.CreatedUtc, x.PublicNumber });
             e.HasOne(p => p.ProductGroup)
                 .WithMany(pg => pg.Products)
                 .HasForeignKey(p => p.ProductGroupId)

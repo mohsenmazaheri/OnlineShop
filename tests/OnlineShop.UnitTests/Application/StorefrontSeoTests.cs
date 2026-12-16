@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using OnlineShop.Application.Common;
 using OnlineShop.Application.Catalog;
 using OnlineShop.Application.Catalog.Admin;
 using OnlineShop.Application.Catalog.Browse;
@@ -102,6 +103,43 @@ public sealed class SitemapServiceTests : DemoCatalogTestBase
 
         Assert.Contains(await sitemap.ListAsync(SitemapKind.Brands), b => b.Links[0].Path.StartsWith("b/", StringComparison.Ordinal));
         Assert.Empty(await sitemap.ListAsync(SitemapKind.Landing));
+    }
+
+    [Fact]
+    public async Task A_large_catalogue_is_listed_whole_in_pages_of_products()
+    {
+        await SeedDemoAsync();
+        await using var db = Database.CreateContext();
+        var all = await new SitemapService(db, Options.Create(Store), Database.Clock).ListAsync(SitemapKind.Products);
+        // Room for three products per page (one address per product and language).
+        var sitemap = new SitemapService(db, Options.Create(Store), Database.Clock) { AddressesPerFile = Store.LocaleList.Count * 3 + 1 };
+        Assert.Equal(3, sitemap.ProductsPerPage);
+
+        var parts = await sitemap.PartsAsync();
+        Assert.Equal((all.Count + 2) / 3, parts.ProductPages);
+        var paged = new List<SitemapEntry>();
+        for (var page = 1; page <= parts.ProductPages; page++)
+        {
+            var entries = await sitemap.ListAsync(SitemapKind.Products, page);
+            Assert.InRange(entries.Count, 1, 3);
+            paged.AddRange(entries);
+        }
+        Assert.Equal(all.Select(e => e.Links[0].Path), paged.Select(e => e.Links[0].Path));
+        Assert.Empty(await sitemap.ListAsync(SitemapKind.Products, parts.ProductPages + 1));
+        Assert.Empty(await sitemap.ListAsync(SitemapKind.Products, 0));
+        // The other kinds fit in one page.
+        Assert.Empty(await sitemap.ListAsync(SitemapKind.Categories, 2));
+        Assert.NotEmpty(await sitemap.ListAsync(SitemapKind.Categories, 1));
+    }
+
+    [Fact]
+    public async Task Products_per_page_keep_every_file_within_the_address_limit()
+    {
+        await using var db = Database.CreateContext();
+        var five = new SitemapService(db, Options.Create(new StoreOptions { Locales = "fa,en,hy,de,ar" }), Database.Clock);
+        Assert.Equal(SitemapService.MaxAddresses / 5, five.ProductsPerPage);
+        var parts = await five.PartsAsync();
+        Assert.Equal(1, parts.ProductPages);
     }
 }
 

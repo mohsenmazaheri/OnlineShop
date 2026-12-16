@@ -1089,6 +1089,9 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                     b.HasIndex("SaleEndsUtc")
                         .HasDatabaseName("ix_products_sale_ends_utc");
 
+                    b.HasIndex("CreatedUtc", "PublicNumber")
+                        .HasDatabaseName("ix_products_created_utc_public_number");
+
                     b.ToTable("products", null, t =>
                         {
                             t.HasCheckConstraint("CK_Products_Reserved", "reserved >= 0");

@@ -65,7 +65,7 @@ public sealed class SimpleProductSearch(IApplicationDbContext db) : IDatabasePro
             return null;
         var texts = await db.SearchDocuments.AsNoTracking().Where(d => d.Locale == locale).Select(d => d.Title + " " + d.Keywords).ToListAsync(cancellationToken);
         var allowed = word.Length >= 7 ? 2 : 1;
-        return texts.SelectMany(t => t.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        return texts.SelectMany(SearchText.Words)
             .Where(w => w.Length > 2 && w != word)
             .Distinct(StringComparer.Ordinal)
             .Select(w => (Word: w, Distance: TextDistance.Levenshtein(w, word)))

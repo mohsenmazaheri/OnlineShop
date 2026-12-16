@@ -79,8 +79,11 @@ public sealed class FeedItemCache(TimeProvider clock)
 
 public sealed class FeedCatalog(IApplicationDbContext db, IOptions<StoreOptions> store, FeedItemCache cache) : IFeedCatalog
 {
-    /// <summary>Like the sitemap: a small shop's whole catalogue, with room to spare.</summary>
-    public const int MaxProducts = 10_000;
+    /// <summary>
+    /// The newest this many products (with their variants). A list this long is a few tens of MB in memory per language
+    /// and currency while it is cached; measured with 20,000 products in phase 11b.
+    /// </summary>
+    public const int MaxProducts = 50_000;
 
     public const int MaxImages = 11;
 
@@ -131,21 +134,31 @@ public sealed class FeedCatalog(IApplicationDbContext db, IOptions<StoreOptions>
             .Select(i => new { i.ProductId, i.Url })
             .ToListAsync(cancellationToken)).ToLookup(i => i.ProductId, i => Absolute(i.Url));
 
-        var specs = (await db.ProductSpecValues.AsNoTracking()
-            .Where(v => ids.Contains(v.ProductId) && v.Spec.Kind != SpecKind.Boolean)
-            .OrderBy(v => v.Spec.SortOrder)
-            .Select(v => new
+        // The values flat; the specs' names and the options' labels (a few hundred at most) translated once.
+        var specValues = await db.ProductSpecValues.AsNoTracking()
+            .Where(v => ids.Contains(v.ProductId))
+            .Select(v => new { v.ProductId, v.SpecId, v.OptionId, v.NumberValue, v.TextValue })
+            .ToListAsync(cancellationToken);
+        var specNames = await db.ProductSpecs.AsNoTracking()
+            .Where(s => s.Kind != SpecKind.Boolean)
+            .Select(s => new
             {
-                v.ProductId,
-                Name = v.Spec.Translations.Where(t => t.Locale == locale).Select(t => t.Name).FirstOrDefault() ?? v.Spec.Name,
-                Unit = v.Spec.Translations.Where(t => t.Locale == locale).Select(t => t.Unit).FirstOrDefault() ?? v.Spec.Unit,
-                v.NumberValue,
-                Text = v.Option != null
-                    ? v.Option.Translations.Where(t => t.Locale == locale).Select(t => t.Value).FirstOrDefault() ?? v.Option.Value
-                    : v.TextValue,
+                s.Id,
+                s.SortOrder,
+                Name = s.Translations.Where(t => t.Locale == locale).Select(t => t.Name).FirstOrDefault() ?? s.Name,
+                Unit = s.Translations.Where(t => t.Locale == locale).Select(t => t.Unit).FirstOrDefault() ?? s.Unit,
             })
-            .ToListAsync(cancellationToken))
-            .Select(v => (v.ProductId, Spec: new FeedSpec(v.Name, SpecValue(v.NumberValue, v.Unit, v.Text))))
+            .ToDictionaryAsync(s => s.Id, cancellationToken);
+        var labels = await OptionLabelsAsync(specValues.Where(v => v.OptionId is not null).Select(v => v.OptionId!.Value).Distinct().ToList(), locale, cancellationToken);
+        var specs = specValues
+            .Where(v => specNames.ContainsKey(v.SpecId))
+            .OrderBy(v => specNames[v.SpecId].SortOrder)
+            .Select(v =>
+            {
+                var spec = specNames[v.SpecId];
+                var text = v.OptionId is { } option ? labels.GetValueOrDefault(option) : v.TextValue;
+                return (v.ProductId, Spec: new FeedSpec(spec.Name, SpecValue(v.NumberValue, spec.Unit, text)));
+            })
             .Where(v => v.Spec.Value.Length > 0)
             .ToLookup(v => v.ProductId, v => v.Spec);
 
@@ -227,12 +240,17 @@ public sealed class FeedCatalog(IApplicationDbContext db, IOptions<StoreOptions>
             .Where(s => specIds.Contains(s.Id))
             .Select(s => new { s.Id, s.Code, s.SortOrder, Name = s.Translations.Where(t => t.Locale == locale).Select(t => t.Name).FirstOrDefault() ?? s.Name })
             .ToListAsync(cancellationToken);
-        var options = await db.SpecOptions.AsNoTracking()
-            .Where(o => optionIds.Contains(o.Id))
-            .Select(o => new { o.Id, Value = o.Translations.Where(t => t.Locale == locale).Select(t => t.Value).FirstOrDefault() ?? o.Value })
-            .ToListAsync(cancellationToken);
-        return (specs.ToDictionary(s => s.Id, s => (s.Code, s.Name, s.SortOrder)), options.ToDictionary(o => o.Id, o => o.Value));
+        return (specs.ToDictionary(s => s.Id, s => (s.Code, s.Name, s.SortOrder)), await OptionLabelsAsync(optionIds, locale, cancellationToken));
     }
+
+    /// <summary>The options' labels in the language (a deleted option has none).</summary>
+    private async Task<Dictionary<Guid, string>> OptionLabelsAsync(List<Guid> ids, string locale, CancellationToken cancellationToken) =>
+        ids.Count == 0
+            ? []
+            : await db.SpecOptions.AsNoTracking()
+                .Where(o => ids.Contains(o.Id))
+                .Select(o => new { o.Id, Value = o.Translations.Where(t => t.Locale == locale).Select(t => t.Value).FirstOrDefault() ?? o.Value })
+                .ToDictionaryAsync(o => o.Id, o => o.Value, cancellationToken);
 
     private sealed record ProductRow(
         Guid Id, long Number, string Sku, string Name, string Slug, string? Description, decimal Price, decimal? CompareAtPrice, DateTime? SaleEndsUtc,

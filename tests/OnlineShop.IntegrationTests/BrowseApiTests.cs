@@ -80,12 +80,14 @@ public sealed class BrowseApiTests(CatalogAdminApiTests.AdminFactory factory) : 
         (await admin.PostAsJsonAsync("/api/v1/account/login",
             new LoginRequest(CatalogAdminApiTests.AdminFactory.AdminEmail, CatalogAdminApiTests.AdminFactory.AdminPassword, false))).EnsureSuccessStatusCode();
         var word = $"zephyrion{Guid.NewGuid().ToString("N")[..6]}";
+        // Only in the group's English name, so only in the products' keywords.
+        var place = $"quorvantix{Guid.NewGuid().ToString("N")[..6]}";
         var category = await ReadAsync<CatalogNodeView>(await admin.PostAsJsonAsync("/api/v1/admin/catalog/categories",
             new SaveCatalogNodeRequest([new("fa", $"جستجو {word}", null, null), new("en", $"Search {word}", null, null)])));
         var sub = await ReadAsync<CatalogNodeView>(await admin.PostAsJsonAsync($"/api/v1/admin/catalog/categories/{category.Id}/subcategories",
             new SaveCatalogNodeRequest([new("fa", "زیر", null, null)])));
         var group = await ReadAsync<CatalogNodeView>(await admin.PostAsJsonAsync($"/api/v1/admin/catalog/subcategories/{sub.Id}/groups",
-            new SaveCatalogNodeRequest([new("fa", "گروه", null, null)])));
+            new SaveCatalogNodeRequest([new("fa", "گروه", null, null), new("en", $"Shelf {place}, oak", null, null)])));
         await ReadAsync<ProductEditView>(await admin.PostAsJsonAsync("/api/v1/admin/products", new SaveProductRequest(
             $"FTS-A-{word}", 10, null, 1, true, group.Id, [new("fa", $"لامپ {word}", null, null), new("en", $"{word} lamp", null, null)], [])));
         await ReadAsync<ProductEditView>(await admin.PostAsJsonAsync("/api/v1/admin/products", new SaveProductRequest(
@@ -103,6 +105,12 @@ public sealed class BrowseApiTests(CatalogAdminApiTests.AdminFactory factory) : 
         var typo = word[..3] + word[4] + word[3] + word[5..];
         var tolerant = await ReadAsync<BrowseResult>(await visitor.GetAsync($"/api/v1/catalog/browse?q={typo}&locale=en"));
         Assert.Contains(tolerant.Items, i => i.Name == $"{word} lamp");
+
+        // A misspelt word that only the keywords know finds nothing; the closest known word is offered (without the comma).
+        var misspelt = place[..4] + place[5] + place[4] + place[6..];
+        var offered = await ReadAsync<BrowseResult>(await visitor.GetAsync($"/api/v1/catalog/browse?q={misspelt}&locale=en"));
+        Assert.Equal(0, offered.Total);
+        Assert.Equal(place, offered.Search?.DidYouMean);
 
         var suggestions = await ReadAsync<SearchSuggestions>(await visitor.GetAsync($"/api/v1/catalog/suggest?q={word[..6]}&locale=en"));
         Assert.Contains(suggestions.Products, p => p.Name == $"{word} lamp");

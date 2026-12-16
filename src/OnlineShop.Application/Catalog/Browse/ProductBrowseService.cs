@@ -16,7 +16,7 @@ public interface IProductBrowse
 /// Lists the published products of a scope (a category, a sub-category, a brand, a text search, or everything) with
 /// filters and facet counts. The scope's products are loaded as small rows (price, stock, brand, group and their
 /// filterable spec values, variant options included) and filtered, counted and sorted in memory — right for a shop with
-/// up to a few thousand products; a search engine takes over for bigger catalogues (phase 6c). Facet counts are
+/// tens of thousands of products (20,000 in about 0.1 s for a category, measured in phase 11b). Facet counts are
 /// "disjunctive": each facet counts with every other filter applied but not its own, so choosing a brand still shows
 /// how many each other brand has. Available stock (stock − reserved) decides "in stock"; prices are in the base
 /// currency.
@@ -48,17 +48,20 @@ public sealed class ProductBrowseService(
             return scoped.Error!;
         var (scope, inScope, categoryId) = scoped.Value;
 
-        var rows = await inScope
-            .Select(p => new Row(p.Id, p.Price, p.CompareAtPrice, p.Stock - p.Reserved > 0, p.BrandId, p.CreatedUtc, p.ProductGroupId, p.ProductGroup.SubCategoryId, p.RatingAverage, p.RatingCount))
-            .ToListAsync(cancellationToken);
+        // A text search narrows the scope to what it found (at most ProductTextSearch.MaxResults), so the rows and spec
+        // values below are read for those products only.
         IReadOnlyDictionary<Guid, double>? scores = null;
         TextSearchOutcome? search = null;
         if (!string.IsNullOrWhiteSpace(query.Text))
         {
             search = await textSearch.SearchAsync(query.Text, language, cancellationToken);
             scores = search.Scores;
-            rows = rows.Where(r => scores.ContainsKey(r.Id)).ToList();
+            var found = scores.Keys.ToList();
+            inScope = inScope.Where(p => found.Contains(p.Id));
         }
+        var rows = await inScope
+            .Select(p => new Row(p.Id, p.Price, p.CompareAtPrice, p.Stock - p.Reserved > 0, p.BrandId, p.CreatedUtc, p.ProductGroupId, p.ProductGroup.SubCategoryId, p.RatingAverage, p.RatingCount))
+            .ToListAsync(cancellationToken);
 
         // Filterable spec values of the scope (a variant's options count as the product's).
         var values = await db.ProductSpecValues.AsNoTracking()
@@ -125,26 +128,31 @@ public sealed class ProductBrowseService(
             tests[$"y:{spec.Id}"] = r => yesOf[r.Id].Contains(spec.Id);
         }
 
-        bool Matches(Row row, string? except = null) => tests.All(t => t.Key == except || t.Value(row));
-        var matching = rows.Where(r => Matches(r)).ToList();
+        // Each filter is tested once per row. A facet counts the rows that fail no filter but its own.
+        var misses = new FilterMisses(rows, tests);
+        var matching = rows.Where((_, i) => misses.Matches(i)).ToList();
+        var index = new Dictionary<Guid, int>(rows.Count);
+        for (var i = 0; i < rows.Count; i++)
+            index[rows[i].Id] = i;
+        var bySpec = new SpecEntries(index, optionsOf, numbersOf, yesOf);
 
         var facets = new BrowseFacets(
             await SubCategoryFacetAsync(categoryId, query.SubCategory is null ? scope : null, matching, language, cancellationToken),
-            await GroupFacetAsync(rows.Where(r => Matches(r, "group")).ToList(), rows, query.Groups, language, cancellationToken),
-            await BrandFacetAsync(rows.Where(r => Matches(r, "brand")).ToList(), rows, brandIds, language, cancellationToken),
-            PriceFacet(rows.Where(r => Matches(r, "price")).ToList()),
+            await GroupFacetAsync(misses.Counted(rows, "group"), rows, query.Groups, language, cancellationToken),
+            await BrandFacetAsync(misses.Counted(rows, "brand"), rows, brandIds, language, cancellationToken),
+            PriceFacet(misses.Counted(rows, "price")),
             query.MinPrice,
             query.MaxPrice,
-            rows.Count(r => Matches(r, "stock") && r.Available),
+            misses.Counted(rows, "stock").Count(r => r.Available),
             query.InStock,
-            rows.Count(r => Matches(r, "sale") && r.CompareAt > r.Price),
+            misses.Counted(rows, "sale").Count(r => r.CompareAt > r.Price),
             query.Discounted,
             specs.Values.OrderBy(s => s.SortOrder).Select(spec => spec.Kind switch
             {
-                SpecKind.Option => OptionFacet(spec, specOptions, rows, r => Matches(r, $"o:{spec.Id}"), optionsOf, selectedOptions.GetValueOrDefault(spec.Id)),
-                SpecKind.Number => NumberFacet(spec, rows.Where(r => Matches(r, $"n:{spec.Id}")), numbersOf, selectedRanges.GetValueOrDefault(spec.Id)),
+                SpecKind.Option => OptionFacet(spec, specOptions, bySpec.Options(spec.Id), i => misses.CountsFor(i, $"o:{spec.Id}"), selectedOptions.GetValueOrDefault(spec.Id)),
+                SpecKind.Number => NumberFacet(spec, bySpec.Numbers(spec.Id).Where(n => misses.CountsFor(n.Row, $"n:{spec.Id}")).Select(n => n.Value), selectedRanges.GetValueOrDefault(spec.Id)),
                 _ => new SpecFacet(spec.Code, spec.Name, spec.Group, spec.Kind.ToString(), spec.Unit, [], null, null, null, null,
-                    rows.Count(r => Matches(r, $"y:{spec.Id}") && yesOf[r.Id].Contains(spec.Id)), selectedFlags.Contains(spec.Id)),
+                    bySpec.Yes(spec.Id).Count(i => misses.CountsFor(i, $"y:{spec.Id}")), selectedFlags.Contains(spec.Id)),
             }).ToList());
 
         var sort = query.Sort ?? (scores is null ? BrowseSort.Newest : BrowseSort.Relevance);
@@ -161,7 +169,7 @@ public sealed class ProductBrowseService(
         var items = await cards.CardsAsync(page, language, cancellationToken);
         // With nothing found under several filters, how many each filter alone is hiding ("remove this filter: 12").
         var relaxations = matching.Count == 0
-            ? tests.Keys.Select(key => new Relaxation(FilterName(key, specs), rows.Count(r => Matches(r, key)))).Where(x => x.Count > 0).OrderByDescending(x => x.Count).ToList()
+            ? tests.Keys.Select(key => new Relaxation(FilterName(key, specs), misses.Counted(rows, key).Count)).Where(x => x.Count > 0).OrderByDescending(x => x.Count).ToList()
             : [];
         if (search is not null && query.Page == 1 && !query.HasFilters)
             await searchLog.RecordAsync(language, query.Text!, matching.Count > 0, cancellationToken);
@@ -340,18 +348,13 @@ public sealed class ProductBrowseService(
     private static PriceRange? PriceFacet(List<Row> rows) =>
         rows.Count == 0 ? null : new PriceRange(rows.Min(r => r.Price), rows.Max(r => r.Price));
 
-    private static SpecFacet OptionFacet(
-        SpecInfo spec,
-        List<OptionInfo> options,
-        List<Row> rows,
-        Func<Row, bool> counted,
-        ILookup<Guid, (Guid ProductId, Guid SpecId, Guid OptionId)> optionsOf,
-        HashSet<Guid>? selected)
+    /// <param name="entries">The spec's options of the rows (each row and option once).</param>
+    /// <param name="counted">Whether a row (by index) counts for this facet.</param>
+    private static SpecFacet OptionFacet(SpecInfo spec, List<OptionInfo> options, List<(int Row, Guid OptionId)> entries, Func<int, bool> counted, HashSet<Guid>? selected)
     {
-        var present = rows.SelectMany(r => optionsOf[r.Id]).Where(o => o.SpecId == spec.Id).Select(o => o.OptionId).ToHashSet();
-        var counts = rows.Where(counted)
-            .SelectMany(r => optionsOf[r.Id].Where(o => o.SpecId == spec.Id).Select(o => o.OptionId).Distinct())
-            .GroupBy(o => o)
+        var present = entries.Select(e => e.OptionId).ToHashSet();
+        var counts = entries.Where(e => counted(e.Row))
+            .GroupBy(e => e.OptionId)
             .ToDictionary(g => g.Key, g => g.Count());
         var values = options.Where(o => o.SpecId == spec.Id && present.Contains(o.Id))
             .Select(o => new FacetValue(o.Code, o.Label, counts.GetValueOrDefault(o.Id), selected?.Contains(o.Id) == true))
@@ -359,11 +362,94 @@ public sealed class ProductBrowseService(
         return new SpecFacet(spec.Code, spec.Name, spec.Group, spec.Kind.ToString(), spec.Unit, values, null, null, null, null, 0, false);
     }
 
-    private static SpecFacet NumberFacet(SpecInfo spec, IEnumerable<Row> rows, ILookup<Guid, (Guid SpecId, decimal Value)> numbersOf, NumberRange? selected)
+    private static SpecFacet NumberFacet(SpecInfo spec, IEnumerable<decimal> counted, NumberRange? selected)
     {
-        var numbers = rows.SelectMany(r => numbersOf[r.Id]).Where(n => n.SpecId == spec.Id).Select(n => n.Value).ToList();
+        var numbers = counted.ToList();
         return new SpecFacet(spec.Code, spec.Name, spec.Group, spec.Kind.ToString(), spec.Unit, [],
             numbers.Count == 0 ? null : numbers.Min(), numbers.Count == 0 ? null : numbers.Max(), selected?.Min, selected?.Max, 0, false);
+    }
+
+    /// <summary>
+    /// Which filters each row fails, tested once: none (the row matches), exactly one (it still counts for that filter's
+    /// own facet, so the facet shows what choosing another value would give), or more.
+    /// </summary>
+    private sealed class FilterMisses
+    {
+        private readonly int[] _count;
+        private readonly string?[] _only;
+
+        public FilterMisses(List<Row> rows, Dictionary<string, Func<Row, bool>> tests)
+        {
+            _count = new int[rows.Count];
+            _only = new string?[rows.Count];
+            for (var i = 0; i < rows.Count; i++)
+            {
+                foreach (var (key, test) in tests)
+                {
+                    if (test(rows[i]))
+                        continue;
+                    _count[i]++;
+                    _only[i] = key;
+                    if (_count[i] > 1)
+                        break;
+                }
+            }
+        }
+
+        public bool Matches(int row) => _count[row] == 0;
+
+        /// <summary>Whether the row passes every filter except, perhaps, <paramref name="key"/>.</summary>
+        public bool CountsFor(int row, string key) => _count[row] == 0 || (_count[row] == 1 && _only[row] == key);
+
+        public List<Row> Counted(List<Row> rows, string key) => rows.Where((_, i) => CountsFor(i, key)).ToList();
+    }
+
+    /// <summary>The rows' spec values grouped by spec once (row indexes), so each facet reads only its own.</summary>
+    private sealed class SpecEntries
+    {
+        private readonly Dictionary<Guid, List<(int Row, Guid OptionId)>> _options = [];
+        private readonly Dictionary<Guid, List<(int Row, decimal Value)>> _numbers = [];
+        private readonly Dictionary<Guid, List<int>> _yes = [];
+
+        public SpecEntries(
+            Dictionary<Guid, int> index,
+            ILookup<Guid, (Guid ProductId, Guid SpecId, Guid OptionId)> options,
+            ILookup<Guid, (Guid SpecId, decimal Value)> numbers,
+            ILookup<Guid, Guid> yes)
+        {
+            // A product's option can come from its own value and from its variants: count it once.
+            foreach (var group in options)
+            {
+                var row = index[group.Key];
+                foreach (var (_, specId, optionId) in group.Distinct())
+                    Add(_options, specId, (row, optionId));
+            }
+            foreach (var group in numbers)
+            {
+                var row = index[group.Key];
+                foreach (var (specId, value) in group)
+                    Add(_numbers, specId, (row, value));
+            }
+            foreach (var group in yes)
+            {
+                var row = index[group.Key];
+                foreach (var specId in group.Distinct())
+                    Add(_yes, specId, row);
+            }
+        }
+
+        public List<(int Row, Guid OptionId)> Options(Guid specId) => _options.GetValueOrDefault(specId) ?? [];
+
+        public List<(int Row, decimal Value)> Numbers(Guid specId) => _numbers.GetValueOrDefault(specId) ?? [];
+
+        public List<int> Yes(Guid specId) => _yes.GetValueOrDefault(specId) ?? [];
+
+        private static void Add<T>(Dictionary<Guid, List<T>> lists, Guid specId, T entry)
+        {
+            if (!lists.TryGetValue(specId, out var list))
+                lists[specId] = list = [];
+            list.Add(entry);
+        }
     }
 
     private static AppError NotFound() => AppError.NotFound(NotFoundCode, "Nothing to list at this address.");

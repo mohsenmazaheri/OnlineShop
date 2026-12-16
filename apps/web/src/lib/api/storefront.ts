@@ -114,12 +114,22 @@ export async function getProductReviews(number: number, page: number): Promise<P
 export type SitemapEntry = components["schemas"]["SitemapEntry"];
 export type SitemapKind = components["schemas"]["SitemapKind"];
 
-/** The pages of one sitemap with their address in every translated language. */
-export async function getSitemapEntries(kind: SitemapKind): Promise<SitemapEntry[]> {
+/** The pages of one sitemap with their address in every translated language (products by page, from 1). */
+export async function getSitemapEntries(kind: SitemapKind, page = 1): Promise<SitemapEntry[]> {
   "use cache";
   cacheTag(cacheTags.catalog);
   cacheLife("hours");
-  return apiGet<SitemapEntry[]>(`/api/v1/catalog/sitemap/${kind}`);
+  return apiGet<SitemapEntry[]>(`/api/v1/catalog/sitemap/${kind}${page > 1 ? `?page=${page}` : ""}`);
+}
+
+export type SitemapParts = components["schemas"]["SitemapParts"];
+
+/** How many product sitemaps the index lists. */
+export async function getSitemapParts(): Promise<SitemapParts> {
+  "use cache";
+  cacheTag(cacheTags.catalog);
+  cacheLife("hours");
+  return apiGet<SitemapParts>("/api/v1/catalog/sitemap");
 }
 
 export type LandingPageContent = components["schemas"]["LandingPageContent"];

@@ -16,8 +16,26 @@ namespace OnlineShop.IntegrationTests.TestSupport;
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly string _databaseName = $"onlineshop_it_{Guid.NewGuid():N}";
+    private readonly string _databaseName;
+    private readonly bool _keepDatabase;
     private readonly string _adminConnection = ReadAdminConnection();
+
+    public ApiFactory()
+        : this(null)
+    {
+    }
+
+    /// <param name="keptDatabase">
+    /// A named database that is created when missing and kept afterwards (measurements that reuse a large catalogue);
+    /// null for the usual fresh database per test class.
+    /// </param>
+    protected ApiFactory(string? keptDatabase)
+    {
+        if (keptDatabase is not null && !keptDatabase.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_'))
+            throw new ArgumentException("A kept database name has only lower-case letters, digits and '_'.", nameof(keptDatabase));
+        _databaseName = keptDatabase ?? $"onlineshop_it_{Guid.NewGuid():N}";
+        _keepDatabase = keptDatabase is not null;
+    }
 
     public string ConnectionString => new NpgsqlConnectionStringBuilder(_adminConnection) { Database = _databaseName }.ConnectionString;
 
@@ -28,6 +46,13 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await using var connection = new NpgsqlConnection(_adminConnection);
         await connection.OpenAsync();
+        if (_keepDatabase)
+        {
+            await using var exists = new NpgsqlCommand("SELECT 1 FROM pg_database WHERE datname = @name", connection);
+            exists.Parameters.AddWithValue("name", _databaseName);
+            if (await exists.ExecuteScalarAsync() is not null)
+                return;
+        }
         await using var command = new NpgsqlCommand($"CREATE DATABASE \"{_databaseName}\" ENCODING 'UTF8' TEMPLATE template0", connection);
         await command.ExecuteNonQueryAsync();
     }
@@ -36,6 +61,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await base.DisposeAsync();
         NpgsqlConnection.ClearAllPools();
+        if (_keepDatabase)
+            return;
         await using var connection = new NpgsqlConnection(_adminConnection);
         await connection.OpenAsync();
         // Dropping waits for checkpoints and can exceed Npgsql's 30 s default on a busy machine; a cancelled drop leaves
