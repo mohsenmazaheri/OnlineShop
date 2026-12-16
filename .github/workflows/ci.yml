@@ -151,12 +151,22 @@ jobs:
       - name: Lighthouse
         working-directory: apps/web
         run: |
-          product=$(curl -s http://localhost:3000/fa/c/digital | grep -oE 'href="/fa/p/[^"]+"' | head -1 | cut -d'"' -f2)
-          test -n "$product"
+          # A category and a product from the API: the demo catalogue's slugs are made from its translated names.
+          paths=$(node -e '
+            const get = (path) => fetch("http://localhost:5087/api/v1/catalog" + path).then((r) => r.json());
+            (async () => {
+              const [category] = await get("/categories?locale=fa");
+              const { items: [product] } = await get("/browse?locale=fa");
+              console.log(`/fa/c/${encodeURIComponent(category.slug)} /fa/p/${product.number}/${encodeURIComponent(product.slug)}`);
+            })().catch((error) => { console.error(error); process.exit(1); });')
+          read -r category product <<< "$paths"
+          for path in "$category" "$product"; do
+            curl -fs -o /dev/null "http://localhost:3000$path" || { echo "Not reachable: $path"; exit 1; }
+          done
           npx --yes @lhci/cli@0.15 autorun \
             --collect.url=http://localhost:3000/fa \
             --collect.url=http://localhost:3000/en \
-            --collect.url=http://localhost:3000/fa/c/digital \
+            --collect.url="http://localhost:3000$category" \
             --collect.url="http://localhost:3000$product" \
             --collect.url=http://localhost:3000/fa/blog \
             --collect.url=http://localhost:3000/fa/contact
