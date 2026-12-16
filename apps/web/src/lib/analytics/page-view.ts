@@ -1,0 +1,25 @@
+/**
+ * The shop's own page counter (API PageViewService): one small POST per page, without cookies or storage. The first
+ * page of the browser tab's visit (a full load) is the landing page and carries the referrer; navigations inside the
+ * shop do not. Personal pages are not reported.
+ */
+const personal = /^\/[a-z]{2}\/(account|admin|order)(\/|$)/;
+
+export function shouldCount(path: string): boolean {
+  return /^\/[a-z]{2}(\/|$)/.test(path) && !personal.test(path);
+}
+
+export function pageViewBody(path: string, referrer: string, landing: boolean): { path: string; referrer: string | null; landing: boolean } {
+  return { path, referrer: landing && referrer ? referrer : null, landing };
+}
+
+/** Sends the view; a failure only loses the count. */
+export function sendPageView(path: string, referrer: string, landing: boolean, fetchImpl: typeof fetch = fetch): void {
+  if (!shouldCount(path)) return;
+  fetchImpl("/api/v1/analytics/views", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(pageViewBody(path, referrer, landing)),
+    keepalive: true,
+  }).catch(() => undefined);
+}

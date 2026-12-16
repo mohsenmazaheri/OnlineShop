@@ -6,6 +6,8 @@ import { siteUrl } from "@/lib/seo/config";
 import { listingJsonLd } from "@/lib/seo/listing";
 import { jsonLdScript } from "@/lib/seo/product";
 import { ProductListing } from "./ProductListing";
+import { TrackEvent } from "@/components/analytics/TrackEvent";
+import { itemsEvent, shopItem } from "@/lib/analytics/events";
 
 /** A listing page: breadcrumb, heading and description, the listing, and its structured data (breadcrumb + item list). */
 export async function ListingPageBody({ listing, heading }: { listing: LoadedListing; heading: string }) {
@@ -17,6 +19,14 @@ export async function ListingPageBody({ listing, heading }: { listing: LoadedLis
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(listingJsonLd(result, locale, siteUrl(), dict.listing.home, pageUrl)) }} />
+      <TrackEvent
+        event={itemsEvent(
+          "view_item_list",
+          listing.store.currency,
+          result.items.map((p) => shopItem({ number: p.number, name: p.name, price: p.price })),
+          { item_list_name: heading },
+        )}
+      />
       {crumbs.length > 0 && (
         <nav aria-label="breadcrumb" className="text-sm text-muted">
           <ol className="flex flex-wrap items-center gap-1">

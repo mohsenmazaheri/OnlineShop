@@ -48,6 +48,7 @@ async function Order({ params, searchParams }: Pick<Props, "params" | "searchPar
             gateways={gateways}
             texts={dict.orders}
             errors={dict.orders.errors}
+            order={{ total: order.total, currency: order.currency }}
           />
           <OrderDetails
             order={order}

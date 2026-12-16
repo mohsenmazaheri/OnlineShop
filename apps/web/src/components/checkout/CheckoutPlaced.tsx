@@ -35,7 +35,7 @@ export function CheckoutPlaced({ locale, order, money, texts, payment }: Props) 
       <p className="text-sm text-muted">{texts.placedPayment.replace("{time}", formatDate(order.paymentDueUtc, locale, true))}</p>
       {payment && endpoint && (
         <div className="w-full text-start">
-          <PayButton locale={locale} endpoint={endpoint} gateways={payment.gateways} texts={payment.texts} errors={payment.errors} />
+          <PayButton locale={locale} endpoint={endpoint} gateways={payment.gateways} texts={payment.texts} errors={payment.errors} order={{ total: order.total, currency: order.currency }} />
         </div>
       )}
       <ButtonLink href={orderHref(locale, order.path)}>{texts.viewOrder}</ButtonLink>

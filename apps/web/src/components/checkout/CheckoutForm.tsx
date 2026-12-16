@@ -18,6 +18,7 @@ import { formatMoney } from "@/lib/i18n/format-money";
 import { joinParts } from "@/lib/i18n/format-list";
 import { regionName } from "@/lib/i18n/display-names";
 import { CheckoutPlaced } from "./CheckoutPlaced";
+import { itemsEvent, lineItems, trackEvent } from "@/lib/analytics/events";
 
 type Props = {
   locale: string;
@@ -80,6 +81,12 @@ export function CheckoutForm({ locale, view, money, preferredCurrency: preferred
   }
 
   useEffect(() => {
+    // Once, when the form shows: the cart in the base currency.
+    trackEvent(itemsEvent("begin_checkout", money.code, lineItems(view.cart.lines)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per checkout
+  }, []);
+
+  useEffect(() => {
     // The totals follow the choices; the first quote arrives right after the page shows.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the quote is external data fetched for the current choices
     void requote({ country, methodId, code, currency: currencyCode });
@@ -128,6 +135,14 @@ export function CheckoutForm({ locale, view, money, preferredCurrency: preferred
     setBusy(false);
     if (result.ok) {
       setPlaced(result.data);
+      trackEvent(
+        itemsEvent("purchase", result.data.currency, lineItems(view.cart.lines, (amount) => convertAmount(amount, shown)), {
+          transaction_id: String(result.data.number),
+          value: result.data.total,
+          shipping: quote.totals.shipping,
+          tax: quote.totals.tax,
+        }),
+      );
       notifyCartChanged();
       window.scrollTo({ top: 0 });
       return;

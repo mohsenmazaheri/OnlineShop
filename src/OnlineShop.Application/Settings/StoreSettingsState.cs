@@ -17,8 +17,12 @@ public sealed record StoreSettingsValues(
     bool SmsEnabled,
     IReadOnlyList<string> DisabledLogins,
     IReadOnlyList<string> DisabledGateways,
-    bool CookieConsent = false)
+    bool CookieConsent = false,
+    MarketingTags? Tags = null)
 {
+    /// <summary>The marketing tags (none until the admin sets some).</summary>
+    public MarketingTags MarketingTags => Tags ?? MarketingTags.None;
+
     public static StoreSettingsValues Defaults { get; } = new(null, null, null, null, null, true, true, true, true, [], []);
 }
 

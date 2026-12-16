@@ -33,6 +33,13 @@ describe("security headers", () => {
     expect(images).toBe("img-src 'self' data: blob: https://trustseal.enamad.ir https://logo.samandehi.ir");
   });
 
+  it("allows the hosts of the shop's tags, and only those", () => {
+    const csp = contentSecurityPolicy({ ...production, tags: { gtmId: "GTM-AB12CD", ga4Id: null, metaPixelId: null, matomoUrl: "https://stats.shop.test/", matomoSiteId: "1" } });
+    expect(csp).toContain("script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://stats.shop.test;");
+    expect(csp).toContain("connect-src 'self' https://www.googletagmanager.com");
+    expect(csp).not.toContain("facebook");
+  });
+
   it("lets forms post only to the shop and to the bank page that needs a posted form", () => {
     expect(contentSecurityPolicy(production)).toContain("form-action 'self' https://bpm.shaparak.ir;");
   });

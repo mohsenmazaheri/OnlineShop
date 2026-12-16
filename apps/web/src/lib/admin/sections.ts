@@ -1,6 +1,6 @@
 import type { IconName } from "@/components/ui/Icon";
 
-export type AdminSection = "home" | "orders" | "products" | "import" | "catalog" | "brands" | "specs" | "seo" | "landing" | "content" | "reviews" | "staff" | "currencies" | "branding" | "shipping" | "discounts" | "inventory" | "movements" | "purchases" | "reservations" | "stocktakes" | "suppliers" | "warehouses" | "accounting" | "journal" | "cash" | "trialBalance" | "reports" | "changes" | "settings";
+export type AdminSection = "home" | "orders" | "products" | "import" | "catalog" | "brands" | "specs" | "seo" | "landing" | "content" | "reviews" | "staff" | "currencies" | "branding" | "shipping" | "discounts" | "inventory" | "movements" | "purchases" | "reservations" | "stocktakes" | "suppliers" | "warehouses" | "accounting" | "journal" | "cash" | "trialBalance" | "reports" | "changes" | "settings" | "analytics";
 export type AdminGroup = "sales" | "catalog" | "inventory" | "accounting" | "store" | "team";
 
 type SectionDefinition = {
@@ -17,6 +17,7 @@ type SectionDefinition = {
 /** Every admin section in menu order. Adding one here adds it to the panel menu, the start page and the shop header. */
 export const adminSections: readonly SectionDefinition[] = [
   { section: "orders", path: "/orders", label: "navOrders", icon: "receipt", group: "sales", permission: "orders.view" },
+  { section: "analytics", path: "/analytics", label: "navAnalytics", icon: "dashboard", group: "sales", permission: "reports.view" },
   { section: "products", path: "/products", label: "navProducts", icon: "box", group: "catalog", permission: "catalog.manage" },
   { section: "catalog", path: "/catalog", label: "navCatalog", icon: "grid", group: "catalog", permission: "catalog.manage" },
   { section: "brands", path: "/brands", label: "navBrands", icon: "tag", group: "catalog", permission: "catalog.manage" },

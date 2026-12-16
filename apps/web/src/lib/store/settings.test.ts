@@ -26,6 +26,7 @@ describe("store settings from the API", () => {
       timeZone: null,
       cookieConsent: false,
       trustBadges: [],
+      tags: { gtmId: null, ga4Id: null, metaPixelId: null, matomoUrl: null, matomoSiteId: null },
     });
   });
 

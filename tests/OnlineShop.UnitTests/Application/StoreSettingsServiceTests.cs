@@ -142,6 +142,22 @@ public sealed class StoreSettingsServiceTests : IDisposable
         validator.TestValidate(Request(timeZone: "Mars/Olympus")).ShouldHaveValidationErrorFor(r => r.TimeZone).WithErrorCode(StoreSettingsErrors.TimeZoneInvalid);
         validator.TestValidate(Request() with { GatewaysOff = ["Fake Pay"] }).ShouldHaveValidationErrorFor(r => r.GatewaysOff).WithErrorCode(StoreSettingsErrors.KeysInvalid);
     }
+
+    [Fact]
+    public async Task Marketing_tags_are_saved_normalized_and_in_effect_at_once()
+    {
+        await using var db = _database.CreateContext();
+        var settings = TestStoreSettings.For(_store, _auth);
+        Assert.Equal(MarketingTags.None, await Service(db, settings).GetTagsAsync());
+
+        var saved = await Service(db, settings).SaveTagsAsync(new MarketingTags(" gtm-ab12cd ", null, "1234567", "https://stats.shop.test", "2"));
+        Assert.Equal(new MarketingTags("GTM-AB12CD", null, "1234567", "https://stats.shop.test/", "2"), saved);
+        Assert.Equal(saved, settings.Values.MarketingTags);
+
+        // Saving the other settings keeps the tags.
+        await Service(db, settings).SaveAsync(Request("Shop"));
+        Assert.Equal(saved, settings.Values.MarketingTags);
+    }
 }
 
 public sealed class StoreTimeTests

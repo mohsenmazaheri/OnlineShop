@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a–10d (admin dashboard, audit log, store settings, legal pages); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a–10e (admin dashboard, audit log, store settings, legal pages, analytics); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -287,6 +287,14 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   **optional tags (10e) run only when `optionalAllowed(required, choice)`** (`lib/consent/consent.ts`, event
   `os-consent-change`). Trust seals: `trust_badges` via `TrustBadgeService` (`/admin/settings/badges`), https on the
   issuers' hosts only (`TrustBadgeRules.Hosts` = web `trustBadgeHosts`, also the only external hosts in CSP `img-src`).
+- **Analytics** (10e): own counter without cookies: `StoreAnalytics` posts each page to `/analytics/views` →
+  `PageViewService` → `visit_counts` (shop day, page/referrer, views, visits; no personal data; upsert via
+  `IVisitCounter` INSERT … ON CONFLICT, valid in PostgreSQL and SQLite); report `AnalyticsReportService`
+  (`/admin/analytics`, reports.view). Marketing tags (`MarketingTags`: GTM, GA4 without GTM, Meta Pixel, Matomo;
+  `/admin/settings/tags`, `/store.tags`) load in the browser only when `optionalAllowed` (Consent Mode v2 default
+  denied where consent is required, `lib/analytics/loader.ts`); the proxy adds only their hosts to the CSP
+  (`tagSources`); never in `/admin` (`tagsAllowedOn`: no tag hosts in its CSP, full reload when entering it). Shop events: `trackEvent` (`lib/analytics/events.ts`, GA4 e-commerce in `dataLayer`, forwarded to
+  gtag/fbq/_paq); fire new ones there, never call a vendor directly.
 - Redirects (`RedirectService`): decoded paths, no trailing slash, never `/`, `/api`, `/_next`, one hop, no loops.
 
 ## Accounts and authorization

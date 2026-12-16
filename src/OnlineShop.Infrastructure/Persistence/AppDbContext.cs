@@ -87,6 +87,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<StoreBranding> StoreBranding => Set<StoreBranding>();
     public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
     public DbSet<TrustBadge> TrustBadges => Set<TrustBadge>();
+    public DbSet<Domain.Analytics.VisitCount> VisitCounts => Set<Domain.Analytics.VisitCount>();
     public DbSet<TaxSettings> TaxSettings => Set<TaxSettings>();
     public DbSet<ShippingMethod> ShippingMethods => Set<ShippingMethod>();
     public DbSet<DiscountCode> DiscountCodes => Set<DiscountCode>();
@@ -506,6 +507,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.TimeZone).HasMaxLength(Domain.Settings.StoreSettings.TimeZoneMaxLength);
             e.Property(x => x.DisabledLogins).HasMaxLength(Domain.Settings.StoreSettings.KeysMaxLength);
             e.Property(x => x.DisabledGateways).HasMaxLength(Domain.Settings.StoreSettings.KeysMaxLength);
+            e.Property(x => x.GtmId).HasMaxLength(20);
+            e.Property(x => x.Ga4Id).HasMaxLength(20);
+            e.Property(x => x.MetaPixelId).HasMaxLength(20);
+            e.Property(x => x.MatomoUrl).HasMaxLength(Application.Settings.MarketingTagRules.MatomoUrlMaxLength);
+            e.Property(x => x.MatomoSiteId).HasMaxLength(6);
+        });
+        b.Entity<Domain.Analytics.VisitCount>(e =>
+        {
+            // Counters only (no personal data); PageViewService adds to them with one INSERT … ON CONFLICT.
+            e.ToTable("visit_counts");
+            e.HasKey(x => new { x.Day, x.Kind, x.Target });
+            e.Property(x => x.Kind).HasMaxLength(8);
+            e.Property(x => x.Target).HasMaxLength(Domain.Analytics.VisitCount.TargetMaxLength);
         });
         b.Entity<TrustBadge>(e =>
         {

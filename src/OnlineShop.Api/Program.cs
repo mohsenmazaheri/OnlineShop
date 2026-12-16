@@ -84,6 +84,17 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 
+    // Page views from the storefront (per address): a browser sends one per page, so this only stops scripts.
+    options.AddPolicy(AnalyticsEndpoints.ViewRateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = builder.Configuration.GetValue("RateLimiting:AnalyticsPermitPerWindow", 60),
+                Window = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:WindowSeconds", 60)),
+                QueueLimit = 0
+            }));
+
     // Placing orders (per address): every order holds stock until it is paid, so a script must not lock up the shop.
     options.AddPolicy(CheckoutEndpoints.CheckoutRateLimitPolicy, context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -165,6 +176,7 @@ app.MapProfileEndpoints();
 app.MapAddressEndpoints();
 app.MapStaffEndpoints();
 app.MapStoreSettingsEndpoints();
+app.MapAnalyticsEndpoints();
 
 // Build-time OpenAPI generation starts the app without a database: skip migrations and seeding there.
 if (!isOpenApiGeneration)

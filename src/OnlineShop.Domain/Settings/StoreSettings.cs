@@ -35,6 +35,20 @@ public sealed class StoreSettings : BaseEntity
     /// <summary>Ask visitors for consent before optional cookies and tags (the EU's cookie banner); off by default.</summary>
     public bool CookieConsent { get; set; }
 
+    /// <summary>Marketing tags (loaded in the storefront only after consent): Google Tag Manager container (GTM-…).</summary>
+    public string? GtmId { get; set; }
+
+    /// <summary>Google Analytics 4 measurement id (G-…), used when there is no GTM container.</summary>
+    public string? Ga4Id { get; set; }
+
+    /// <summary>Meta (Facebook) Pixel id (digits).</summary>
+    public string? MetaPixelId { get; set; }
+
+    /// <summary>Address of the shop's Matomo (https, ending in /) and its site id.</summary>
+    public string? MatomoUrl { get; set; }
+
+    public string? MatomoSiteId { get; set; }
+
     /// <summary>Configured external sign-in providers the admin turned off (comma-separated slugs).</summary>
     public string DisabledLogins { get; set; } = string.Empty;
 

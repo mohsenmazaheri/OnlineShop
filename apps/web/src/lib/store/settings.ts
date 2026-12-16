@@ -1,6 +1,7 @@
 import { isLocale, supportedLocales, type Locale } from "@/lib/i18n/config";
 import { isMediaUrl } from "@/lib/media/image";
 import { toTrustBadges, type TrustBadge } from "./trust-badges";
+import { noTags, toMarketingTags, type MarketingTags } from "@/lib/analytics/tags";
 
 /** External sign-in providers this web build has buttons for (slugs from the API). */
 export const externalProviders = ["google", "facebook", "microsoft"] as const;
@@ -31,6 +32,8 @@ export type StoreSettings = {
   cookieConsent: boolean;
   /** Trust seals for the footer (issuers' hosts only). */
   trustBadges: TrustBadge[];
+  /** Marketing tags, loaded after consent (lib/analytics). */
+  tags: MarketingTags;
 };
 
 export type StoreContact = { email: string | null; phone: string | null; address: string | null };
@@ -76,6 +79,7 @@ export type StoreInfoLike = {
   timeZone?: string | null;
   cookieConsent?: boolean | null;
   trustBadges?: readonly { name?: string | null; linkUrl?: string | null; imageUrl?: string | null }[] | null;
+  tags?: { [K in keyof MarketingTags]?: string | null } | null;
 };
 
 /** Used when the API cannot be reached, so pages and redirects still work. */
@@ -92,6 +96,7 @@ export const fallbackStore: StoreSettings = {
   timeZone: null,
   cookieConsent: false,
   trustBadges: [],
+  tags: noTags,
 };
 
 /** Validates API data: drops locales this web build cannot render and keeps the default among the locales. */
@@ -116,12 +121,13 @@ export function toStoreSettings(info: StoreInfoLike | null | undefined): StoreSe
   const timeZone = isTimeZone(info.timeZone) ? info.timeZone : null;
   const cookieConsent = info.cookieConsent === true;
   const trustBadges = toTrustBadges(info.trustBadges);
+  const tags = toMarketingTags(info.tags);
 
   const locales = [...new Set((info.locales ?? []).filter(isLocale))];
-  if (locales.length === 0) return { ...fallbackStore, name, currency, signUp, signIn, checkout, branding: toBranding(info.branding), contact, timeZone, cookieConsent, trustBadges };
+  if (locales.length === 0) return { ...fallbackStore, name, currency, signUp, signIn, checkout, branding: toBranding(info.branding), contact, timeZone, cookieConsent, trustBadges, tags };
 
   const defaultLocale = isLocale(info.defaultLocale) && locales.includes(info.defaultLocale) ? info.defaultLocale : locales[0];
-  return { name, defaultLocale, locales, currency, signUp, signIn, checkout, branding: toBranding(info.branding), contact, timeZone, cookieConsent, trustBadges };
+  return { name, defaultLocale, locales, currency, signUp, signIn, checkout, branding: toBranding(info.branding), contact, timeZone, cookieConsent, trustBadges, tags };
 }
 
 /**

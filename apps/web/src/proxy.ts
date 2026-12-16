@@ -3,6 +3,7 @@ import { apiBaseUrl } from "@/lib/api/base-url";
 import { sessionCookieName } from "@/lib/account/cookie";
 import { fetchProductSlug, parseProductPath, productRedirectTarget } from "@/lib/catalog/product-path";
 import { accountRedirectTarget, isApiPath, localeRedirectTarget } from "@/lib/routing";
+import { tagsAllowedOn } from "@/lib/analytics/tags";
 import { securityHeaders } from "@/lib/security/headers";
 import { indexingAllowed, siteUrl } from "@/lib/seo/config";
 import { createRedirectCache, matchRedirect, redirectAnswer } from "@/lib/seo/redirects";
@@ -55,7 +56,9 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
       : NextResponse.next();
 
   const isDev = process.env.NODE_ENV !== "production";
-  for (const { key, value } of securityHeaders({ isDev, https: siteUrl().startsWith("https://") })) {
+  // The shop's marketing tags widen the CSP by their own hosts only (settings cached for a minute), never in the panel.
+  const tags = tagsAllowedOn(pathname) ? (await storeSettings()).tags : undefined;
+  for (const { key, value } of securityHeaders({ isDev, https: siteUrl().startsWith("https://"), tags })) {
     response.headers.set(key, value);
   }
   // Test/staging instances: keep every response out of search engines, whatever the page says.

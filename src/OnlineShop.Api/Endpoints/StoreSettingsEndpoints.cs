@@ -25,6 +25,16 @@ public static class StoreSettingsEndpoints
             .WithName("SaveStoreSettings")
             .WithSummary("Change the shop's settings; in effect at once.");
 
+        admin.MapGet("/tags", async (StoreSettingsService settings, CancellationToken ct) => TypedResults.Ok(await settings.GetTagsAsync(ct)))
+            .WithName("GetMarketingTags")
+            .WithSummary("The marketing tags (GTM, GA4, Meta Pixel, Matomo) the storefront loads after consent.");
+
+        admin.MapPut("/tags", async (MarketingTags request, StoreSettingsService settings, CancellationToken ct) =>
+                TypedResults.Ok(await settings.SaveTagsAsync(request, ct)))
+            .Validate<MarketingTags>()
+            .WithName("SaveMarketingTags")
+            .WithSummary("Change the marketing tags; in effect at once (empty = off).");
+
         admin.MapGet("/badges", async (TrustBadgeService badges, CancellationToken ct) => TypedResults.Ok(await badges.ListAsync(ct)))
             .WithName("GetTrustBadges")
             .WithSummary("The trust seals shown in the storefront's footer.");

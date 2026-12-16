@@ -7,6 +7,10 @@ import { Icon } from "@/components/ui/Icon";
 import { sendJson } from "@/lib/account/client";
 import { problemMessage, type ErrorTexts } from "@/lib/account/problems";
 import { notifyCartChanged } from "@/lib/cart/count";
+import { itemsEvent, lineItems, trackEvent } from "@/lib/analytics/events";
+import type { components } from "@/lib/api/schema";
+
+type CartView = components["schemas"]["CartView"];
 
 export type AddToCartTexts = { addToCart: string; added: string; viewCart: string; outOfStock: string };
 
@@ -30,7 +34,7 @@ export function AddToCartButton({ locale, number, variantSku = null, inStock, te
 
   async function add() {
     setBusy(true);
-    const result = await sendJson("POST", `/api/v1/cart/items?locale=${locale}`, { number, variantSku, quantity: 1 });
+    const result = await sendJson<CartView>("POST", `/api/v1/cart/items?locale=${locale}`, { number, variantSku, quantity: 1 });
     setBusy(false);
     if (!result.ok) {
       setState({ added: false, error: problemMessage(result.problem, errors) });
@@ -38,6 +42,9 @@ export function AddToCartButton({ locale, number, variantSku = null, inStock, te
     }
     setState({ added: true, error: null });
     notifyCartChanged();
+    // Tracking must never break adding: an answer without lines only loses the event.
+    const line = result.data?.lines?.find((l) => l.number === number && l.variantSku === variantSku);
+    if (line) trackEvent(itemsEvent("add_to_cart", result.data.currency, lineItems([{ ...line, quantity: 1 }])));
   }
 
   return (
