@@ -123,6 +123,11 @@ describe("RedirectsEditor", () => {
     expect(bodyOf()).toEqual({ fromPath: "/removed", toPath: null, kind: "Gone" });
   });
 
+  it("starts the new redirect from an address of the 404 report", () => {
+    render(<RedirectsEditor locale="en" texts={texts} redirects={[]} initialFrom="/fa/p/9/old" />);
+    expect((screen.getByPlaceholderText("/old-page") as HTMLInputElement).value).toBe("/fa/p/9/old");
+  });
+
   it("imports CSV and reports each refused line", async () => {
     respond(200, { added: 1, updated: 0, errors: [{ line: 2, code: "seo.path_invalid" }] });
     render(<RedirectsEditor locale="en" texts={texts} redirects={[]} />);

@@ -151,7 +151,7 @@ public sealed class CheckoutService(
             try
             {
                 placed = await db.InTransactionAsync(
-                    () => CreateAsync(cart, priced, option, userId, email, name, phone, address, request.Note, locale, cancellationToken),
+                    () => CreateAsync(cart, priced, option, userId, email, name, phone, address, request.Note, request.Attribution, locale, cancellationToken),
                     cancellationToken);
                 break;
             }
@@ -173,7 +173,7 @@ public sealed class CheckoutService(
 
     private async Task<Result<PlacedOrderView>> CreateAsync(
         CheckoutCart cart, Priced priced, ShippingOption option, string? userId, string? email, string name, string phone, ShippingAddress? address,
-        string? note, string locale, CancellationToken cancellationToken)
+        string? note, Analytics.AttributionInput? attribution, string locale, CancellationToken cancellationToken)
     {
         var last = await db.Orders.IgnoreQueryFilters().MaxAsync(o => (long?)o.Number, cancellationToken) ?? 0;
         var number = Math.Max(FirstOrderNumber, last + 1);
@@ -219,6 +219,7 @@ public sealed class CheckoutService(
             PricesIncludeTax = totals.PricesIncludeTax,
             Total = totals.Total,
         };
+        Analytics.Attribution.Apply(order, attribution, new Uri(store.Value.PublicUrl).Host);
         foreach (var item in cart.Items)
         {
             order.Items.Add(new OrderItem

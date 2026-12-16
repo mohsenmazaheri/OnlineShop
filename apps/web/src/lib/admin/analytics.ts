@@ -3,6 +3,20 @@ import type { MarketingTags } from "@/lib/analytics/tags";
 import { chartBars } from "./dashboard";
 
 export type AnalyticsReport = components["schemas"]["AnalyticsReport"];
+export type ChannelReport = components["schemas"]["ChannelReport"];
+export type TrafficChannel = components["schemas"]["TrafficChannel"];
+export type SearchTermsReport = components["schemas"]["SearchTermsReport"];
+export type NotFoundRow = components["schemas"]["NotFoundRow"];
+
+/** The analytics pages, as tabs under /admin/analytics. */
+export const analyticsTabs = [
+  { tab: "visits", path: "" },
+  { tab: "channels", path: "/channels" },
+  { tab: "search", path: "/search" },
+  { tab: "notFound", path: "/not-found" },
+] as const;
+
+export type AnalyticsTab = (typeof analyticsTabs)[number]["tab"];
 
 const isoDay = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -42,4 +56,26 @@ export function tagsRequest(form: FormData): MarketingTags {
     return typeof value === "string" && value.trim() ? value.trim() : null;
   };
   return { gtmId: text("gtmId"), ga4Id: text("ga4Id"), metaPixelId: text("metaPixelId"), matomoUrl: text("matomoUrl"), matomoSiteId: text("matomoSiteId") };
+}
+
+/** The channel report's query: the period, and touch=first for the first touch (last by default). */
+export function channelQuery(from: unknown, to: unknown, touch: unknown): string {
+  const base = analyticsQuery(from, to);
+  if (touch !== "first") return base;
+  return base ? `${base}&firstTouch=true` : "?firstTouch=true";
+}
+
+/** The search report's query: one of the shop's languages, or all. */
+export function searchQuery(locale: unknown, locales: readonly string[]): string {
+  return typeof locale === "string" && locales.includes(locale) ? `?locale=${locale}` : "";
+}
+
+/** The SEO page with the redirect form filled in for an address of the 404 report. */
+export function redirectHref(locale: string, path: string): string {
+  return `/${locale}/admin/seo?from=${encodeURIComponent(path)}#redirects`;
+}
+
+/** A channel's share of the paid sales (0–1), for the bar beside it. */
+export function share(part: number, total: number): number {
+  return total > 0 ? Math.min(1, Math.max(0, part / total)) : 0;
 }

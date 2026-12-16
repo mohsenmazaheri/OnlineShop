@@ -86,7 +86,8 @@ public sealed record PlaceOrderRequest(
     string? DiscountCode,
     string? Note,
     decimal ExpectedTotal,
-    string? Currency = null);
+    string? Currency = null,
+    Analytics.AttributionInput? Attribution = null);
 
 public sealed class PlaceOrderRequestValidator : AbstractValidator<PlaceOrderRequest>
 {

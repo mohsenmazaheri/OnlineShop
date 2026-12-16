@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a–10e (admin dashboard, audit log, store settings, legal pages, analytics); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a–10f (admin dashboard, audit log, store settings, legal pages, analytics, campaigns); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -295,6 +295,13 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   denied where consent is required, `lib/analytics/loader.ts`); the proxy adds only their hosts to the CSP
   (`tagSources`); never in `/admin` (`tagsAllowedOn`: no tag hosts in its CSP, full reload when entering it). Shop events: `trackEvent` (`lib/analytics/events.ts`, GA4 e-commerce in `dataLayer`, forwarded to
   gtag/fbq/_paq); fire new ones there, never call a vendor directly.
+- **Campaigns and 404s** (10f): the landing page's utm_*/gclid/fbclid and referring host go to localStorage `os_source`
+  (first + last non-direct touch, 90 days) only when `optionalAllowed` (`lib/analytics/attribution.ts`); checkout sends
+  `attribution`, `Attribution` cleans and classifies it (`TrafficChannel`, never refuses an order) into `orders.first_*`/
+  `last_*` (Unknown = nothing kept). `NotFoundBeacon` on `[locale]/not-found.tsx` → `/analytics/not-found` →
+  `NotFoundLog` (`not_found_hits`, paths stored like redirects, cap 5000, pruned after 90 days by
+  `SalesMaintenanceWorker`). Reports `MarketingReportService` (channels, search terms from `search_term_stats`) and the
+  404 list: tabs under `/admin/analytics` (`AnalyticsTabs`); the SEO page pre-fills a redirect from `?from=`.
 - Redirects (`RedirectService`): decoded paths, no trailing slash, never `/`, `/api`, `/_next`, one hop, no loops.
 
 ## Accounts and authorization

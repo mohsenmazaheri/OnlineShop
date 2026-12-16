@@ -16,15 +16,16 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/admin/se
 }
 
 /** Search synonyms and redirects of old addresses (permission catalog.manage). */
-async function Seo({ locale, texts }: { locale: Locale; texts: Dictionary["admin"] }) {
+async function Seo({ locale, texts, searchParams }: { locale: Locale; texts: Dictionary["admin"]; searchParams: PageProps<"/[locale]/admin/seo">["searchParams"] }) {
   const user = await requirePermission(locale, "catalog.manage", `/${locale}/admin/seo`);
+  const from = (await searchParams).from;
   const [synonyms, redirects, index] = await Promise.all([getSynonyms(), getRedirects(), getSearchIndexStatus()]);
   const list = synonyms ?? { locales: [locale], groups: [] };
 
   return (
     <AdminShell locale={locale} texts={texts} current="seo" permissions={user.permissions}>
       <AdminCard title={texts.redirectsTitle} id="redirects">
-        <RedirectsEditor locale={locale} texts={texts} redirects={redirects ?? []} />
+        <RedirectsEditor locale={locale} texts={texts} redirects={redirects ?? []} initialFrom={typeof from === "string" && from.startsWith("/") ? from : undefined} />
       </AdminCard>
       <AdminCard title={texts.synonymsTitle} id="synonyms">
         <SynonymsEditor texts={texts} list={list} languageNames={languageNames(list.locales)} />
@@ -38,12 +39,12 @@ async function Seo({ locale, texts }: { locale: Locale; texts: Dictionary["admin
   );
 }
 
-export default async function SeoPage({ params }: PageProps<"/[locale]/admin/seo">) {
+export default async function SeoPage({ params, searchParams }: PageProps<"/[locale]/admin/seo">) {
   const locale = routeLocale((await params).locale);
   const dict = await getDictionary(locale);
   return (
     <Suspense fallback={<p role="status" className="p-6">{dict.account.working}</p>}>
-      <Seo locale={locale} texts={dict.admin} />
+      <Seo locale={locale} texts={dict.admin} searchParams={searchParams} />
     </Suspense>
   );
 }

@@ -26,6 +26,7 @@ function reset() {
   delete w.__osPending;
   document.head.innerHTML = "";
   document.cookie = "os_consent=; Path=/; Max-Age=0";
+  window.localStorage.clear();
 }
 
 beforeEach(() => {
@@ -70,6 +71,31 @@ describe("StoreAnalytics", () => {
 
     act(() => saveConsent("all"));
     expect(pixelLoaded()).toBe(true);
+  });
+});
+
+describe("StoreAnalytics and the order's origin", () => {
+  afterEach(() => {
+    window.localStorage.clear();
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("keeps the landing campaign only once optional storage is allowed, and forgets it when refused", () => {
+    window.history.replaceState({}, "", "/fa?utm_source=news&utm_medium=email");
+    render(<StoreAnalytics tags={noTags} consentRequired />);
+    expect(window.localStorage.getItem("os_source")).toBeNull();
+
+    act(() => saveConsent("all"));
+    expect(JSON.parse(window.localStorage.getItem("os_source")!).last).toMatchObject({ source: "news", medium: "email" });
+
+    act(() => saveConsent("necessary"));
+    expect(window.localStorage.getItem("os_source")).toBeNull();
+  });
+
+  it("keeps it at once where the shop does not ask", () => {
+    window.history.replaceState({}, "", "/fa?gclid=x");
+    render(<StoreAnalytics tags={noTags} consentRequired={false} />);
+    expect(JSON.parse(window.localStorage.getItem("os_source")!).first).toMatchObject({ source: "google", medium: "cpc" });
   });
 });
 

@@ -19,6 +19,7 @@ import { joinParts } from "@/lib/i18n/format-list";
 import { regionName } from "@/lib/i18n/display-names";
 import { CheckoutPlaced } from "./CheckoutPlaced";
 import { itemsEvent, lineItems, trackEvent } from "@/lib/analytics/events";
+import { browserStorage, readAttribution } from "@/lib/analytics/attribution";
 
 type Props = {
   locale: string;
@@ -131,6 +132,7 @@ export function CheckoutForm({ locale, view, money, preferredCurrency: preferred
       note: text("note"),
       expectedTotal: quote.totals.total,
       currency: shown.code,
+      attribution: readAttribution(browserStorage()),
     });
     setBusy(false);
     if (result.ok) {

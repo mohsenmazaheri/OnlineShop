@@ -803,6 +803,152 @@
         }
       }
     },
+    "/api/v1/analytics/not-found": {
+      "post": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "Count a storefront address that answered not found (for the 404 report; no visitor data).",
+        "operationId": "RecordNotFound",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotFoundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/analytics/channels": {
+      "get": {
+        "tags": [
+          "Admin: analytics"
+        ],
+        "summary": "Orders and paid sales per channel and campaign (last touch, or first with firstTouch=true).",
+        "operationId": "GetChannelReport",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "firstTouch",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/analytics/search": {
+      "get": {
+        "tags": [
+          "Admin: analytics"
+        ],
+        "summary": "The most searched phrases and those that found nothing.",
+        "operationId": "GetSearchTermsReport",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchTermsReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/analytics/not-found": {
+      "get": {
+        "tags": [
+          "Admin: analytics"
+        ],
+        "summary": "Addresses that answered not found, most hit first, and whether a redirect covers them.",
+        "operationId": "ListNotFound",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NotFoundRow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin: analytics"
+        ],
+        "summary": "Forget an address in the 404 report (it returns when hit again).",
+        "operationId": "DeleteNotFound",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/admin/analytics": {
       "get": {
         "tags": [
@@ -10302,6 +10448,35 @@
           }
         }
       },
+      "AttributionInput": {
+        "required": [
+          "first",
+          "last"
+        ],
+        "type": "object",
+        "properties": {
+          "first": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TouchInput"
+              }
+            ]
+          },
+          "last": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TouchInput"
+              }
+            ]
+          }
+        }
+      },
       "AuditAction": {
         "enum": [
           "Created",
@@ -10903,6 +11078,53 @@
           "Rating"
         ]
       },
+      "CampaignRow": {
+        "required": [
+          "source",
+          "medium",
+          "campaign",
+          "channel",
+          "orders",
+          "paidOrders",
+          "sales"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "medium": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "campaign": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "channel": {
+            "$ref": "#/components/schemas/TrafficChannel"
+          },
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "paidOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sales": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "CartItemData": {
         "required": [
           "productName",
@@ -11347,6 +11569,86 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "ChannelReport": {
+        "required": [
+          "from",
+          "to",
+          "currency",
+          "firstTouch",
+          "orders",
+          "paidOrders",
+          "sales",
+          "channels",
+          "campaigns"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "firstTouch": {
+            "type": "boolean"
+          },
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "paidOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sales": {
+            "type": "number",
+            "format": "double"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChannelRow"
+            }
+          },
+          "campaigns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignRow"
+            }
+          }
+        }
+      },
+      "ChannelRow": {
+        "required": [
+          "channel",
+          "orders",
+          "paidOrders",
+          "sales"
+        ],
+        "type": "object",
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/TrafficChannel"
+          },
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "paidOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sales": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -13875,6 +14177,61 @@
           }
         }
       },
+      "NotFoundRequest": {
+        "required": [
+          "path",
+          "referrer"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "referrer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "NotFoundRow": {
+        "required": [
+          "path",
+          "hits",
+          "firstSeenUtc",
+          "lastSeenUtc",
+          "lastReferrer",
+          "hasRedirect"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "hits": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "firstSeenUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastReferrer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasRedirect": {
+            "type": "boolean"
+          }
+        }
+      },
       "NotificationDeviceData": {
         "required": [
           "pushService",
@@ -15053,6 +15410,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "attribution": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttributionInput"
+              }
             ]
           }
         }
@@ -18401,6 +18768,72 @@
           }
         }
       },
+      "SearchTermRow": {
+        "required": [
+          "locale",
+          "term",
+          "searches",
+          "zeroResults",
+          "lastSearchedUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string"
+          },
+          "term": {
+            "type": "string"
+          },
+          "searches": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "zeroResults": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastSearchedUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SearchTermsReport": {
+        "required": [
+          "terms",
+          "searches",
+          "zeroResults",
+          "top",
+          "notFound"
+        ],
+        "type": "object",
+        "properties": {
+          "terms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "searches": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "zeroResults": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "top": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchTermRow"
+            }
+          },
+          "notFound": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchTermRow"
+            }
+          }
+        }
+      },
       "SendPhoneCodeRequest": {
         "required": [
           "phone",
@@ -20195,6 +20628,53 @@
             "format": "double"
           }
         }
+      },
+      "TouchInput": {
+        "required": [
+          "source",
+          "medium",
+          "campaign",
+          "referrer"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "medium": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "campaign": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "referrer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "TrafficChannel": {
+        "enum": [
+          "Unknown",
+          "Direct",
+          "Organic",
+          "Paid",
+          "Social",
+          "Email",
+          "Referral",
+          "Campaign"
+        ]
       },
       "TransferStockRequest": {
         "required": [

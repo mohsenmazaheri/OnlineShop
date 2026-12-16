@@ -16,9 +16,10 @@ type Texts = Dictionary["admin"];
 
 export const redirectKinds = ["Permanent", "Temporary", "Gone"] as const;
 
-type Props = { locale: string; texts: Texts; redirects: RedirectView[] };
+/** initialFrom: an address to fill in (from the 404 report). */
+type Props = { locale: string; texts: Texts; redirects: RedirectView[]; initialFrom?: string };
 
-function AddRedirect({ texts }: { texts: Texts }) {
+function AddRedirect({ texts, initialFrom }: { texts: Texts; initialFrom?: string }) {
   const router = useRouter();
   const { busy, submit, formError } = useApiForm({ ...texts.errors, ...texts.seoErrors } as ErrorTexts);
   const [kind, setKind] = useState<(typeof redirectKinds)[number]>("Permanent");
@@ -41,7 +42,7 @@ function AddRedirect({ texts }: { texts: Texts }) {
       <div className="grid gap-2 sm:grid-cols-[1fr_1fr_10rem_auto] sm:items-end">
         <label className="flex flex-col gap-1 text-sm">
           <span>{texts.redirectFrom}</span>
-          <input name="fromPath" placeholder="/old-page" dir="ltr" maxLength={500} className={input} />
+          <input name="fromPath" placeholder="/old-page" dir="ltr" maxLength={500} defaultValue={initialFrom} className={input} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           <span>{texts.redirectTo}</span>
@@ -108,7 +109,7 @@ function ImportRedirects({ texts }: { texts: Texts }) {
 }
 
 /** Redirects of old addresses: the list with usage counts, adding one, and importing many from CSV. */
-export function RedirectsEditor({ locale, texts, redirects }: Props) {
+export function RedirectsEditor({ locale, texts, redirects, initialFrom }: Props) {
   const router = useRouter();
   const { busy, submit, formError } = useApiForm({ ...texts.errors, ...texts.seoErrors } as ErrorTexts);
 
@@ -159,7 +160,7 @@ export function RedirectsEditor({ locale, texts, redirects }: Props) {
           </table>
         </div>
       )}
-      <AddRedirect texts={texts} />
+      <AddRedirect texts={texts} initialFrom={initialFrom} />
       <ImportRedirects texts={texts} />
     </div>
   );

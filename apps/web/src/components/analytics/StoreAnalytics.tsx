@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useConsent } from "@/components/consent/CookieBanner";
 import type { AnalyticsWindow } from "@/lib/analytics/events";
+import { browserStorage, forgetAttribution, rememberTouch, touchFrom, type Touch } from "@/lib/analytics/attribution";
 import { documentPath, grantConsent, initConsentMode, loadTags, revokeConsent, trackNavigation } from "@/lib/analytics/loader";
 import { sendPageView } from "@/lib/analytics/page-view";
 import { hasTags, tagsAllowedOn, type MarketingTags } from "@/lib/analytics/tags";
@@ -23,14 +24,32 @@ export function StoreAnalytics({ tags, consentRequired }: { tags: MarketingTags;
   const landed = useRef(false);
   /** The consent state last told to the tags, so a navigation does not repeat it. */
   const applied = useRef<"granted" | "denied" | null>(null);
+  /** The landing page's campaign or referring site, kept until the visitor's choice allows storing it. */
+  const landingTouch = useRef<{ touch: Touch | null; kept: boolean } | null>(null);
   const allowed = choice !== "server" && optionalAllowed(consentRequired, choice);
 
   useEffect(() => {
     const landing = !landed.current;
     landed.current = true;
+    if (landing) landingTouch.current = { touch: touchFrom(new URL(window.location.href), document.referrer, window.location.hostname), kept: false };
     sendPageView(pathname, document.referrer, landing);
     if (!landing) trackNavigation(tagWindow(), document, window.location.href);
   }, [pathname]);
+
+  // The origin of an order is kept in the browser only where optional storage is allowed (like the tags).
+  useEffect(() => {
+    const storage = browserStorage();
+    if (choice === "server" || !storage) return;
+    const landing = landingTouch.current;
+    if (allowed) {
+      if (landing && !landing.kept) {
+        rememberTouch(landing.touch, storage);
+        landing.kept = true;
+      }
+    } else if (choice !== null) {
+      forgetAttribution(storage);
+    }
+  }, [allowed, choice]);
 
   useEffect(() => {
     if (!hasTags(tags) || choice === "server") return;
