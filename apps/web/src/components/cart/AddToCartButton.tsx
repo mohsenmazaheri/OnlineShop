@@ -42,7 +42,8 @@ export function AddToCartButton({ locale, number, variantSku = null, inStock, te
     }
     setState({ added: true, error: null });
     notifyCartChanged();
-    const line = result.data.lines.find((l) => l.number === number && l.variantSku === variantSku);
+    // Tracking must never break adding: an answer without lines only loses the event.
+    const line = result.data?.lines?.find((l) => l.number === number && l.variantSku === variantSku);
     if (line) trackEvent(itemsEvent("add_to_cart", result.data.currency, lineItems([{ ...line, quantity: 1 }])));
   }
 

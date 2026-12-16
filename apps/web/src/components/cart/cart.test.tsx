@@ -129,13 +129,28 @@ describe("CartQuantity", () => {
 });
 
 describe("AddToCartButton", () => {
-  it("adds one piece and links to the cart", async () => {
-    vi.stubGlobal("fetch", ok());
+  it("adds one piece, links to the cart and records add_to_cart", async () => {
+    const w = window as unknown as { dataLayer?: unknown[]; __osConsentReady?: boolean };
+    w.__osConsentReady = true;
+    vi.stubGlobal("fetch", ok(cart([line()])));
     render(<AddToCartButton locale="en" number={1001} inStock texts={en.product} errors={en.cart.errors} />);
 
     fireEvent.click(screen.getByRole("button", { name: en.product.addToCart }));
     expect(await screen.findByText(en.product.added)).toBeTruthy();
     expect(screen.getByRole("link", { name: en.product.viewCart }).getAttribute("href")).toBe("/en/cart");
+    expect(w.dataLayer?.at(-1)).toEqual({
+      event: "add_to_cart",
+      ecommerce: { currency: "EUR", value: 100, items: [{ item_id: "1001", item_name: "Orvia X1", price: 100, quantity: 1 }] },
+    });
+    delete w.dataLayer;
+    delete w.__osConsentReady;
+  });
+
+  it("still says added when the answer has no lines", async () => {
+    vi.stubGlobal("fetch", ok());
+    render(<AddToCartButton locale="en" number={1001} inStock texts={en.product} errors={en.cart.errors} />);
+    fireEvent.click(screen.getByRole("button", { name: en.product.addToCart }));
+    expect(await screen.findByText(en.product.added)).toBeTruthy();
   });
 
   it("says why an add was refused, and is off when sold out", async () => {
