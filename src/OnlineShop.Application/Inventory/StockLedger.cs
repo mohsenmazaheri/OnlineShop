@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Common;
+using OnlineShop.Application.Search;
 using OnlineShop.Domain.Catalog;
 using OnlineShop.Domain.Inventory;
 
@@ -15,7 +16,7 @@ namespace OnlineShop.Application.Inventory;
 /// Callers run it inside a transaction (<see cref="Transactions.InTransactionAsync{T}"/>) so the lines of one action
 /// are saved together.
 /// </summary>
-public sealed class StockLedger(IApplicationDbContext db, ICurrentUser currentUser, IOptions<StoreOptions> store)
+public sealed class StockLedger(IApplicationDbContext db, ICurrentUser currentUser, IOptions<StoreOptions> store, SearchEngineRefresh engineRefresh)
 {
     /// <summary>The default warehouse's name in a new shop, by its default language.</summary>
     public static IReadOnlyDictionary<string, string> DefaultWarehouseNames { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -106,6 +107,8 @@ public sealed class StockLedger(IApplicationDbContext db, ICurrentUser currentUs
             UnitCost = unitCost ?? info?.AverageCost,
         };
         db.StockMovements.Add(line);
+        // Availability is a listing filter: an external engine rewrites the product's copy.
+        engineRefresh.Add([item.ProductId]);
         await db.SaveChangesAsync(cancellationToken);
         Forget<StockLevel>(l => l.WarehouseId == warehouseId && l.ItemId == itemId);
         Forget<StockMovement>(m => m.Id == line.Id);

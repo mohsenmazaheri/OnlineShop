@@ -16,14 +16,20 @@ public interface ISearchEngine : IProductSearch
     /// <summary>The alias searches and incremental writes of a language go to.</summary>
     string AliasFor(string locale);
 
-    /// <summary>Whether the language's alias exists (the engine has been built).</summary>
-    Task<bool> IndexExistsAsync(string locale, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Whether the language's alias exists with the current mapping (the engine has been built since the fields last
+    /// changed); otherwise a full rebuild makes new indexes.
+    /// </summary>
+    Task<bool> IndexCurrentAsync(string locale, CancellationToken cancellationToken = default);
 
     /// <summary>Creates a new, empty index for the language (with its analyzer) and returns its name.</summary>
     Task<string> CreateIndexAsync(string locale, CancellationToken cancellationToken = default);
 
-    /// <summary>Adds or replaces documents and removes products from an index or alias.</summary>
-    Task WriteAsync(string index, IReadOnlyCollection<SearchDocument> upserts, IReadOnlyCollection<Guid> deletes, CancellationToken cancellationToken = default);
+    /// <summary>Adds or replaces documents (with their products' listing facts) and removes products from an index or alias.</summary>
+    Task WriteAsync(string index, IReadOnlyCollection<SearchDocument> upserts, IReadOnlyDictionary<Guid, ListingFacts> facts, IReadOnlyCollection<Guid> deletes, CancellationToken cancellationToken = default);
+
+    /// <summary>A listing's total, page and facet counts from the language's alias (one request with aggregations).</summary>
+    Task<Catalog.Browse.ListingCounts> CountAsync(Catalog.Browse.ListingRequest request, string locale, CancellationToken cancellationToken = default);
 
     /// <summary>Points the language's alias at the index in one step and removes the language's older indexes.</summary>
     Task PublishAsync(string locale, string index, CancellationToken cancellationToken = default);

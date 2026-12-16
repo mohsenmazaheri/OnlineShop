@@ -23,7 +23,7 @@ public sealed class ReviewServiceTests : DemoCatalogTestBase
 
     private readonly FakeAccountIdentity _accounts = new();
 
-    private ReviewService Service(AppDbContext db, string? moderator = null) => new(db, _accounts, new Moderator(moderator), Database.Clock);
+    private ReviewService Service(AppDbContext db, string? moderator = null) => new(db, _accounts, new Moderator(moderator), TestSearch.Refresh(db), Database.Clock);
 
     private static ReviewInput Input(int rating, string body = "Works well and looks good.", string? title = null) => new(rating, title, body);
 
@@ -170,7 +170,7 @@ public sealed class ReviewServiceTests : DemoCatalogTestBase
         foreach (var item in (await reviews.AdminListAsync(ReviewStatus.Pending, 1)).Items)
             await reviews.ModerateAsync(item.Id, ReviewStatus.Approved);
 
-        var browse = new ProductBrowseService(db, new ProductQueries(db), new ProductTextSearch(db, new SimpleProductSearch(db)), new SearchTermLog(db, Database.Clock), Options.Create(Store));
+        var browse = TestSearch.Browse(db, Store, Database.Clock);
         var result = (await browse.BrowseAsync(new BrowseQuery { Sort = BrowseSort.Rating }, "en")).Value;
         Assert.Equal([high, low], result.Items.Take(2).Select(i => i.Number));
         Assert.Equal((5m, 1), (result.Items[0].RatingAverage, result.Items[0].RatingCount));

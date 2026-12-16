@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using OnlineShop.Application.Accounts;
 using OnlineShop.Application.Common;
+using OnlineShop.Application.Search;
 using OnlineShop.Domain.Catalog;
 using OnlineShop.Domain.Sales;
 
@@ -13,7 +14,7 @@ namespace OnlineShop.Application.Catalog.Reviews;
 /// <see cref="MaxPerHour"/> reviews an hour. Only approved reviews are shown and counted in the product's cached
 /// rating (<see cref="Product.RatingAverage"/>, <see cref="Product.RatingCount"/>), which every change recomputes.
 /// </summary>
-public sealed partial class ReviewService(IApplicationDbContext db, IAccountIdentity accounts, ICurrentUser currentUser, TimeProvider clock)
+public sealed partial class ReviewService(IApplicationDbContext db, IAccountIdentity accounts, ICurrentUser currentUser, SearchEngineRefresh engineRefresh, TimeProvider clock)
 {
     public const int MaxPerHour = 5;
     public const int PageSize = 10;
@@ -64,7 +65,7 @@ public sealed partial class ReviewService(IApplicationDbContext db, IAccountIden
         review.ModeratedUtc = null;
         review.ModeratedBy = null;
         await db.SaveChangesAsync(cancellationToken);
-        await UpdateRatingAsync(db, id, cancellationToken);
+        await UpdateRatingAsync(db, engineRefresh, id, cancellationToken);
         return new MyReview(review.Rating, review.Title, review.Body, review.Status, review.ModifiedUtc ?? review.CreatedUtc);
     }
 
@@ -91,7 +92,7 @@ public sealed partial class ReviewService(IApplicationDbContext db, IAccountIden
             return AppError.NotFound(ReviewErrors.NotFound, "You have not reviewed this product.");
         db.ProductReviews.Remove(review);
         await db.SaveChangesAsync(cancellationToken);
-        await UpdateRatingAsync(db, review.ProductId, cancellationToken);
+        await UpdateRatingAsync(db, engineRefresh, review.ProductId, cancellationToken);
         return true;
     }
 
@@ -142,22 +143,25 @@ public sealed partial class ReviewService(IApplicationDbContext db, IAccountIden
         review.ModeratedUtc = clock.GetUtcNow().UtcDateTime;
         review.ModeratedBy = currentUser.UserId;
         await db.SaveChangesAsync(cancellationToken);
-        await UpdateRatingAsync(db, review.ProductId, cancellationToken);
+        await UpdateRatingAsync(db, engineRefresh, review.ProductId, cancellationToken);
         var product = await db.Products.IgnoreQueryFilters().Where(p => p.Id == review.ProductId).Select(p => new { p.PublicNumber, p.Name }).SingleAsync(cancellationToken);
         return new ReviewAdminRow(review.Id, product.PublicNumber, product.Name, review.AuthorName, review.Rating, review.Title, review.Body,
             review.Locale, review.Status, review.VerifiedBuyer, review.ModifiedUtc ?? review.CreatedUtc);
     }
 
     /// <summary>Recomputes the product's cached rating from its approved reviews.</summary>
-    public static async Task UpdateRatingAsync(IApplicationDbContext db, Guid productId, CancellationToken cancellationToken = default)
+    public static async Task UpdateRatingAsync(IApplicationDbContext db, SearchEngineRefresh engineRefresh, Guid productId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(engineRefresh);
         var ratings = await db.ProductReviews.Where(r => r.ProductId == productId && r.Status == ReviewStatus.Approved)
             .Select(r => r.Rating).ToListAsync(cancellationToken);
         var count = ratings.Count;
         var average = count == 0 ? 0m : Math.Round((decimal)ratings.Sum() / count, 2, MidpointRounding.AwayFromZero);
         await db.Products.IgnoreQueryFilters().Where(p => p.Id == productId)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.RatingAverage, average).SetProperty(p => p.RatingCount, count), cancellationToken);
+        // The rating sorts listings: an external engine rewrites the product's copy.
+        await engineRefresh.SaveAsync([productId], cancellationToken);
     }
 
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();

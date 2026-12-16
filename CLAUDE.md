@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–10, 11a (page performance, Lighthouse CI) and 11b (large catalogue); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–10, 11a (page performance, Lighthouse CI), 11b (large catalogue) and 11c (engine facets); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -92,6 +92,9 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   `API_INTERNAL_URL=http://localhost:5300` (or move the web port with `Store__PublicUrl` set to it).
 - Browser pane: no service workers (test PWA in a real browser); while hidden, `<Suspense>` content stays unrevealed
   (use `curl`). `.claude/launch.json`: `api` (5087), `web` (3000).
+- No OpenSearch/Elasticsearch installed. To test against them, run the official Windows zips (security off, 127.0.0.1,
+  9200/9201 as in CI) with `-Djdk.net.unixdomain.tmpdir=` a folder **outside AppData**: MSIX virtualizes AppData, so
+  AF_UNIX connects there fail ("Invalid argument") and the JVM cannot start.
 
 ## Backend conventions
 
@@ -120,7 +123,8 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
 - `SlowQueryInterceptor` logs commands slower than `Database:SlowQueryMilliseconds` (default 500, 0 = off) with their SQL,
   never parameter values (time until the first row: a slow read of many rows shows as a gap before the next command).
 - Large-catalogue measurement: `LargeCatalogTests` runs only with `IntegrationTests:LargeCatalogProducts` (e.g. 20000;
-  `IntegrationTests:LargeCatalogDatabase` keeps the database between runs). Avoid per-row correlated subqueries over
+  `IntegrationTests:LargeCatalogDatabase` keeps the database between runs; `IntegrationTests:LargeCatalogEngine` =
+  OpenSearch/Elasticsearch measures through that engine). Avoid per-row correlated subqueries over
   big result sets (translated names of specs/options/brands: load them once into dictionaries).
 
 ### Domain notes
@@ -258,9 +262,19 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   `IProductSearch` is then `EngineProductSearch` (engine while `SearchEngineHealth.CanServe`, else the
   `IDatabaseProductSearch`). `SearchIndexService` queues rebuilt products in `search_engine_outbox` (Guid.Empty = full
   rebuild into new indexes + alias switch); `SearchEngineSyncService` sends them; the worker sets ready/behind/down.
+  Documents carry `ListingFacts` (category/sub/group/brand ids, price, discount, available, created, number, rating,
+  options, yes, specs, nested spec numbers); `SearchEngineRequests.MappingVersion` is in the mapping's `_meta`: **bump
+  it when fields change** (an older index is rebuilt). Writes past the change tracker that change listing facts (stock
+  ledger, reservations, sale expiry, ratings) call `SearchEngineRefresh` (engine outbox; nothing without an engine).
   Engine integration tests run only with `IntegrationTests:OpenSearchUrl`/`ElasticsearchUrl` (CI service containers).
-- **Browse** (`IProductBrowse`, `GET /catalog/browse`): scope + filters + disjunctive facet counts in memory over small
-  rows (a text search narrows the scope first; each filter is tested once per row, `FilterMisses`; ~0.2 s for 20,000); `BrowseQueryParser` keys `c s b q brand group min max stock sale o.{spec} n.{spec}=min-max y.{spec} sort page`.
+- **Browse** (`IProductBrowse`, `GET /catalog/browse`): `ProductBrowseService` resolves the address to `ListingFilter`s
+  (ids; unknown brands/options match nothing, a spec filter the scope lacks is dropped and counted again) and gets
+  `ListingCounts` (total, page ids, presence, disjunctive facet counts) from `IListingEngine` = `EngineListing` (engine
+  aggregations while it can serve, pages within 10,000; post_filter + one `f{i}` aggregation per selected filter) or
+  else `MemoryListing` (small rows in memory, each filter tested once per row, `FilterMisses`; ~0.2 s for 20,000).
+  **Both must answer identically** (`EngineListingScenario` compares them on both engines); labels and cards always come
+  from the database. A text search narrows the scope first (relevance: every match back, ordered by score here).
+  `BrowseQueryParser` keys `c s b q brand group min max stock sale o.{spec} n.{spec}=min-max y.{spec} sort page`.
 - **Compare** (`Catalog/Compare`): `ProductComparisonService` (≤4 numbers, `IsComparable` specs by group, variant
   options as texts, `CompareValue.None` for missing, `Best` from `ProductSpec.Better` Higher/Lower on numbers) and
   `CompareListService` (`compare_items`, personal data). `GET /api/v1/account/compare` answers guests 200

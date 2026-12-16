@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
+using OnlineShop.Application.Catalog.Browse;
 using OnlineShop.Application.Search;
 using OnlineShop.Domain.Search;
 
@@ -58,10 +59,17 @@ public sealed class HttpSearchEngine(HttpClient http, IOptions<SearchOptions> op
         return SearchEngineRequests.ReadSuggestion(answer, word);
     }
 
-    public async Task<bool> IndexExistsAsync(string locale, CancellationToken cancellationToken = default)
+    public async Task<bool> IndexCurrentAsync(string locale, CancellationToken cancellationToken = default)
     {
-        var answer = await SendAsync(HttpMethod.Get, $"_alias/{AliasFor(locale)}", null, Settings.QueryTimeoutSeconds, cancellationToken, allowNotFound: true);
-        return answer is not null;
+        var answer = await SendAsync(HttpMethod.Get, $"{AliasFor(locale)}/_mapping", null, Settings.QueryTimeoutSeconds, cancellationToken, allowNotFound: true);
+        return answer is not null && SearchEngineRequests.ReadMappingVersion(answer) == SearchEngineRequests.MappingVersion;
+    }
+
+    public async Task<ListingCounts> CountAsync(ListingRequest request, string locale, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var answer = await SendAsync(HttpMethod.Post, $"{AliasFor(locale)}/_search", Json(SearchEngineRequests.Listing(request)), Settings.QueryTimeoutSeconds, cancellationToken);
+        return SearchEngineRequests.ReadListing(answer, request);
     }
 
     public async Task<string> CreateIndexAsync(string locale, CancellationToken cancellationToken = default)
@@ -71,15 +79,16 @@ public sealed class HttpSearchEngine(HttpClient http, IOptions<SearchOptions> op
         return name;
     }
 
-    public async Task WriteAsync(string index, IReadOnlyCollection<SearchDocument> upserts, IReadOnlyCollection<Guid> deletes, CancellationToken cancellationToken = default)
+    public async Task WriteAsync(string index, IReadOnlyCollection<SearchDocument> upserts, IReadOnlyDictionary<Guid, ListingFacts> facts, IReadOnlyCollection<Guid> deletes, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(upserts);
+        ArgumentNullException.ThrowIfNull(facts);
         ArgumentNullException.ThrowIfNull(deletes);
         if (upserts.Count + deletes.Count == 0)
             return;
         // wait_for: once written, searches see the change (the database already does). require_alias: a write to a
         // missing alias fails instead of creating an index of that name with guessed field types.
-        var content = new StringContent(SearchEngineRequests.Bulk(index, upserts, deletes), Encoding.UTF8, "application/x-ndjson");
+        var content = new StringContent(SearchEngineRequests.Bulk(index, upserts, facts, deletes), Encoding.UTF8, "application/x-ndjson");
         var path = SearchEngineRequests.IsPhysicalIndex(index) ? $"{index}/_bulk?refresh=wait_for" : $"{index}/_bulk?refresh=wait_for&require_alias=true";
         var answer = await SendAsync(HttpMethod.Post, path, content, Settings.WriteTimeoutSeconds, cancellationToken);
         SearchEngineRequests.EnsureBulkSucceeded(answer);

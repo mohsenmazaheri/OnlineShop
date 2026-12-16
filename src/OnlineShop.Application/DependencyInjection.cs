@@ -32,6 +32,8 @@ public static class DependencyInjection
         services.AddSingleton<Search.SearchEngineHealth>();
         services.AddScoped<Search.EngineProductSearch>();
         services.AddScoped<Search.SearchEngineSyncService>();
+        services.AddScoped<Search.SearchEngineRefresh>();
+        services.AddScoped<Catalog.Browse.IListingEngine, Search.EngineListing>();
         services.AddScoped<Search.IProductSearch>(sp =>
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<Search.SearchOptions>>().Value.UsesEngine
                 ? sp.GetRequiredService<Search.EngineProductSearch>()
@@ -51,6 +53,7 @@ public static class DependencyInjection
 
         services.AddScoped<ICategoryQueries, CategoryQueries>();
         services.AddScoped<IProductQueries, ProductQueries>();
+        services.AddScoped<Catalog.Browse.MemoryListing>();
         services.AddScoped<Catalog.Browse.IProductBrowse, Catalog.Browse.ProductBrowseService>();
         AddSearch(services, configuration);
         services.AddScoped<Catalog.Compare.ProductComparisonService>();

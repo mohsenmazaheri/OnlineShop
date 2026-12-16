@@ -32,14 +32,14 @@ public sealed class SearchEngineSyncService(
     public const int Page = 500;
 
     /// <summary>
-    /// Whether every language has its index; when one is missing (a new engine, a wiped cluster) a full rebuild is
-    /// queued once.
+    /// Whether every language has its index with the current fields; when one is missing or older (a new engine, a
+    /// wiped cluster, an upgrade that added fields) a full rebuild into new indexes is queued once.
     /// </summary>
     public async Task<bool> EnsureIndexAsync(CancellationToken cancellationToken = default)
     {
         foreach (var locale in store.Value.LocaleList)
         {
-            if (await engine.IndexExistsAsync(locale, cancellationToken))
+            if (await engine.IndexCurrentAsync(locale, cancellationToken))
                 continue;
             if (!await db.SearchEngineOutbox.AnyAsync(e => e.ProductId == Guid.Empty, cancellationToken))
             {
@@ -93,11 +93,12 @@ public sealed class SearchEngineSyncService(
     private async Task WriteAsync(List<Guid> ids, CancellationToken cancellationToken)
     {
         var documents = await db.SearchDocuments.AsNoTracking().Where(d => ids.Contains(d.ProductId)).ToListAsync(cancellationToken);
+        var facts = await ListingFacts.LoadAsync(db, documents.Select(d => d.ProductId).Distinct().ToList(), cancellationToken);
         foreach (var locale in store.Value.LocaleList)
         {
             var current = documents.Where(d => d.Locale == locale).ToList();
             var gone = ids.Except(current.Select(d => d.ProductId)).ToList();
-            await engine.WriteAsync(engine.AliasFor(locale), current, gone, cancellationToken);
+            await engine.WriteAsync(engine.AliasFor(locale), current, facts, gone, cancellationToken);
         }
     }
 
@@ -111,7 +112,7 @@ public sealed class SearchEngineSyncService(
                 var documents = await db.SearchDocuments.AsNoTracking().Where(d => d.Locale == locale)
                     .OrderBy(d => d.ProductId).Skip(page * Page).Take(Page).ToListAsync(cancellationToken);
                 if (documents.Count > 0)
-                    await engine.WriteAsync(index, documents, [], cancellationToken);
+                    await engine.WriteAsync(index, documents, await ListingFacts.LoadAsync(db, documents.Select(d => d.ProductId).ToList(), cancellationToken), [], cancellationToken);
                 if (documents.Count < Page)
                     break;
             }

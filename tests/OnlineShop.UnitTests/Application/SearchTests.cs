@@ -10,6 +10,8 @@ using OnlineShop.Domain.Search;
 using OnlineShop.Infrastructure.Persistence;
 using OnlineShop.Infrastructure.Search;
 
+using OnlineShop.UnitTests.TestSupport;
+
 namespace OnlineShop.UnitTests.Application;
 
 public sealed class SearchTermsTests
@@ -261,7 +263,7 @@ public sealed class ProductSearchTests : DemoCatalogTestBase
         await SeedDemoAsync();
         await IndexSearchAsync();
         await using var db = Database.CreateContext();
-        var browse = new ProductBrowseService(db, new ProductQueries(db), Search(db), new SearchTermLog(db, Database.Clock), Options.Create(Store));
+        var browse = TestSearch.Browse(db, Store, Database.Clock, Search(db));
 
         var exact = (await browse.BrowseAsync(new BrowseQuery { Text = "DEMO-FSH-001" }, "en")).Value;
         Assert.Equal(await NumberOfAsync("DEMO-FSH-001"), exact.Search!.ExactNumber);

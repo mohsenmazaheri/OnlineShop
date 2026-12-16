@@ -34,6 +34,8 @@ public abstract class SearchEngineFactory(SearchProvider provider, string urlKey
     {
         ["Database:AdminEmail"] = AdminEmail,
         ["Database:AdminPassword"] = AdminPassword,
+        // Brands, specs, variants, stock and offers for the listing comparison (EngineListingScenario).
+        ["DemoCatalog:Enabled"] = "true",
         ["Search:Provider"] = Provider.ToString(),
         ["Search:Engine:Url"] = EngineUrl ?? "http://localhost:9",
         ["Search:Engine:IndexPrefix"] = IndexPrefix,
@@ -140,6 +142,8 @@ public static class SearchEngineScenario
         Assert.Equal([$"{word} lamp", renamed], (await ReadAsync<BrowseResult>(await visitor.GetAsync($"/api/v1/catalog/browse?q={word[..7]}&locale=en"))).Items.Select(i => i.Name));
         Assert.Equal([renamed], (await ReadAsync<BrowseResult>(await visitor.GetAsync($"/api/v1/catalog/browse?q={renamed}&locale=en"))).Items.Select(i => i.Name));
         Assert.Equal(new SearchEngineStatus(factory.Provider, true, 0), (await ReadAsync<SearchIndexStatus>(await admin.GetAsync("/api/v1/admin/seo/search-index"))).Engine);
+
+        await EngineListingScenario.RunAsync(factory, () => RunWorkerAsync(factory));
     }
 
     private static async Task CleanUpAsync(SearchEngineFactory factory)

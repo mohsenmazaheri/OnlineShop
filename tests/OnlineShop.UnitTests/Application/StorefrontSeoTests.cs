@@ -32,7 +32,7 @@ public sealed class LandingQueryTests
 public sealed class LandingPageServiceTests : DemoCatalogTestBase
 {
     private LandingPageService Service(AppDbContext db) =>
-        new(db, new ProductBrowseService(db, new ProductQueries(db), new ProductTextSearch(db, new SimpleProductSearch(db)), new SearchTermLog(db, Database.Clock), Options.Create(Store)), Options.Create(Store));
+        new(db, TestSearch.Browse(db, Store, Database.Clock), Options.Create(Store));
 
     private static SaveLandingPageRequest Request(string query, bool published = true, string fa = "گوشی اورویا", string en = "Orvia phones") => new(
         [new LocalizedText("fa", fa, null, "بهترین گوشی‌های اورویا"), new LocalizedText("en", en, null, "The best Orvia phones")],
@@ -164,7 +164,7 @@ public sealed class SpecialOfferTests : DemoCatalogTestBase
         Assert.Equal(number, Assert.Single(offers).Number);
         Assert.Equal(now.AddHours(2), offers[0].SaleEndsUtc);
 
-        var expiry = new SaleExpiryService(db, Database.Clock);
+        var expiry = new SaleExpiryService(db, TestSearch.Refresh(db), Database.Clock);
         Assert.Equal(0, await expiry.EndExpiredAsync());
         Database.Clock.Advance(TimeSpan.FromHours(2));
         Assert.Equal(1, await expiry.EndExpiredAsync());
@@ -186,7 +186,7 @@ public sealed class SpecialOfferTests : DemoCatalogTestBase
         hoodie.SaleEndsUtc = Database.Clock.GetUtcNow().UtcDateTime.AddMinutes(-1);
         await db.SaveChangesAsync();
 
-        Assert.Equal(1, await new SaleExpiryService(db, Database.Clock).EndExpiredAsync());
+        Assert.Equal(1, await new SaleExpiryService(db, TestSearch.Refresh(db), Database.Clock).EndExpiredAsync());
         var restored = await db.ProductVariants.AsNoTracking().SingleAsync(v => v.Id == variant.Id);
         Assert.Equal((45m, (decimal?)null), (restored.Price!.Value, restored.CompareAtPrice));
     }

@@ -174,6 +174,8 @@ public sealed class SearchEngineSyncTests : DemoCatalogTestBase
             var published = await db.Products.CountAsync(p => p.IsPublished);
             foreach (var locale in Store.LocaleList)
                 Assert.Equal(published, _engine.Live(locale).Count);
+            // Every document goes with its product's listing facts.
+            Assert.All(Store.LocaleList, locale => Assert.Equal(published, _engine.LiveFacts(locale).Count));
             // One index per language: the build's indexes are the live ones.
             Assert.Equal(Store.LocaleList.Count, _engine.Indexes.Count);
 
@@ -194,6 +196,25 @@ public sealed class SearchEngineSyncTests : DemoCatalogTestBase
         Assert.Equal("کفش کوهنوردی", _engine.Live("fa")[shoes.Id].Title);
         Assert.All(Store.LocaleList, locale => Assert.False(_engine.Live(locale).ContainsKey(gone.Id)));
         Assert.Equal(0, await check.SearchEngineOutbox.CountAsync());
+    }
+
+    [Fact]
+    public async Task An_index_made_before_the_listing_facts_is_rebuilt()
+    {
+        await SeedDemoAsync();
+        await IndexDatabaseAsync();
+        await using (var first = Database.CreateContext())
+            await Sync(first).EnsureIndexAsync();
+        await SyncAllAsync();
+        var old = _engine.Aliases[_engine.AliasFor("en")];
+        _engine.Outdated.Add(old);
+
+        await using var db = Database.CreateContext();
+        Assert.False(await Sync(db).EnsureIndexAsync());
+        Assert.Equal(Guid.Empty, (await db.SearchEngineOutbox.SingleAsync()).ProductId);
+        await SyncAllAsync();
+        Assert.NotEqual(old, _engine.Aliases[_engine.AliasFor("en")]);
+        Assert.True(await Sync(db).EnsureIndexAsync());
     }
 
     [Fact]
