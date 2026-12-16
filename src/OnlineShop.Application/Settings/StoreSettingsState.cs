@@ -18,8 +18,12 @@ public sealed record StoreSettingsValues(
     IReadOnlyList<string> DisabledLogins,
     IReadOnlyList<string> DisabledGateways,
     bool CookieConsent = false,
-    MarketingTags? Tags = null)
+    MarketingTags? Tags = null,
+    IReadOnlyList<string>? FeedsOff = null)
 {
+    /// <summary>The product feeds the admin turned off (all are on until then).</summary>
+    public IReadOnlyList<string> DisabledFeeds => FeedsOff ?? [];
+
     /// <summary>The marketing tags (none until the admin sets some).</summary>
     public MarketingTags MarketingTags => Tags ?? MarketingTags.None;
 
@@ -52,6 +56,9 @@ public interface IStoreSettings
 
     bool LoginOn(string provider);
 
+    /// <summary>Whether a product feed answers (<c>Feeds.FeedKeys</c>); all are on until the admin turns one off.</summary>
+    bool FeedOn(string key);
+
     void Update(StoreSettingsValues values);
 }
 
@@ -76,6 +83,8 @@ public sealed class StoreSettingsState(IOptions<StoreOptions> store, IOptions<Au
     public bool GatewayOn(string key) => !_current.Values.DisabledGateways.Contains(key, StringComparer.Ordinal);
 
     public bool LoginOn(string provider) => !_current.Values.DisabledLogins.Contains(provider, StringComparer.Ordinal);
+
+    public bool FeedOn(string key) => !_current.Values.DisabledFeeds.Contains(key, StringComparer.Ordinal);
 
     public void Update(StoreSettingsValues values)
     {

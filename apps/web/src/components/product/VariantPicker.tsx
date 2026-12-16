@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { DisplayCurrency } from "@/lib/currency/display";
-import { defaultVariant, optionState, selectVariant, type VariantAxis, type VariantOffer } from "@/lib/catalog/variants";
+import { defaultVariant, optionState, selectVariant, variantFromSku, type VariantAxis, type VariantOffer } from "@/lib/catalog/variants";
 import { AddToCartButton, type AddToCartTexts } from "@/components/cart/AddToCartButton";
 import type { ErrorTexts } from "@/lib/account/problems";
 import { Price, type PriceTexts } from "./Price";
@@ -20,13 +20,20 @@ type Props = {
   cartErrors: ErrorTexts;
 };
 
+const noSubscription = () => () => {};
+const linkedSkuOf = () => new URLSearchParams(window.location.search).get("sku");
+
 /**
  * Colour/size choice in the price box. The server renders the default variant (first in stock), so the price, stock
  * and SKU are right without JavaScript; with it, the chips switch the variant. Sold-out options stay choosable (struck
  * through) so the visitor sees why.
  */
 export function VariantPicker({ axes, variants, money, locale, texts, number, cartErrors }: Props) {
-  const [current, setCurrent] = useState(() => defaultVariant(variants));
+  const [picked, setCurrent] = useState<VariantOffer | undefined>();
+  // A link to one variant (?sku=, as the product feeds send) opens it. The server renders the default variant (the
+  // page is cached for every variant), and the browser switches to the linked one after hydration.
+  const linkedSku = useSyncExternalStore(noSubscription, linkedSkuOf, () => null);
+  const current = picked ?? variantFromSku(variants, linkedSku) ?? defaultVariant(variants);
   if (!current) return null;
 
   return (

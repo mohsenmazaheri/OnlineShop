@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a–10f (admin dashboard, audit log, store settings, legal pages, analytics, campaigns); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a–10g (admin dashboard, audit log, store settings, legal pages, analytics, campaigns, feeds); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -302,6 +302,16 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   `NotFoundLog` (`not_found_hits`, paths stored like redirects, cap 5000, pruned after 90 days by
   `SalesMaintenanceWorker`). Reports `MarketingReportService` (channels, search terms from `search_term_stats`) and the
   404 list: tabs under `/admin/analytics` (`AnalyticsTabs`); the SEO page pre-fills a redirect from `?from=`.
+- **Product feeds** (10g, `Application/Feeds`): each feed is an `IProductFeed` (key, `FeedMarket`, `FeedKind` File/Api);
+  `ProductFeedService` answers 404 when off (`IStoreSettings.FeedOn`, `store_settings.disabled_feeds`), unknown or the
+  wrong kind. Items from `IFeedCatalog` (published in the locale, one item per variant: id = SKU, group = product id,
+  link `?sku=` which `VariantPicker` opens after hydration; price/available = Stock − Reserved converted with
+  `CurrencyConversion.Convert`; cached 5 min in `FeedItemCache`). Google/Meta: `GET /api/v1/feeds/{key}/{locale}/
+  {currency}.xml` (`ShoppingFeedXml`, IRT written as IRR × 10). Torob API v3: `POST /api/v1/feeds/torob`, only with a
+  valid `X-Torob-Token` (Ed25519 JWT, aud = shop host; `ITorobTokens` = `TorobTokens` in Infrastructure, BouncyCastle,
+  key `Feeds:Torob:PublicKey`). Emalls: `POST /api/v1/feeds/emalls` like its WordPress plugin (token only required to
+  be present, never checked with Emalls). Iranian feeds need IRT or IRR (`FeedMarkets.Toman`). Admin `/admin/feeds`
+  (`FeedAdminService`, settings.manage). robots.txt allows `/api/v1/media/` and `/api/v1/feeds/` (`crawlableApiPaths`).
 - Redirects (`RedirectService`): decoded paths, no trailing slash, never `/`, `/api`, `/_next`, one hop, no loops.
 
 ## Accounts and authorization

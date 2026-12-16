@@ -20,12 +20,18 @@ export function indexingAllowed(env: Env = process.env): boolean {
 // Pages live under /{locale}/…, so the rules need the locale wildcard ("/account" alone would never match).
 export const privatePaths = ["/api/", "/*/account", "/*/cart", "/*/checkout", "/*/order/", "/*/admin", "/*/search", "/*/compare", "/*/currency"];
 
+/**
+ * API paths crawlers may read although /api/ is closed: product images (shopping services and image search fetch
+ * them) and the product feeds. The longer Allow wins over Disallow /api/ (RFC 9309).
+ */
+export const crawlableApiPaths = ["/api/v1/media/", "/api/v1/feeds/"];
+
 export function buildRobots(env: Env = process.env): MetadataRoute.Robots {
   if (!indexingAllowed(env)) {
     return { rules: { userAgent: "*", disallow: "/" } };
   }
   return {
-    rules: { userAgent: "*", allow: "/", disallow: privatePaths },
+    rules: { userAgent: "*", allow: ["/", ...crawlableApiPaths], disallow: privatePaths },
     sitemap: `${siteUrl(env)}/sitemap.xml`,
   };
 }

@@ -63,6 +63,11 @@ public static class DependencyInjection
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<Application.Analytics.IVisitCounter, Analytics.VisitCounter>();
         services.AddScoped<Application.Analytics.INotFoundCounter, Analytics.VisitCounter>();
+        services.AddOptions<Feeds.TorobFeedOptions>()
+            .Bind(configuration.GetSection(Feeds.TorobFeedOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<Application.Feeds.ITorobTokens, Feeds.TorobTokens>();
         // PostgreSQL searches with full-text and trigrams; other databases keep the simple engine.
         if (databaseOptions.Provider == DatabaseProvider.PostgreSql)
             services.Replace(ServiceDescriptor.Scoped<Application.Search.IDatabaseProductSearch, Search.PostgresProductSearch>());

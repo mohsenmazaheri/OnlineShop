@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -23,6 +24,9 @@ public sealed class StoreSettingsApiTests(StoreSettingsApiTests.SettingsFactory 
             ["Database:AdminPassword"] = Password,
         };
     }
+
+    private static readonly string[] GoogleOff = ["google"];
+    private static readonly string[] UnknownOff = ["bing"];
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -149,5 +153,59 @@ public sealed class StoreSettingsApiTests(StoreSettingsApiTests.SettingsFactory 
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/v1/admin/analytics/channels?from=2026-02-01&to=2026-01-01")).StatusCode);
         using (var search = JsonDocument.Parse(await admin.GetStringAsync("/api/v1/admin/analytics/search?locale=fa")))
             Assert.True(search.RootElement.TryGetProperty("notFound", out _));
+    }
+
+    [Fact]
+    public async Task Product_feeds_are_served_to_services_and_switched_by_the_admin()
+    {
+        using (var scope = factory.Services.CreateScope())
+        {
+            // A published product with an offer, written straight to PostgreSQL (the catalogue has its own tests).
+            var db = scope.ServiceProvider.GetRequiredService<OnlineShop.Infrastructure.Persistence.AppDbContext>();
+            var category = new OnlineShop.Domain.Catalog.Category { Name = "کالای دیجیتال", Slug = $"digital-{Guid.NewGuid():N}" };
+            var sub = new OnlineShop.Domain.Catalog.SubCategory { Name = "گوشی", Slug = "phones", Category = category };
+            var group = new OnlineShop.Domain.Catalog.ProductGroup { Name = "گوشی هوشمند", SubCategory = sub };
+            db.Products.Add(new OnlineShop.Domain.Catalog.Product
+            {
+                Name = "گوشی آزمایشی", Slug = "test-phone", SKU = "FEED-1", PublicNumber = 777_001, Price = 25_890_000, CompareAtPrice = 29_990_000,
+                IsPublished = true, ProductGroup = group,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        using var anyone = factory.CreateClient();
+        var google = await anyone.GetAsync("/api/v1/feeds/google/fa/IRR.xml");
+        Assert.Equal(HttpStatusCode.OK, google.StatusCode);
+        Assert.Equal("application/xml", google.Content.Headers.ContentType!.MediaType);
+        var xml = await google.Content.ReadAsStringAsync();
+        Assert.Contains("<g:id>FEED-1</g:id>", xml, StringComparison.Ordinal);
+        Assert.Contains("<g:price>29990000 IRR</g:price>", xml, StringComparison.Ordinal);
+        Assert.Contains("<g:sale_price>25890000 IRR</g:sale_price>", xml, StringComparison.Ordinal);
+        // Without stock the product is listed as sold out.
+        Assert.Contains("<g:availability>out_of_stock</g:availability>", xml, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, (await anyone.GetAsync("/api/v1/feeds/google/de/IRR.xml")).StatusCode);
+
+        // Torob refuses calls it did not sign; Emalls gets toman.
+        using (var torob = new StringContent("""{"page": 1, "sort": "date_added_desc"}""", System.Text.Encoding.UTF8, "application/json"))
+            Assert.Equal(HttpStatusCode.Unauthorized, (await anyone.PostAsync("/api/v1/feeds/torob", torob)).StatusCode);
+        using (var form = new FormUrlEncodedContent(new Dictionary<string, string> { ["token"] = "emalls-token", ["page"] = "1", ["limit"] = "10" }))
+        {
+            var emalls = JsonElement.Parse(await (await anyone.PostAsync("/api/v1/feeds/emalls", form)).Content.ReadAsStringAsync());
+            var product = emalls.GetProperty("products").EnumerateArray().Single(p => p.GetProperty("page_unique").GetString() == "FEED-1");
+            Assert.Equal((2_589_000L, 2_999_000L, "outofstock"), (product.GetProperty("current_price").GetInt64(), product.GetProperty("old_price").GetInt64(), product.GetProperty("availability").GetString()));
+        }
+
+        using var admin = factory.CreateClient();
+        (await admin.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(SettingsFactory.Email, SettingsFactory.Password, false))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anyone.GetAsync("/api/v1/admin/feeds")).StatusCode);
+        var feeds = JsonElement.Parse(await admin.GetStringAsync("/api/v1/admin/feeds"));
+        Assert.Equal(["google", "meta", "torob", "emalls"], feeds.EnumerateArray().Select(f => f.GetProperty("key").GetString()));
+        Assert.All(feeds.EnumerateArray(), f => Assert.True(f.GetProperty("available").GetBoolean()));
+
+        (await admin.PutAsJsonAsync("/api/v1/admin/feeds", new { off = GoogleOff })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await anyone.GetAsync("/api/v1/feeds/google/fa/IRR.xml")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await anyone.GetAsync("/api/v1/feeds/meta/fa/IRR.xml")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/v1/admin/feeds", new { off = UnknownOff })).StatusCode);
+        (await admin.PutAsJsonAsync("/api/v1/admin/feeds", new { off = Array.Empty<string>() })).EnsureSuccessStatusCode();
     }
 }

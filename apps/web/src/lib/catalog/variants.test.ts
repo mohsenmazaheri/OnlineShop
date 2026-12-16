@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultVariant, optionState, selectVariant, variantLabel, type VariantAxis, type VariantOffer } from "./variants";
+import { defaultVariant, optionState, selectVariant, variantFromSku, variantLabel, type VariantAxis, type VariantOffer } from "./variants";
 
 const v = (sku: string, color: string, size: string, inStock = true): VariantOffer => ({
   sku,
@@ -24,6 +24,14 @@ describe("variants", () => {
     expect(defaultVariant(variants)?.sku).toBe("BM");
     expect(defaultVariant([v("X", "a", "b", false)])?.sku).toBe("X");
     expect(defaultVariant([])).toBeUndefined();
+  });
+
+  it("opens the variant a link names with ?sku=", () => {
+    expect(variantFromSku(variants, "bs")?.sku).toBe("BS");
+    expect(variantFromSku(variants, " BM ")?.sku).toBe("BM");
+    expect(variantFromSku(variants, "nope")).toBeUndefined();
+    expect(variantFromSku(variants, null)).toBeUndefined();
+    expect(variantFromSku(variants, "")).toBeUndefined();
   });
 
   it("keeps the other choices when switching one, else picks the closest in stock", () => {

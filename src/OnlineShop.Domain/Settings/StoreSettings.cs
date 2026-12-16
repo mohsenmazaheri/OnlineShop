@@ -54,4 +54,7 @@ public sealed class StoreSettings : BaseEntity
 
     /// <summary>Configured payment gateways the admin turned off (comma-separated keys).</summary>
     public string DisabledGateways { get; set; } = string.Empty;
+
+    /// <summary>Product feeds (Google, Meta, Torob, Emalls) the admin turned off (comma-separated keys).</summary>
+    public string DisabledFeeds { get; set; } = string.Empty;
 }
