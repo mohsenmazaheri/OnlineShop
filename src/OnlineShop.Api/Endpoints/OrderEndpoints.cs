@@ -24,6 +24,14 @@ public static class OrderEndpoints
     private static async Task<IResult> RequestReturnAsync(Guid? orderId, RequestReturnRequest request, ReturnService returns, CancellationToken ct) =>
         orderId is { } id ? (await returns.RequestAsync(id, request, ct)).ToHttpResult() : NotFound();
 
+    private static async Task<IResult> PostMessageAsync(Guid? orderId, OrderMessageRequest request, OrderMessageService messages, CancellationToken ct)
+    {
+        if (orderId is not { } id)
+            return NotFound();
+        var result = await messages.PostByCustomerAsync(id, request, ct);
+        return result.IsSuccess ? TypedResults.NoContent() : result.ToHttpResult();
+    }
+
     public static IEndpointRouteBuilder MapOrderEndpoints(this IEndpointRouteBuilder app)
     {
         var mine = app.MapGroup("/api/v1/account/orders").WithTags("Account").RequireAuthorization();
@@ -45,6 +53,12 @@ public static class OrderEndpoints
             .WithName("RequestMyReturn").WithSummary("Ask to send items of a delivered order back, within the return period. Answers the return number.")
             .Produces<long>();
 
+        mine.MapPost("/{number:long}/messages", async (long number, OrderMessageRequest request, ClaimsPrincipal user, OrderQueries orders, OrderMessageService messages, CancellationToken ct) =>
+                await PostMessageAsync(await orders.FindIdAsync(number, user.GetUserId(), null, ct), request, messages, ct))
+            .RequireRateLimiting(MessageEndpoints.MessageRateLimitPolicy)
+            .WithName("PostMyOrderMessage").WithSummary("Write to the shop about one of your orders.")
+            .Produces(StatusCodes.Status204NoContent);
+
         app.MapGet("/api/v1/orders/{number:long}", async (long number, string? key, OrderQueries orders, CancellationToken ct) =>
                 Answer(await orders.GetWithTokenAsync(number, key ?? "", ct)))
             .WithTags("Orders")
@@ -62,6 +76,13 @@ public static class OrderEndpoints
             .RequireRateLimiting(CheckoutEndpoints.CheckoutRateLimitPolicy)
             .WithName("RequestReturnByLink").WithSummary("A guest asks to return items through the order's signed link.")
             .Produces<long>();
+
+        app.MapPost("/api/v1/orders/{number:long}/messages", async (long number, string? key, OrderMessageRequest request, OrderQueries orders, OrderMessageService messages, CancellationToken ct) =>
+                await PostMessageAsync(await orders.FindIdAsync(number, null, key, ct), request, messages, ct))
+            .WithTags("Orders")
+            .RequireRateLimiting(MessageEndpoints.MessageRateLimitPolicy)
+            .WithName("PostOrderMessageByLink").WithSummary("A guest writes to the shop about an order through its signed link.")
+            .Produces(StatusCodes.Status204NoContent);
 
         var admin = app.MapGroup("/api/v1/admin/orders").WithTags("Admin: orders")
             .RequireAuthorization(Permissions.Policy(Permissions.OrdersView));
@@ -110,6 +131,14 @@ public static class OrderEndpoints
                 (await returns.RefundAsync(number, request, ct)).ToHttpResult())
             .Validate<RecordRefundRequest>()
             .WithName("RecordRefund").WithSummary("Record money paid back (never more than was paid in all); the customer is told. Answers the refunded total.").Produces<decimal>();
+        manage.MapPost("/messages", async (long number, OrderMessageRequest request, OrderMessageService messages, CancellationToken ct) =>
+            {
+                var result = await messages.PostByStaffAsync(number, request, ct);
+                return result.IsSuccess ? TypedResults.NoContent() : result.ToHttpResult();
+            })
+            .WithName("PostOrderMessage").WithSummary("Answer the customer on the order: shown on the order page and sent by email and push.")
+            .Produces(StatusCodes.Status204NoContent);
+
         manage.MapPost("/notes", async (long number, OrderNoteRequest request, OrderLifecycleService lifecycle, CancellationToken ct) =>
                 (await lifecycle.AddNoteAsync(number, request, ct)).ToHttpResult())
             .Validate<OrderNoteRequest>()

@@ -409,6 +409,48 @@
         }
       }
     },
+    "/api/v1/orders/{number}/messages": {
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "A guest writes to the shop about an order through its signed link.",
+        "operationId": "PostOrderMessageByLink",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/push": {
       "get": {
         "tags": [
@@ -2984,6 +3026,41 @@
         }
       }
     },
+    "/api/v1/account/orders/{number}/messages": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Write to the shop about one of your orders.",
+        "operationId": "PostMyOrderMessage",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/admin/orders": {
       "get": {
         "tags": [
@@ -3553,6 +3630,41 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{number}/messages": {
+      "post": {
+        "tags": [
+          "Admin: orders"
+        ],
+        "summary": "Answer the customer on the order: shown on the order page and sent by email and push.",
+        "operationId": "PostOrderMessage",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -9872,6 +9984,539 @@
           }
         }
       }
+    },
+    "/api/v1/newsletter": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Ask to join the newsletter: sends a confirmation link. The same answer whether the address is new or known.",
+        "operationId": "SubscribeNewsletter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewsletterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/newsletter/confirm": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Use the link from the confirmation email.",
+        "operationId": "ConfirmNewsletter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewsletterTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/newsletter/unsubscribe": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Leave the newsletter with the link of a newsletter (also the one-click POST of mail clients).",
+        "operationId": "UnsubscribeNewsletter",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/alerts/unsubscribe": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Stop wishlist alerts with the link of an alert email (also one-click).",
+        "operationId": "UnsubscribeAlerts",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contact": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Send a message to the shop from the contact form.",
+        "operationId": "SendContactMessage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/newsletter": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Whether the account's email is on the newsletter list.",
+        "operationId": "GetMyNewsletter",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountNewsletterView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Join (with a confirmed email, no link needed) or leave the newsletter.",
+        "operationId": "SetMyNewsletter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountNewsletterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountNewsletterView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/alerts": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Whether wishlist alerts (back in stock, cheaper) are on.",
+        "operationId": "GetMyAlerts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WishlistAlertView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Turn wishlist alerts on (needs a confirmed email) or off.",
+        "operationId": "SetMyAlerts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WishlistAlertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WishlistAlertView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/messages": {
+      "get": {
+        "tags": [
+          "Admin: messages"
+        ],
+        "summary": "Contact form messages, the newest first.",
+        "operationId": "ListContactMessages",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ContactStatus"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/messages/{id}": {
+      "get": {
+        "tags": [
+          "Admin: messages"
+        ],
+        "summary": "One message with the answers sent.",
+        "operationId": "GetContactMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/messages/{id}/reply": {
+      "post": {
+        "tags": [
+          "Admin: messages"
+        ],
+        "summary": "Email an answer to the sender (kept only when it was sent).",
+        "operationId": "ReplyContactMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactReplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/messages/{id}/status": {
+      "put": {
+        "tags": [
+          "Admin: messages"
+        ],
+        "summary": "Mark a message new, answered or closed.",
+        "operationId": "SetContactMessageStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/newsletter": {
+      "get": {
+        "tags": [
+          "Admin: messages"
+        ],
+        "summary": "Newsletter addresses with their status and counts.",
+        "operationId": "ListNewsletterSubscribers",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/NewsletterStatus"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriberPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/newsletter/export.csv": {
+      "get": {
+        "tags": [
+          "Admin: messages"
+        ],
+        "summary": "The confirmed addresses as CSV, each with its unsubscribe links, for a mailing tool.",
+        "operationId": "ExportNewsletterSubscribers",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/newsletter/{id}": {
+      "delete": {
+        "tags": [
+          "Admin: messages"
+        ],
+        "summary": "Remove an address for good.",
+        "operationId": "DeleteNewsletterSubscriber",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10089,6 +10734,52 @@
           "balance": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "AccountNewsletterRequest": {
+        "required": [
+          "subscribed"
+        ],
+        "type": "object",
+        "properties": {
+          "subscribed": {
+            "type": "boolean"
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AccountNewsletterView": {
+        "required": [
+          "email",
+          "emailConfirmed",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emailConfirmed": {
+            "type": "boolean"
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NewsletterStatus"
+              }
+            ]
           }
         }
       },
@@ -12189,6 +12880,273 @@
           },
           "code": {
             "type": "string"
+          }
+        }
+      },
+      "ContactDetail": {
+        "required": [
+          "id",
+          "number",
+          "name",
+          "email",
+          "phoneNumber",
+          "subject",
+          "body",
+          "locale",
+          "status",
+          "createdUtc",
+          "fromCustomer",
+          "replies"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phoneNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContactStatus"
+          },
+          "createdUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fromCustomer": {
+            "type": "boolean"
+          },
+          "replies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactReplyView"
+            }
+          }
+        }
+      },
+      "ContactMessageData": {
+        "required": [
+          "number",
+          "sentUtc",
+          "subject",
+          "body",
+          "answers"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sentUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ContactPage": {
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "newCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactSummary"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ContactReplyRequest": {
+        "required": [
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string"
+          }
+        }
+      },
+      "ContactReplyView": {
+        "required": [
+          "body",
+          "sentUtc",
+          "staffName"
+        ],
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "sentUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "staffName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ContactRequest": {
+        "required": [
+          "name",
+          "email",
+          "phoneNumber",
+          "subject",
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phoneNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "website": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ContactStatus": {
+        "enum": [
+          "New",
+          "Answered",
+          "Closed"
+        ]
+      },
+      "ContactStatusRequest": {
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ContactStatus"
+          }
+        }
+      },
+      "ContactSummary": {
+        "required": [
+          "id",
+          "number",
+          "name",
+          "email",
+          "subject",
+          "status",
+          "createdUtc",
+          "replies"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContactStatus"
+          },
+          "createdUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "replies": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -14308,6 +15266,106 @@
           }
         }
       },
+      "NewsletterCounts": {
+        "required": [
+          "pending",
+          "confirmed",
+          "unsubscribed"
+        ],
+        "type": "object",
+        "properties": {
+          "pending": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "confirmed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unsubscribed": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "NewsletterData": {
+        "required": [
+          "email",
+          "status",
+          "requestedUtc",
+          "confirmedUtc",
+          "unsubscribedUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "requestedUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmedUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "unsubscribedUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "NewsletterRequest": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "NewsletterStatus": {
+        "enum": [
+          "Pending",
+          "Confirmed",
+          "Unsubscribed",
+          null
+        ]
+      },
+      "NewsletterTokenRequest": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
+      },
       "NotFoundRequest": {
         "required": [
           "path",
@@ -14586,6 +15644,31 @@
           }
         }
       },
+      "OrderConversationData": {
+        "required": [
+          "orderNumber",
+          "sentUtc",
+          "fromShop",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "orderNumber": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sentUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fromShop": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
       "OrderData": {
         "required": [
           "number",
@@ -14666,7 +15749,9 @@
           "ReturnApproved",
           "ReturnRejected",
           "ReturnReceived",
-          "Refunded"
+          "Refunded",
+          "CustomerMessage",
+          "StaffMessage"
         ]
       },
       "OrderEventView": {
@@ -14788,6 +15873,17 @@
           "returnable": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "OrderMessageRequest": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
           }
         }
       },
@@ -15358,6 +16454,38 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/NotificationDeviceData"
+            }
+          },
+          "newsletter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NewsletterData"
+              }
+            ]
+          },
+          "wishlistAlerts": {
+            "type": "boolean",
+            "default": false
+          },
+          "contactMessages": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ContactMessageData"
+            }
+          },
+          "orderMessages": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/OrderConversationData"
             }
           }
         }
@@ -20524,6 +21652,88 @@
           }
         }
       },
+      "SubscriberPage": {
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "counts"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriberView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/NewsletterCounts"
+          }
+        }
+      },
+      "SubscriberView": {
+        "required": [
+          "id",
+          "email",
+          "locale",
+          "status",
+          "source",
+          "createdUtc",
+          "confirmedUtc",
+          "unsubscribedUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/NewsletterStatus"
+          },
+          "source": {
+            "type": "string"
+          },
+          "createdUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmedUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "unsubscribedUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "SuggestedLink": {
         "required": [
           "name",
@@ -21311,6 +22521,38 @@
           }
         }
       },
+      "WishlistAlertRequest": {
+        "required": [
+          "on"
+        ],
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "WishlistAlertView": {
+        "required": [
+          "on",
+          "emailConfirmed"
+        ],
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          },
+          "emailConfirmed": {
+            "type": "boolean"
+          }
+        }
+      },
       "WishlistIds": {
         "required": [
           "numbers"
@@ -21404,6 +22646,12 @@
     },
     {
       "name": "Admin: settings"
+    },
+    {
+      "name": "Messages"
+    },
+    {
+      "name": "Admin: messages"
     }
   ]
 }

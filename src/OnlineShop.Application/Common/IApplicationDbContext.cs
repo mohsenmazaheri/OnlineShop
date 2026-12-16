@@ -62,6 +62,10 @@ public interface IApplicationDbContext
     DbSet<CustomerAddress> CustomerAddresses { get; }
     DbSet<CompareItem> CompareItems { get; }
     DbSet<WishlistItem> WishlistItems { get; }
+    DbSet<WishlistAlert> WishlistAlerts { get; }
+    DbSet<NewsletterSubscriber> NewsletterSubscribers { get; }
+    DbSet<ContactMessage> ContactMessages { get; }
+    DbSet<ContactReply> ContactReplies { get; }
     DbSet<ProductReview> ProductReviews { get; }
     DbSet<LandingPage> LandingPages { get; }
     DbSet<ContentPage> ContentPages { get; }

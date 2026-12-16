@@ -452,3 +452,34 @@ export function getDashboard(fetchImpl: typeof fetch = fetch): Promise<Dashboard
 export function getAccountingSettings(fetchImpl: typeof fetch = fetch): Promise<AccountingSettings | null> {
   return getForUser<AccountingSettings>("/api/v1/admin/accounting/settings", fetchImpl);
 }
+
+export type ContactPage = components["schemas"]["ContactPage"];
+export type ContactDetail = components["schemas"]["ContactDetail"];
+export type SubscriberPage = components["schemas"]["SubscriberPage"];
+export type AccountNewsletterView = components["schemas"]["AccountNewsletterView"];
+export type WishlistAlertView = components["schemas"]["WishlistAlertView"];
+
+/** A page of contact form messages (customers.view) for the search built by inboxSearch(), or null. */
+export function getContactMessages(search: string, fetchImpl: typeof fetch = fetch): Promise<ContactPage | null> {
+  return getForUser<ContactPage>(`/api/v1/admin/messages${search ? `?${search}` : ""}`, fetchImpl);
+}
+
+/** One contact message with its answers (customers.view), or null. */
+export function getContactMessage(id: string, fetchImpl: typeof fetch = fetch): Promise<ContactDetail | null> {
+  return getForUser<ContactDetail>(`/api/v1/admin/messages/${encodeURIComponent(id)}`, fetchImpl);
+}
+
+/** A page of newsletter addresses (customers.view) for the search built by inboxSearch(), or null. */
+export function getSubscribers(search: string, fetchImpl: typeof fetch = fetch): Promise<SubscriberPage | null> {
+  return getForUser<SubscriberPage>(`/api/v1/admin/newsletter${search ? `?${search}` : ""}`, fetchImpl);
+}
+
+/** Whether the signed-in customer's email is on the newsletter, or null. */
+export function getMyNewsletter(fetchImpl: typeof fetch = fetch): Promise<AccountNewsletterView | null> {
+  return getForUser<AccountNewsletterView>("/api/v1/account/newsletter", fetchImpl);
+}
+
+/** Whether the signed-in customer's wishlist alerts are on, or null. */
+export function getMyAlerts(fetchImpl: typeof fetch = fetch): Promise<WishlistAlertView | null> {
+  return getForUser<WishlistAlertView>("/api/v1/account/alerts", fetchImpl);
+}

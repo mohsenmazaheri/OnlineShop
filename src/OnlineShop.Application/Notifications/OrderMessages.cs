@@ -14,6 +14,9 @@ public enum OrderNotice
     ReturnApproved,
     ReturnRejected,
     Refunded,
+
+    /// <summary>Staff answered on the order (the text is <see cref="OrderMessageData.Note"/>).</summary>
+    Message,
 }
 
 /// <summary>
@@ -85,6 +88,12 @@ public static class OrderMessages
         [(OrderNotice.Refunded, "hy")] = new("Վերադարձված գումար {1} պատվերի համար {0}-ում", "{1} պատվերի համար ձեզ վերադարձվել է {5}։", "Դիտել պատվերը"),
         [(OrderNotice.Refunded, "de")] = new("Erstattung zu Bestellung {1} bei {0}", "Wir haben Ihnen {5} für Bestellung {1} erstattet.", "Bestellung ansehen"),
         [(OrderNotice.Refunded, "ar")] = new("استرداد للطلب {1} في {0}", "أعدنا إليك {5} عن الطلب {1}.", "عرض الطلب"),
+
+        [(OrderNotice.Message, "fa")] = new("پیام تازه دربارهٔ سفارش {1} در {0}", "فروشگاه دربارهٔ سفارش شمارهٔ {1} برایتان نوشت:", "دیدن و پاسخ"),
+        [(OrderNotice.Message, "en")] = new("New message about order {1} at {0}", "The shop wrote to you about order {1}:", "View and reply"),
+        [(OrderNotice.Message, "hy")] = new("Նոր հաղորդագրություն {1} պատվերի մասին {0}-ում", "Խանութը գրել է ձեզ {1} պատվերի մասին՝", "Դիտել և պատասխանել"),
+        [(OrderNotice.Message, "de")] = new("Neue Nachricht zu Bestellung {1} bei {0}", "Der Shop hat Ihnen zu Bestellung {1} geschrieben:", "Ansehen und antworten"),
+        [(OrderNotice.Message, "ar")] = new("رسالة جديدة بشأن الطلب {1} في {0}", "كتب إليك المتجر بشأن الطلب {1}:", "العرض والرد"),
     };
 
     private static readonly Dictionary<(OrderNotice, string), string> Sms = new()
@@ -122,7 +131,7 @@ public static class OrderMessages
         var htmlBody =
             $"<!doctype html><html lang=\"{effective}\" dir=\"{dir}\"><body style=\"font-family:Tahoma,Arial,sans-serif;line-height:1.7\">" +
             $"<p>{encode(body)}</p>" +
-            (note is null ? "" : $"<p style=\"padding:10px;background:#f4f4f5;border-radius:8px\">{encode(note)}</p>") +
+            (note is null ? "" : $"<p style=\"padding:10px;background:#f4f4f5;border-radius:8px;white-space:pre-wrap\">{encode(note)}</p>") +
             $"<p><a href=\"{encode(url)}\" style=\"display:inline-block;padding:10px 18px;background:#0f766e;color:#ffffff;border-radius:8px;text-decoration:none\">{encode(text.Action)}</a></p>" +
             $"<p>— {encode(storeName)}</p></body></html>";
         return new EmailMessage(to, subject, textBody, htmlBody);

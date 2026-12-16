@@ -5,6 +5,7 @@ import { OrderDetails, OrderStatusBadge } from "@/components/orders/OrderDetails
 import { PayButton } from "@/components/orders/PayButton";
 import { PaymentNotice } from "@/components/orders/PaymentNotice";
 import { ReturnRequestForm } from "@/components/orders/ReturnRequestForm";
+import { OrderMessageForm } from "@/components/messages/OrderMessageForm";
 import { routeLocale } from "@/lib/account/page-helpers";
 import { formatOrderNumber } from "@/lib/orders/format";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -52,6 +53,17 @@ async function GuestOrder({ params, searchParams }: Props) {
         locale={locale}
         texts={dict.orders}
         invoiceHref={`/${locale}/order/${order.number}/invoice?key=${encodeURIComponent(key as string)}`}
+        conversation={{
+          texts: dict.messages,
+          form: (
+            <OrderMessageForm
+              endpoint={`/api/v1/orders/${order.number}/messages?key=${encodeURIComponent(key as string)}`}
+              label={dict.messages.orderMessageLabel}
+              send={dict.messages.orderMessageSend}
+              errors={dict.orders.errors}
+            />
+          ),
+        }}
         returnForm={
           order.actions.canRequestReturn ? (
             <ReturnRequestForm

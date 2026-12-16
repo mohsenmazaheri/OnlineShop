@@ -6,6 +6,7 @@ import { pageHref, splitFooterPages, type FooterLink } from "@/lib/content/legal
 import { telHref, type StoreContact } from "@/lib/store/settings";
 import type { TrustBadge } from "@/lib/store/trust-badges";
 import { CookieSettingsButton } from "@/components/consent/CookieBanner";
+import { NewsletterForm } from "@/components/messages/NewsletterForm";
 import { Icon } from "@/components/ui/Icon";
 import { Brand } from "./Brand";
 import { InstallPrompt } from "./InstallPrompt";
@@ -27,12 +28,14 @@ type Props = {
   trustBadges?: readonly TrustBadge[];
   /** The "cookie settings" label, when the shop asks for cookie consent. */
   cookieSettings?: string | null;
+  /** Texts of the newsletter sign-up; without them the form is left out. */
+  newsletter?: Dictionary["messages"];
 };
 
 const linkClass = "flex min-h-9 items-center text-inverse-foreground hover:text-white";
 
 /** The dark band at the bottom of every page: about the shop, the main links, languages and the copyright line. */
-export function SiteFooter({ locale, storeName, locales, description, texts, year, logoUrl, pages = [], contact, trustBadges = [], cookieSettings }: Props) {
+export function SiteFooter({ locale, storeName, locales, description, texts, year, logoUrl, pages = [], contact, trustBadges = [], cookieSettings, newsletter }: Props) {
   const { legal, other } = splitFooterPages(pages);
   const shopping = [
     { href: `/${locale}#categories`, label: texts.categories },
@@ -45,7 +48,11 @@ export function SiteFooter({ locale, storeName, locales, description, texts, yea
     { href: `/${locale}/account/privacy`, label: texts.privacy },
   ];
 
-  const about = [{ href: `/${locale}/blog`, label: texts.blog }, ...other.map((p) => ({ href: pageHref(locale, p.slug), label: p.title }))];
+  const about = [
+    { href: `/${locale}/blog`, label: texts.blog },
+    ...other.map((p) => ({ href: pageHref(locale, p.slug), label: p.title })),
+    { href: `/${locale}/contact`, label: texts.contact },
+  ];
 
   return (
     <footer className="mt-12 bg-inverse text-sm text-inverse-foreground print:hidden">
@@ -97,6 +104,7 @@ export function SiteFooter({ locale, storeName, locales, description, texts, yea
           <FooterLinks title={texts.account} links={account} />
           <FooterLinks title={texts.aboutShop} links={about} />
         </div>
+        {newsletter && <NewsletterForm locale={locale} texts={newsletter} />}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-inverse-border pt-5 text-xs">
           <span>
             © {year} {storeName} — {texts.rights}

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { OrderDetails, OrderStatusBadge } from "@/components/orders/OrderDetails";
 import { PayButton } from "@/components/orders/PayButton";
 import { PaymentNotice } from "@/components/orders/PaymentNotice";
+import { OrderMessageForm } from "@/components/messages/OrderMessageForm";
 import { ReturnRequestForm } from "@/components/orders/ReturnRequestForm";
 import { accountMetadata, routeLocale } from "@/lib/account/page-helpers";
 import { getCurrentUser, getMyOrder } from "@/lib/account/session";
@@ -55,6 +56,17 @@ async function Order({ params, searchParams }: Pick<Props, "params" | "searchPar
             locale={locale}
             texts={dict.orders}
             invoiceHref={`/${locale}/account/orders/${order.number}/invoice`}
+            conversation={{
+              texts: dict.messages,
+              form: (
+                <OrderMessageForm
+                  endpoint={`/api/v1/account/orders/${order.number}/messages`}
+                  label={dict.messages.orderMessageLabel}
+                  send={dict.messages.orderMessageSend}
+                  errors={dict.orders.errors}
+                />
+              ),
+            }}
             returnForm={
               order.actions.canRequestReturn ? (
                 <ReturnRequestForm order={order} locale={locale} endpoint={`/api/v1/account/orders/${order.number}/returns`} texts={dict.orders} errors={dict.orders.errors} />

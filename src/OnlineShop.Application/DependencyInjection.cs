@@ -85,6 +85,10 @@ public static class DependencyInjection
         services.AddScoped<Catalog.Compare.CompareListService>();
         services.AddScoped<Catalog.Reviews.ReviewService>();
         services.AddScoped<Customers.WishlistService>();
+        services.AddScoped<Messaging.NewsletterService>();
+        services.AddScoped<Messaging.WishlistAlertService>();
+        services.AddScoped<Messaging.ContactService>();
+        services.AddScoped<Sales.OrderMessageService>();
         services.AddScoped<Search.ProductTextSearch>();
         services.AddScoped<Search.SearchTermLog>();
         services.AddScoped<Search.SearchIndexService>();

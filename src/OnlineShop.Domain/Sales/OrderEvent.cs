@@ -34,6 +34,12 @@ public enum OrderEventKind
 
     /// <summary>Money was paid back (<see cref="OrderEvent.Text"/> = the amount).</summary>
     Refunded,
+
+    /// <summary>The customer wrote to the shop about the order (<see cref="OrderEvent.Text"/>).</summary>
+    CustomerMessage,
+
+    /// <summary>Staff answered the customer on the order (<see cref="OrderEvent.Text"/>, the customer is told).</summary>
+    StaffMessage,
 }
 
 /// <summary>

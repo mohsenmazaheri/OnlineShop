@@ -319,6 +319,7 @@ public static class DependencyInjection
         services.AddHostedService<Inventory.ReservationExpiryWorker>();
         services.AddHostedService<Catalog.SaleExpiryWorker>();
         services.AddHostedService<Sales.SalesMaintenanceWorker>();
+        services.AddHostedService<Notifications.WishlistAlertWorker>();
         services.AddHostedService<Accounting.AccountingWorker>();
         services.AddHostedService<Settings.StoreSettingsWorker>();
         // Payment gateways (each one is offered only when configured).
@@ -344,6 +345,7 @@ public static class DependencyInjection
         services.AddHttpClient<Payments.PayPalGateway>(c => c.Timeout = TimeSpan.FromSeconds(30));
         services.AddScoped<Application.Payments.IPaymentGateway>(sp => sp.GetRequiredService<Payments.PayPalGateway>());
         services.AddSingleton<OnlineShop.Application.Sales.IOrderLinks, Sales.DataProtectionOrderLinks>();
+        services.AddSingleton<ISignedTokens, Notifications.DataProtectionSignedTokens>();
         services.AddHostedService<Search.SearchIndexWorker>();
         AddSearchEngine(services);
     }

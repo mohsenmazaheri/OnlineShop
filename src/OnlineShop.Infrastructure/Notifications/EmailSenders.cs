@@ -45,6 +45,10 @@ internal static class MimeMessages
         mime.From.Add(new MailboxAddress(options.FromName ?? string.Empty, options.FromAddress));
         mime.To.Add(MailboxAddress.Parse(message.To));
         mime.Subject = message.Subject;
+        if (!string.IsNullOrWhiteSpace(message.ReplyTo) && MailboxAddress.TryParse(message.ReplyTo, out var replyTo))
+            mime.ReplyTo.Add(replyTo);
+        foreach (var (name, value) in message.Headers ?? new Dictionary<string, string>())
+            mime.Headers.Add(name, value);
         mime.Body = new BodyBuilder { TextBody = message.TextBody, HtmlBody = message.HtmlBody }.ToMessageBody();
         return mime;
     }

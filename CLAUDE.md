@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a–10g (admin dashboard, audit log, store settings, legal pages, analytics, campaigns, feeds); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a–10h (admin dashboard, audit log, store settings, legal pages, analytics, campaigns, feeds, customer messages); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -312,6 +312,16 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   key `Feeds:Torob:PublicKey`). Emalls: `POST /api/v1/feeds/emalls` like its WordPress plugin (token only required to
   be present, never checked with Emalls). Iranian feeds need IRT or IRR (`FeedMarkets.Toman`). Admin `/admin/feeds`
   (`FeedAdminService`, settings.manage). robots.txt allows `/api/v1/media/` and `/api/v1/feeds/` (`crawlableApiPaths`).
+- **Customer messages** (10h, `Application/Messaging`, codes `newsletter.*`/`contact.*` → web `messages.errors`): signed
+  links via `ISignedTokens` (Data Protection, purpose per use, optional expiry; purposes must not look like codes).
+  Newsletter double opt-in (`NewsletterService`, `newsletter_subscribers`; same answer for new/known addresses; the shop
+  never mails it: `/admin/newsletter` exports confirmed addresses as CSV with unsubscribe links). Wishlist alerts
+  (`WishlistAlertService` + `WishlistAlertWorker`: `WishlistItem.SeenPrice/SeenInStock`, sell-outs noted every run,
+  ≤1 email per 20 h, `List-Unsubscribe` one-click). Contact form `/{locale}/contact` (`ContactService`, honeypot
+  `website`, inbox `/admin/messages`, customers.view / customers.manage; no auto-receipt). Order messages are public
+  `OrderEvent`s `CustomerMessage`/`StaffMessage` (`OrderMessageService`), shown by `OrderDetails` `conversation`, never in
+  the history. Confirm/unsubscribe pages act only on a button press (mail scanners open links). Web: `components/messages/*`,
+  `lib/messages/messages.ts`, `PreferenceSwitch` on `/account` and the wishlist.
 - Redirects (`RedirectService`): decoded paths, no trailing slash, never `/`, `/api`, `/_next`, one hop, no loops.
 
 ## Accounts and authorization

@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/i18n/format-date";
 import { joinParts } from "@/lib/i18n/format-list";
 import { formatMoney, formatNumber } from "@/lib/i18n/format-money";
 import { imageVariant } from "@/lib/media/image";
+import { splitHistory } from "@/lib/messages/messages";
 import { formatOrderNumber, historyText, statusTint } from "@/lib/orders/format";
 import { gatewayLabel } from "@/lib/payments/client";
 
@@ -24,7 +25,42 @@ type Props = {
   invoiceHref?: string;
   /** The customer's return form, shown under the lines while a return may be asked for. */
   returnForm?: ReactNode;
+  /** The messages between the customer and the shop, with the form to write one (left out where nobody may write). */
+  conversation?: { texts: Dictionary["messages"]; form?: ReactNode };
 };
+
+type ConversationProps = { entries: OrderView["history"]; locale: string; staff: boolean; texts: Dictionary["messages"]; form?: ReactNode };
+
+/** The conversation on an order, oldest first; the shop's messages on the other side. */
+function OrderConversation({ entries, locale, staff, texts, form }: ConversationProps) {
+  const author = (fromShop: boolean) => (fromShop ? texts.orderMessageFromShop : staff ? texts.orderMessageFromCustomer : texts.orderMessageYou);
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4" aria-labelledby="order-messages">
+      <h2 id="order-messages" className="font-bold">
+        {texts.orderMessagesTitle}
+      </h2>
+      {entries.length === 0 ? (
+        <p className="text-sm text-muted">{staff ? texts.orderMessagesEmptyStaff : texts.orderMessagesEmpty}</p>
+      ) : (
+        <ol className="flex flex-col gap-2">
+          {entries.map((entry, index) => {
+            const fromShop = entry.kind === "StaffMessage";
+            return (
+              <li key={index} className={`flex max-w-[85%] flex-col gap-0.5 rounded-2xl px-3 py-2 text-sm ${fromShop ? "self-end bg-primary/10" : "self-start bg-surface-muted"}`}>
+                <span className="text-xs font-bold">{author(fromShop)}</span>
+                <span dir="auto" className="whitespace-pre-line">
+                  {entry.text}
+                </span>
+                <span className="text-xs text-muted">{formatDate(entry.atUtc, locale, true)}</span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {form}
+    </section>
+  );
+}
 
 /** A status as a small coloured label. */
 export function OrderStatusBadge({ status, texts }: { status: OrderView["status"]; texts: Texts }) {
@@ -35,7 +71,8 @@ export function OrderStatusBadge({ status, texts }: { status: OrderView["status"
  * One order: status, lines, amounts, delivery and the history. Server-rendered and presentation only; the pages load
  * the order (the customer's own, a guest's signed link, or any for staff).
  */
-export function OrderDetails({ order, locale, texts, staff = false, invoiceHref, returnForm }: Props) {
+export function OrderDetails({ order, locale, texts, staff = false, invoiceHref, returnForm, conversation }: Props) {
+  const { messages, events } = splitHistory(order.history);
   // A shop-defined currency (IRT) is written with the symbol the shop gave it ("تومان").
   const money = (amount: number) => formatMoney(amount, order.currency, locale, { symbol: order.currencySymbol });
   const section = "flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4";
@@ -147,12 +184,14 @@ export function OrderDetails({ order, locale, texts, staff = false, invoiceHref,
           </section>
         )}
 
+        {conversation && <OrderConversation entries={messages} locale={locale} staff={staff} texts={conversation.texts} form={conversation.form} />}
+
         <section className={section} aria-labelledby="order-history">
           <h2 id="order-history" className="font-bold">
             {texts.historyTitle}
           </h2>
           <ol className="flex flex-col gap-3 border-s-2 border-border ps-4">
-            {order.history.map((entry, index) => (
+            {events.map((entry, index) => (
               <li key={index} className="relative flex flex-col gap-0.5 text-sm">
                 <span aria-hidden className="absolute -start-[1.4rem] top-1.5 h-2.5 w-2.5 rounded-full bg-primary" />
                 <span className={entry.isInternal ? "text-muted italic" : "font-medium"}>
