@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { NotFoundBeacon } from "@/components/analytics/NotFoundBeacon";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { loadStore } from "@/lib/store/load";
 
@@ -22,6 +23,7 @@ export default function NotFound() {
       <Suspense fallback={null}>
         <NotFoundContent />
       </Suspense>
+      <NotFoundBeacon />
     </main>
   );
 }

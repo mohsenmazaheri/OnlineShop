@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyticsQuery, pageHref, pageLabel, tagsRequest, visitBars } from "./analytics";
+import { analyticsQuery, channelQuery, pageHref, pageLabel, redirectHref, searchQuery, share, tagsRequest, visitBars } from "./analytics";
 
 describe("analytics admin helpers", () => {
   it("passes on only real dates", () => {
@@ -26,5 +26,15 @@ describe("analytics admin helpers", () => {
     form.set("gtmId", " gtm-ab12cd ");
     form.set("ga4Id", "");
     expect(tagsRequest(form)).toEqual({ gtmId: "gtm-ab12cd", ga4Id: null, metaPixelId: null, matomoUrl: null, matomoSiteId: null });
+  });
+
+  it("builds the marketing reports' queries and links", () => {
+    expect(channelQuery("2026-03-01", null, "first")).toBe("?from=2026-03-01&firstTouch=true");
+    expect(channelQuery(null, null, "first")).toBe("?firstTouch=true");
+    expect(channelQuery(null, null, "last")).toBe("");
+    expect(searchQuery("en", ["fa", "en"])).toBe("?locale=en");
+    expect(searchQuery("xx", ["fa", "en"])).toBe("");
+    expect(redirectHref("fa", "/fa/p/9/old")).toBe("/fa/admin/seo?from=%2Ffa%2Fp%2F9%2Fold#redirects");
+    expect([share(25, 100), share(5, 0), share(150, 100)]).toEqual([0.25, 0, 1]);
   });
 });

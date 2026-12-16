@@ -4,7 +4,7 @@ import { apiBaseUrl } from "@/lib/api/base-url";
 import type { components } from "@/lib/api/schema";
 import { sessionCookieName } from "./cookie";
 import type { StoreSettingsAdmin, TrustBadgeRow } from "@/lib/admin/settings";
-import type { AnalyticsReport } from "@/lib/admin/analytics";
+import type { AnalyticsReport, ChannelReport, NotFoundRow, SearchTermsReport } from "@/lib/admin/analytics";
 import type { MarketingTags } from "@/lib/analytics/tags";
 
 export type CurrentUser = components["schemas"]["CurrentUser"];
@@ -97,6 +97,21 @@ export function getMarketingTagsAdmin(fetchImpl: typeof fetch = fetch): Promise<
 /** The shop's visit statistics for a period (query from analyticsQuery), or null. */
 export function getAnalytics(query: string, fetchImpl: typeof fetch = fetch): Promise<AnalyticsReport | null> {
   return getForUser<AnalyticsReport>(`/api/v1/admin/analytics${query}`, fetchImpl);
+}
+
+/** Orders and paid sales per channel and campaign (query from channelQuery), or null. */
+export function getChannelReport(query: string, fetchImpl: typeof fetch = fetch): Promise<ChannelReport | null> {
+  return getForUser<ChannelReport>(`/api/v1/admin/analytics/channels${query}`, fetchImpl);
+}
+
+/** The search phrases report (query from searchQuery), or null. */
+export function getSearchTermsReport(query: string, fetchImpl: typeof fetch = fetch): Promise<SearchTermsReport | null> {
+  return getForUser<SearchTermsReport>(`/api/v1/admin/analytics/search${query}`, fetchImpl);
+}
+
+/** The addresses that answered "not found", or null. */
+export function getNotFound(fetchImpl: typeof fetch = fetch): Promise<NotFoundRow[] | null> {
+  return getForUser<NotFoundRow[]>("/api/v1/admin/analytics/not-found", fetchImpl);
 }
 
 /** The trust seals for the settings page, or null when the API cannot answer. */

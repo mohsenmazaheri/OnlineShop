@@ -117,4 +117,37 @@ public sealed class StoreSettingsApiTests(StoreSettingsApiTests.SettingsFactory 
         Assert.Contains(report.RootElement.GetProperty("referrers").EnumerateArray(), r => r.GetProperty("target").GetString() == "google.com");
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/v1/admin/analytics?from=2026-02-01&to=2026-01-01")).StatusCode);
     }
+
+    [Fact]
+    public async Task Not_found_addresses_channels_and_search_phrases_are_reported()
+    {
+        using var anyone = factory.CreateClient();
+        async Task NotFoundAsync(string path, string? referrer)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/analytics/not-found") { Content = JsonContent.Create(new { path, referrer }) };
+            request.Headers.UserAgent.ParseAdd("Mozilla/5.0 Firefox/140.0");
+            Assert.Equal(HttpStatusCode.NoContent, (await anyone.SendAsync(request)).StatusCode);
+        }
+        // The first hit inserts (PostgreSQL's INSERT … SELECT … ON CONFLICT), the next ones add up.
+        await NotFoundAsync("/fa/p/99999/old", "https://www.bing.com/");
+        await NotFoundAsync("/fa/p/99999/old/?x=1", null);
+        await NotFoundAsync("/api/v1/nothing", null);
+
+        using var admin = factory.CreateClient();
+        (await admin.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(SettingsFactory.Email, SettingsFactory.Password, false))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anyone.GetAsync("/api/v1/admin/analytics/not-found")).StatusCode);
+        using (var missing = JsonDocument.Parse(await admin.GetStringAsync("/api/v1/admin/analytics/not-found")))
+        {
+            var row = Assert.Single(missing.RootElement.EnumerateArray());
+            Assert.Equal(("/fa/p/99999/old", 2L, false), (row.GetProperty("path").GetString(), row.GetProperty("hits").GetInt64(), row.GetProperty("hasRedirect").GetBoolean()));
+        }
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync("/api/v1/admin/analytics/not-found?path=%2Ffa%2Fp%2F99999%2Fold")).StatusCode);
+        Assert.Empty(JsonElement.Parse(await admin.GetStringAsync("/api/v1/admin/analytics/not-found")).EnumerateArray());
+
+        using (var channels = JsonDocument.Parse(await admin.GetStringAsync("/api/v1/admin/analytics/channels?firstTouch=true")))
+            Assert.True(channels.RootElement.GetProperty("firstTouch").GetBoolean());
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/v1/admin/analytics/channels?from=2026-02-01&to=2026-01-01")).StatusCode);
+        using (var search = JsonDocument.Parse(await admin.GetStringAsync("/api/v1/admin/analytics/search?locale=fa")))
+            Assert.True(search.RootElement.TryGetProperty("notFound", out _));
+    }
 }

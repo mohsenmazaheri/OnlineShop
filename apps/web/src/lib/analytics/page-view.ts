@@ -23,3 +23,13 @@ export function sendPageView(path: string, referrer: string, landing: boolean, f
     keepalive: true,
   }).catch(() => undefined);
 }
+
+/** Reports a "not found" page for the 404 report (the API keeps the address and only the referring site). */
+export function sendNotFound(path: string, referrer: string, fetchImpl: typeof fetch = fetch): void {
+  fetchImpl("/api/v1/analytics/not-found", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path, referrer: referrer || null }),
+    keepalive: true,
+  }).catch(() => undefined);
+}

@@ -90,5 +90,28 @@ public class Order : BaseEntity
 
     public decimal Total { get; set; }
 
+    /// <summary>First touch: the campaign (utm_source) or referring site of the buyer's first recorded visit.</summary>
+    public string? FirstSource { get; set; }
+
+    public string? FirstMedium { get; set; }
+
+    public string? FirstCampaign { get; set; }
+
+    /// <summary>The referring site's host.</summary>
+    public string? FirstReferrer { get; set; }
+
+    public Analytics.TrafficChannel FirstChannel { get; set; }
+
+    /// <summary>Last touch: the last visit that came from a campaign or another site (direct visits do not replace it).</summary>
+    public string? LastSource { get; set; }
+
+    public string? LastMedium { get; set; }
+
+    public string? LastCampaign { get; set; }
+
+    public string? LastReferrer { get; set; }
+
+    public Analytics.TrafficChannel LastChannel { get; set; }
+
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
 }

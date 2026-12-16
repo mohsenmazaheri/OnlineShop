@@ -55,6 +55,7 @@ public sealed partial class SalesMaintenanceWorker(IServiceScopeFactory scopes, 
                     .DeleteAbandonedGuestCartsAsync(now.UtcDateTime.AddDays(-CartService.AbandonedGuestCartDays), cancellationToken);
                 if (deleted > 0)
                     LogCartsDeleted(logger, deleted);
+                await scope.ServiceProvider.GetRequiredService<Application.Analytics.NotFoundLog>().PruneAsync(cancellationToken);
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -69,6 +70,6 @@ public sealed partial class SalesMaintenanceWorker(IServiceScopeFactory scopes, 
     [LoggerMessage(Level = LogLevel.Information, Message = "Deleted {Count} abandoned guest carts.")]
     private static partial void LogCartsDeleted(ILogger logger, int count);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Sales maintenance (expired orders, abandoned carts) failed.")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "Sales maintenance (expired orders, abandoned carts, old 404 entries) failed.")]
     private static partial void LogError(ILogger logger, Exception exception);
 }

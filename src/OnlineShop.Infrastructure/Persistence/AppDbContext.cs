@@ -88,6 +88,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
     public DbSet<TrustBadge> TrustBadges => Set<TrustBadge>();
     public DbSet<Domain.Analytics.VisitCount> VisitCounts => Set<Domain.Analytics.VisitCount>();
+
+    public DbSet<Domain.Analytics.NotFoundHit> NotFoundHits => Set<Domain.Analytics.NotFoundHit>();
     public DbSet<TaxSettings> TaxSettings => Set<TaxSettings>();
     public DbSet<ShippingMethod> ShippingMethods => Set<ShippingMethod>();
     public DbSet<DiscountCode> DiscountCodes => Set<DiscountCode>();
@@ -520,6 +522,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.HasKey(x => new { x.Day, x.Kind, x.Target });
             e.Property(x => x.Kind).HasMaxLength(8);
             e.Property(x => x.Target).HasMaxLength(Domain.Analytics.VisitCount.TargetMaxLength);
+        });
+        b.Entity<Domain.Analytics.NotFoundHit>(e =>
+        {
+            // The 404 report: one row per address, added to with INSERT … ON CONFLICT (NotFoundLog); no visitor data.
+            e.ToTable("not_found_hits");
+            e.HasKey(x => x.Path);
+            e.Property(x => x.Path).HasMaxLength(Domain.Analytics.NotFoundHit.PathMaxLength);
+            e.Property(x => x.LastReferrer).HasMaxLength(Domain.Analytics.NotFoundHit.PathMaxLength);
+            e.HasIndex(x => x.LastSeenUtc);
         });
         b.Entity<TrustBadge>(e =>
         {
@@ -964,6 +975,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(o => o.Currency).HasMaxLength(3);
             e.Property(o => o.ExchangeRate).HasPrecision(28, 12);
             e.Property(o => o.TaxRate).HasPrecision(5, 2);
+            // Where the buyer came from (utm_* and referring host, first and last touch); not personal data.
+            foreach (var name in new[] { nameof(Order.FirstSource), nameof(Order.FirstMedium), nameof(Order.FirstCampaign), nameof(Order.FirstReferrer),
+                         nameof(Order.LastSource), nameof(Order.LastMedium), nameof(Order.LastCampaign), nameof(Order.LastReferrer) })
+                e.Property<string?>(name).HasMaxLength(Application.Analytics.Attribution.MaxLength);
+            e.Property(o => o.FirstChannel).HasConversion<string>().HasMaxLength(16);
+            e.Property(o => o.LastChannel).HasConversion<string>().HasMaxLength(16);
+            e.HasIndex(x => new { x.LastChannel, x.OrderedUtc });
             // Snapshots: the method or code may be deleted later; the order keeps its copy.
             e.HasOne<ShippingMethod>().WithMany().HasForeignKey(o => o.ShippingMethodId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<DiscountCode>().WithMany().HasForeignKey(o => o.DiscountCodeId).OnDelete(DeleteBehavior.SetNull);

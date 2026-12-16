@@ -237,7 +237,19 @@ public sealed class CheckoutServiceTests : DemoCatalogTestBase
         var other = new CartOwner(null, CartService.NewGuestToken());
         await new CartService(db, Options.Create(Store)).AddAsync(other, new AddToCartRequest(phone, null, 1), "en");
         var next = (await checkout.QuoteAsync(other, new CheckoutQuoteRequest("IR", post, null), "en")).Totals.Total;
-        Assert.Equal(1002, (await checkout.PlaceAsync(other, Order(post, next), "en")).Value.Number);
+        // Where the buyer came from travels with the order (here: a newsletter after a search); the first order kept nothing.
+        var request = Order(post, next) with
+        {
+            Attribution = new OnlineShop.Application.Analytics.AttributionInput(
+                new OnlineShop.Application.Analytics.TouchInput(null, null, null, "https://www.google.com/"),
+                new OnlineShop.Application.Analytics.TouchInput("Newsletter", "email", "may", null)),
+        };
+        Assert.Equal(1002, (await checkout.PlaceAsync(other, request, "en")).Value.Number);
+        var origins = await db.Orders.AsNoTracking().OrderBy(o => o.Number).Select(o => new { o.FirstChannel, o.FirstReferrer, o.LastChannel, o.LastSource }).ToListAsync();
+        Assert.Equal(
+            [(OnlineShop.Domain.Analytics.TrafficChannel.Unknown, (string?)null, OnlineShop.Domain.Analytics.TrafficChannel.Unknown, (string?)null),
+             (OnlineShop.Domain.Analytics.TrafficChannel.Organic, "google.com", OnlineShop.Domain.Analytics.TrafficChannel.Email, "newsletter")],
+            origins.Select(o => (o.FirstChannel, o.FirstReferrer, o.LastChannel, o.LastSource)));
     }
 
     [Fact]

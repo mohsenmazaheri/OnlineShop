@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { pageViewBody, sendPageView, shouldCount } from "./page-view";
+import { pageViewBody, sendNotFound, sendPageView, shouldCount } from "./page-view";
 
 describe("page views", () => {
   it("counts shop pages but not personal ones", () => {
@@ -23,5 +23,12 @@ describe("page views", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect([url, init.method, init.keepalive, JSON.parse(init.body as string)]).toEqual(["/api/v1/analytics/views", "POST", true, { path: "/fa", referrer: null, landing: true }]);
+  });
+
+  it("reports a not-found address with its referrer", () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    sendNotFound("/fa/p/9/old", "", fetchMock);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect([url, JSON.parse(init.body as string)]).toEqual(["/api/v1/analytics/not-found", { path: "/fa/p/9/old", referrer: null }]);
   });
 });

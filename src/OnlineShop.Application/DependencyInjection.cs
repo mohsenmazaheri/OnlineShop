@@ -132,6 +132,8 @@ public static class DependencyInjection
         services.AddScoped<TrustBadgeService>();
         services.AddScoped<Analytics.PageViewService>();
         services.AddScoped<Analytics.AnalyticsReportService>();
+        services.AddScoped<Analytics.MarketingReportService>();
+        services.AddScoped<Analytics.NotFoundLog>();
         services.TryAddSingleton<IStoreSettings, StoreSettingsState>();
         services.TryAddSingleton<StoreTime>();
         services.TryAddSingleton<IExchangeRateSource, NoExchangeRateSource>();

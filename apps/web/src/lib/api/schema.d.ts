@@ -310,6 +310,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/not-found": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Count a storefront address that answered not found (for the 404 report; no visitor data). */
+        post: operations["RecordNotFound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orders and paid sales per channel and campaign (last touch, or first with firstTouch=true). */
+        get: operations["GetChannelReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The most searched phrases and those that found nothing. */
+        get: operations["GetSearchTermsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/not-found": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Addresses that answered not found, most hit first, and whether a redirect covers them. */
+        get: operations["ListNotFound"];
+        put?: never;
+        post?: never;
+        /** Forget an address in the 404 report (it returns when hit again). */
+        delete: operations["DeleteNotFound"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/analytics": {
         parameters: {
             query?: never;
@@ -3588,6 +3657,10 @@ export interface components {
             /** Format: int64 */
             visits: number;
         };
+        AttributionInput: {
+            first: null | components["schemas"]["TouchInput"];
+            last: null | components["schemas"]["TouchInput"];
+        };
         /** @enum {unknown} */
         AuditAction: "Created" | "Updated" | "Deleted";
         AuditActorView: {
@@ -3726,6 +3799,18 @@ export interface components {
         };
         /** @enum {unknown} */
         BrowseSort: "Relevance" | "Newest" | "PriceAsc" | "PriceDesc" | "Discount" | "Rating";
+        CampaignRow: {
+            source: null | string;
+            medium: null | string;
+            campaign: null | string;
+            channel: components["schemas"]["TrafficChannel"];
+            /** Format: int32 */
+            orders: number;
+            /** Format: int32 */
+            paidOrders: number;
+            /** Format: double */
+            sales: number;
+        };
         CartItemData: {
             productName: string;
             /** Format: int32 */
@@ -3846,6 +3931,31 @@ export interface components {
         };
         ChangeStaffRolesRequest: {
             roles: string[];
+        };
+        ChannelReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            currency: string;
+            firstTouch: boolean;
+            /** Format: int32 */
+            orders: number;
+            /** Format: int32 */
+            paidOrders: number;
+            /** Format: double */
+            sales: number;
+            channels: components["schemas"]["ChannelRow"][];
+            campaigns: components["schemas"]["CampaignRow"][];
+        };
+        ChannelRow: {
+            channel: components["schemas"]["TrafficChannel"];
+            /** Format: int32 */
+            orders: number;
+            /** Format: int32 */
+            paidOrders: number;
+            /** Format: double */
+            sales: number;
         };
         CheckoutContact: {
             name: null | string;
@@ -4490,6 +4600,21 @@ export interface components {
             /** Format: date-time */
             expiresUtc: string;
         };
+        NotFoundRequest: {
+            path: string;
+            referrer: null | string;
+        };
+        NotFoundRow: {
+            path: string;
+            /** Format: int64 */
+            hits: number;
+            /** Format: date-time */
+            firstSeenUtc: string;
+            /** Format: date-time */
+            lastSeenUtc: string;
+            lastReferrer: null | string;
+            hasRedirect: boolean;
+        };
         NotificationDeviceData: {
             pushService: string;
             locale: string;
@@ -4782,6 +4907,7 @@ export interface components {
             /** Format: double */
             expectedTotal: number;
             currency?: null | string;
+            attribution?: null | components["schemas"]["AttributionInput"];
         };
         PostList: {
             items: components["schemas"]["PostSummary"][];
@@ -5638,6 +5764,26 @@ export interface components {
             brands: components["schemas"]["SuggestedLink"][];
             terms: string[];
         };
+        SearchTermRow: {
+            locale: string;
+            term: string;
+            /** Format: int32 */
+            searches: number;
+            /** Format: int32 */
+            zeroResults: number;
+            /** Format: date-time */
+            lastSearchedUtc: string;
+        };
+        SearchTermsReport: {
+            /** Format: int32 */
+            terms: number;
+            /** Format: int64 */
+            searches: number;
+            /** Format: int64 */
+            zeroResults: number;
+            top: components["schemas"]["SearchTermRow"][];
+            notFound: components["schemas"]["SearchTermRow"][];
+        };
         SendPhoneCodeRequest: {
             phone: string;
             locale: null | string;
@@ -6092,6 +6238,14 @@ export interface components {
             /** Format: double */
             revenue: number;
         };
+        TouchInput: {
+            source: null | string;
+            medium: null | string;
+            campaign: null | string;
+            referrer: null | string;
+        };
+        /** @enum {unknown} */
+        TrafficChannel: "Unknown" | "Direct" | "Organic" | "Paid" | "Social" | "Email" | "Referral" | "Campaign";
         TransferStockRequest: {
             sku: string;
             /** Format: uuid */
@@ -6781,6 +6935,114 @@ export interface operations {
                 "application/json": components["schemas"]["PageViewRequest"];
             };
         };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RecordNotFound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotFoundRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetChannelReport: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                firstTouch?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelReport"];
+                };
+            };
+        };
+    };
+    GetSearchTermsReport: {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchTermsReport"];
+                };
+            };
+        };
+    };
+    ListNotFound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotFoundRow"][];
+                };
+            };
+        };
+    };
+    DeleteNotFound: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {

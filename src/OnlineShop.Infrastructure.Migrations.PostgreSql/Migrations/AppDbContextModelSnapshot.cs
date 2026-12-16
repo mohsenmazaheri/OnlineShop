@@ -644,6 +644,39 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                     b.ToTable("phone_verification_codes", (string)null);
                 });
 
+            modelBuilder.Entity("OnlineShop.Domain.Analytics.NotFoundHit", b =>
+                {
+                    b.Property<string>("Path")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("path");
+
+                    b.Property<DateTime>("FirstSeenUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen_utc");
+
+                    b.Property<long>("Hits")
+                        .HasColumnType("bigint")
+                        .HasColumnName("hits");
+
+                    b.Property<string>("LastReferrer")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("last_referrer");
+
+                    b.Property<DateTime>("LastSeenUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_utc");
+
+                    b.HasKey("Path")
+                        .HasName("pk_not_found_hits");
+
+                    b.HasIndex("LastSeenUtc")
+                        .HasDatabaseName("ix_not_found_hits_last_seen_utc");
+
+                    b.ToTable("not_found_hits", (string)null);
+                });
+
             modelBuilder.Entity("OnlineShop.Domain.Analytics.VisitCount", b =>
                 {
                     b.Property<DateOnly>("Day")
@@ -3003,6 +3036,32 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                         .HasColumnType("numeric(28,12)")
                         .HasColumnName("exchange_rate");
 
+                    b.Property<string>("FirstCampaign")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("first_campaign");
+
+                    b.Property<string>("FirstChannel")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("first_channel");
+
+                    b.Property<string>("FirstMedium")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("first_medium");
+
+                    b.Property<string>("FirstReferrer")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("first_referrer");
+
+                    b.Property<string>("FirstSource")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("first_source");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
@@ -3010,6 +3069,32 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                     b.Property<bool>("IsPickup")
                         .HasColumnType("boolean")
                         .HasColumnName("is_pickup");
+
+                    b.Property<string>("LastCampaign")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("last_campaign");
+
+                    b.Property<string>("LastChannel")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("last_channel");
+
+                    b.Property<string>("LastMedium")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("last_medium");
+
+                    b.Property<string>("LastReferrer")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("last_referrer");
+
+                    b.Property<string>("LastSource")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("last_source");
 
                     b.Property<string>("Line1")
                         .HasMaxLength(300)
@@ -3143,6 +3228,9 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
 
                     b.HasIndex("CustomerId", "OrderedUtc")
                         .HasDatabaseName("ix_orders_customer_id_ordered_utc");
+
+                    b.HasIndex("LastChannel", "OrderedUtc")
+                        .HasDatabaseName("ix_orders_last_channel_ordered_utc");
 
                     b.HasIndex("Status", "PaymentDueUtc")
                         .HasDatabaseName("ix_orders_status_payment_due_utc");

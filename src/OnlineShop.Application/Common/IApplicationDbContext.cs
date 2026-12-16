@@ -74,6 +74,8 @@ public interface IApplicationDbContext
     DbSet<StoreSettings> StoreSettings { get; }
     DbSet<TrustBadge> TrustBadges { get; }
     DbSet<Domain.Analytics.VisitCount> VisitCounts { get; }
+
+    DbSet<Domain.Analytics.NotFoundHit> NotFoundHits { get; }
     DbSet<TaxSettings> TaxSettings { get; }
     DbSet<ShippingMethod> ShippingMethods { get; }
     DbSet<DiscountCode> DiscountCodes { get; }

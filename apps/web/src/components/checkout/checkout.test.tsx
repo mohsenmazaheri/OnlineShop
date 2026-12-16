@@ -103,6 +103,8 @@ describe("CheckoutForm", () => {
   });
 
   it("places the order with the total shown and confirms it", async () => {
+    // Where the buyer came from, as the storefront kept it (only where optional storage is allowed).
+    window.localStorage.setItem("os_source", JSON.stringify({ first: { source: "news", medium: "email", campaign: null, referrer: null }, firstAt: Date.now(), last: null, lastAt: Date.now() }));
     const placed: PlacedOrder = { number: 1001, total: 205, currency: "EUR", paymentDueUtc: "2026-11-22T10:15:00Z", email: "a@example.com", path: "order/1001?key=abc" };
     fetchMock.mockImplementation(async (url: string) => (url.includes("/orders") ? json(placed) : json(quote())));
     renderForm();
@@ -124,7 +126,9 @@ describe("CheckoutForm", () => {
       email: "a@example.com",
       expectedTotal: 205,
       currency: "EUR",
+      attribution: { first: { source: "news", medium: "email", campaign: null, referrer: null }, last: null },
     });
+    window.localStorage.removeItem("os_source");
   });
 
   it("orders in the visitor's currency when it can, converting lines and costs like the shop shows them", async () => {
