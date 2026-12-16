@@ -95,6 +95,17 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 
+    // Product feeds (per address): Torob reads 100 items a call, so a whole catalogue takes many calls in a row.
+    options.AddPolicy(FeedEndpoints.FeedRateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = builder.Configuration.GetValue("RateLimiting:FeedPermitPerWindow", 300),
+                Window = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:WindowSeconds", 60)),
+                QueueLimit = 0
+            }));
+
     // Placing orders (per address): every order holds stock until it is paid, so a script must not lock up the shop.
     options.AddPolicy(CheckoutEndpoints.CheckoutRateLimitPolicy, context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -177,6 +188,7 @@ app.MapAddressEndpoints();
 app.MapStaffEndpoints();
 app.MapStoreSettingsEndpoints();
 app.MapAnalyticsEndpoints();
+app.MapFeedEndpoints();
 
 // Build-time OpenAPI generation starts the app without a database: skip migrations and seeding there.
 if (!isOpenApiGeneration)

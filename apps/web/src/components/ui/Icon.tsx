@@ -34,6 +34,13 @@ const paths = {
     </>
   ),
   menu: <path d="M4 6h16M4 12h16M4 18h10" />,
+  feed: (
+    <>
+      <circle cx="6" cy="18" r="1.5" />
+      <path d="M5 11a8 8 0 0 1 8 8" />
+      <path d="M5 4a15 15 0 0 1 15 15" />
+    </>
+  ),
   globe: (
     <>
       <circle cx="12" cy="12" r="9" />

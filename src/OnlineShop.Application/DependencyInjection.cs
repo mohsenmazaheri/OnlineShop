@@ -134,6 +134,16 @@ public static class DependencyInjection
         services.AddScoped<Analytics.AnalyticsReportService>();
         services.AddScoped<Analytics.MarketingReportService>();
         services.AddScoped<Analytics.NotFoundLog>();
+        // Product feeds (10g): one IProductFeed per service, all reading the same items.
+        services.AddSingleton<Feeds.FeedItemCache>();
+        services.AddScoped<Feeds.IFeedCatalog, Feeds.FeedCatalog>();
+        services.AddScoped<Feeds.FeedMarkets>();
+        services.AddScoped<Feeds.IProductFeed, Feeds.GoogleShoppingFeed>();
+        services.AddScoped<Feeds.IProductFeed, Feeds.MetaCatalogFeed>();
+        services.AddScoped<Feeds.IProductFeed, Feeds.TorobFeed>();
+        services.AddScoped<Feeds.IProductFeed, Feeds.EmallsFeed>();
+        services.AddScoped<Feeds.ProductFeedService>();
+        services.AddScoped<Feeds.FeedAdminService>();
         services.TryAddSingleton<IStoreSettings, StoreSettingsState>();
         services.TryAddSingleton<StoreTime>();
         services.TryAddSingleton<IExchangeRateSource, NoExchangeRateSource>();

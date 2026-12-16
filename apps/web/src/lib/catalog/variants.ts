@@ -13,6 +13,12 @@ export function defaultVariant(variants: readonly VariantOffer[]): VariantOffer 
   return variants.find((v) => v.inStock) ?? variants[0];
 }
 
+/** The variant a link asks for with ?sku= (feeds link each variant this way), case-insensitive; undefined if none. */
+export function variantFromSku(variants: readonly VariantOffer[], sku: string | null | undefined): VariantOffer | undefined {
+  const wanted = sku?.trim().toLowerCase();
+  return wanted ? variants.find((v) => v.sku.toLowerCase() === wanted) : undefined;
+}
+
 /**
  * The variant after choosing an option on one axis: the one that keeps every other current choice, otherwise the
  * closest one with that option (in stock first, then the most matching other choices).

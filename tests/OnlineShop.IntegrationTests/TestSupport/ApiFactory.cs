@@ -38,7 +38,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         NpgsqlConnection.ClearAllPools();
         await using var connection = new NpgsqlConnection(_adminConnection);
         await connection.OpenAsync();
-        await using var command = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{_databaseName}\" WITH (FORCE)", connection);
+        // Dropping waits for checkpoints and can exceed Npgsql's 30 s default on a busy machine; a cancelled drop leaves
+        // the database behind and fails the run.
+        await using var command = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{_databaseName}\" WITH (FORCE)", connection) { CommandTimeout = 300 };
         await command.ExecuteNonQueryAsync();
     }
 

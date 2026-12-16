@@ -509,6 +509,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.TimeZone).HasMaxLength(Domain.Settings.StoreSettings.TimeZoneMaxLength);
             e.Property(x => x.DisabledLogins).HasMaxLength(Domain.Settings.StoreSettings.KeysMaxLength);
             e.Property(x => x.DisabledGateways).HasMaxLength(Domain.Settings.StoreSettings.KeysMaxLength);
+            e.Property(x => x.DisabledFeeds).HasMaxLength(Domain.Settings.StoreSettings.KeysMaxLength);
             e.Property(x => x.GtmId).HasMaxLength(20);
             e.Property(x => x.Ga4Id).HasMaxLength(20);
             e.Property(x => x.MetaPixelId).HasMaxLength(20);

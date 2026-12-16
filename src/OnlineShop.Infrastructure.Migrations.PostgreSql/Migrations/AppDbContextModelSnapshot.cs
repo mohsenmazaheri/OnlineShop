@@ -4086,6 +4086,12 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_utc");
 
+                    b.Property<string>("DisabledFeeds")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("disabled_feeds");
+
                     b.Property<string>("DisabledGateways")
                         .IsRequired()
                         .HasMaxLength(500)

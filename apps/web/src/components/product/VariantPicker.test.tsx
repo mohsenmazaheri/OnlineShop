@@ -49,6 +49,20 @@ describe("VariantPicker", () => {
     expect((screen.getByRole("button", { name: en.product.outOfStock }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("opens the variant a feed link names with ?sku=, until the visitor picks another", () => {
+    window.history.replaceState(null, "", "/en/p/7/hoodie?sku=gl");
+    try {
+      render(<VariantPicker axes={axes} variants={variants} money={eur} locale="en" texts={en.product} number={7} cartErrors={en.cart.errors} />);
+      expect(screen.getByText("GL")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Grey" }).getAttribute("aria-pressed")).toBe("true");
+
+      fireEvent.click(screen.getByRole("button", { name: "Beige" }));
+      expect(screen.getByText("BL")).toBeTruthy();
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
   it("adds the chosen variant to the cart", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ lines: [], itemCount: 1, subtotal: 45, currency: "EUR", hasProblems: false })));
     vi.stubGlobal("fetch", fetchMock);

@@ -439,6 +439,7 @@
       "not_suspended": "This account is not suspended."
     },
     "navCurrencies": "Currencies",
+    "navFeeds": "Product feeds",
     "currenciesTitle": "Currencies",
     "currenciesIntro": "Product prices are stored in {base}; other currencies are only shown, converted with the rates below.",
     "currencyCode": "Code",
@@ -840,6 +841,7 @@
       "settings": "Name, contact details, time zone, sign-in methods, payment gateways and SMS.",
       "branding": "Logo, banner, colour, font and home page layout",
       "currencies": "Display currencies, rates and rounding",
+      "feeds": "Product lists for Google, Meta, Torob and Emalls",
       "staff": "Staff, roles, invitations and the change log",
       "changes": "Who changed what and when in the back office, with values before and after.",
       "inventory": "Stock per warehouse; enter receipts, issues, adjustments and transfers",
@@ -1616,7 +1618,26 @@
     "notFoundCovered": "Has a redirect",
     "notFoundRedirect": "Add redirect",
     "notFoundForget": "Remove",
-    "notFoundEmpty": "No page was reported as not found."
+    "notFoundEmpty": "No page was reported as not found.",
+    "feedsTitle": "Product feeds",
+    "feedsIntro": "Give your product list to Google Merchant Center, Meta Catalog, Torob and Emalls. Each service needs its own address: copy it and register it in that service's panel. Prices and stock are always what the shop shows.",
+    "feedsOn": "On",
+    "feedsCopy": "Copy",
+    "feedsCopied": "Copied",
+    "feedsAddress": "Address",
+    "feedsAddresses": "File addresses ({count})",
+    "feedsUnavailable": "This feed needs rials or tomans and the shop offers neither; it answers nothing until it does.",
+    "feedStates": {
+      "on": "On",
+      "off": "Off",
+      "unavailable": "Unavailable"
+    },
+    "feedHints": {
+      "google": "One XML file per language and currency; add it in Merchant Center as a scheduled fetch.",
+      "meta": "The same file for Facebook and Instagram catalogues (Commerce Manager → Data sources → Scheduled feed).",
+      "torob": "Torob API v3: register the address in Torob's seller panel. Only requests Torob signed get an answer; prices in tomans.",
+      "emalls": "Register the address in the Emalls panel with the token Emalls gives you; prices in tomans."
+    }
   },
   "footer": {
     "shopping": "Shopping",

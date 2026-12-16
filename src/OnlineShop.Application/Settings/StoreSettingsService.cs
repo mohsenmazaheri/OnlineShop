@@ -174,6 +174,20 @@ public sealed class StoreSettingsService(
         return settings.Values.MarketingTags;
     }
 
+    /// <summary>Turns the product feeds with these keys off and every other one on; in effect at once.</summary>
+    public async Task SaveFeedsAsync(IReadOnlyList<string> off, CancellationToken cancellationToken = default)
+    {
+        var row = await db.StoreSettings.OrderBy(s => s.CreatedUtc).FirstOrDefaultAsync(cancellationToken);
+        if (row is null)
+        {
+            row = new StoreSettingsRow();
+            db.StoreSettings.Add(row);
+        }
+        row.DisabledFeeds = Join(off);
+        await db.SaveChangesAsync(cancellationToken);
+        settings.Update(Values(row));
+    }
+
     /// <summary>The contact details the storefront shows.</summary>
     public StoreContact Contact()
     {
@@ -199,7 +213,7 @@ public sealed class StoreSettingsService(
     private static StoreSettingsValues Values(StoreSettingsRow row) =>
         new(row.Name, row.ContactEmail, row.ContactPhone, row.Address, row.TimeZone, row.EmailSignUp, row.PhoneSignUp, row.GuestCheckout, row.SmsEnabled,
             Split(row.DisabledLogins), Split(row.DisabledGateways), row.CookieConsent,
-            new MarketingTags(row.GtmId, row.Ga4Id, row.MetaPixelId, row.MatomoUrl, row.MatomoSiteId));
+            new MarketingTags(row.GtmId, row.Ga4Id, row.MetaPixelId, row.MatomoUrl, row.MatomoSiteId), Split(row.DisabledFeeds));
 
     private static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

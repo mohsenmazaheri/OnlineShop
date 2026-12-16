@@ -988,6 +988,62 @@
         }
       }
     },
+    "/api/v1/admin/feeds": {
+      "get": {
+        "tags": [
+          "Admin: feeds"
+        ],
+        "summary": "The product feeds, whether each is on and can be served, and the addresses to give each service.",
+        "operationId": "ListProductFeeds",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeedView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin: feeds"
+        ],
+        "summary": "Turn the listed feeds off and all others on.",
+        "operationId": "SaveProductFeeds",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveFeedsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeedView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/store": {
       "get": {
         "tags": [
@@ -13219,6 +13275,81 @@
           }
         }
       },
+      "FeedAddress": {
+        "required": [
+          "locale",
+          "currency",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "FeedKind": {
+        "enum": [
+          "File",
+          "Api"
+        ]
+      },
+      "FeedMarket": {
+        "enum": [
+          "Any",
+          "Iran"
+        ]
+      },
+      "FeedView": {
+        "required": [
+          "key",
+          "name",
+          "market",
+          "kind",
+          "on",
+          "available",
+          "addresses"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "market": {
+            "$ref": "#/components/schemas/FeedMarket"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FeedKind"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedAddress"
+            }
+          }
+        }
+      },
       "FontChoice": {
         "enum": [
           "Vazirmatn",
@@ -18045,6 +18176,20 @@
           }
         }
       },
+      "SaveFeedsRequest": {
+        "required": [
+          "off"
+        ],
+        "type": "object",
+        "properties": {
+          "off": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SaveItemSettingsRequest": {
         "required": [
           "sku",
@@ -21211,6 +21356,9 @@
     },
     {
       "name": "Admin: analytics"
+    },
+    {
+      "name": "Admin: feeds"
     },
     {
       "name": "Admin: reviews"

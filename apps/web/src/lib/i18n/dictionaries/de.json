@@ -439,6 +439,7 @@
       "not_suspended": "Dieses Konto ist nicht gesperrt."
     },
     "navCurrencies": "Währungen",
+    "navFeeds": "Produkt-Feeds",
     "currenciesTitle": "Währungen",
     "currenciesIntro": "Produktpreise werden in {base} gespeichert; andere Währungen werden nur angezeigt, umgerechnet mit den Kursen unten.",
     "currencyCode": "Code",
@@ -840,6 +841,7 @@
       "settings": "Name, Kontaktdaten, Zeitzone, Anmeldearten, Zahlungsanbieter und SMS.",
       "branding": "Logo, Banner, Farbe, Schrift und Aufbau der Startseite",
       "currencies": "Anzeigewährungen, Kurse und Rundung",
+      "feeds": "Produktlisten für Google, Meta, Torob und Emalls",
       "staff": "Mitarbeitende, Rollen, Einladungen und Änderungsprotokoll",
       "changes": "Wer hat was wann im Backoffice geändert, mit Werten vorher und nachher.",
       "inventory": "Bestand je Lager; Zugänge, Abgänge, Korrekturen und Umlagerungen buchen",
@@ -1616,7 +1618,26 @@
     "notFoundCovered": "Hat Weiterleitung",
     "notFoundRedirect": "Weiterleitung anlegen",
     "notFoundForget": "Entfernen",
-    "notFoundEmpty": "Es wurde keine nicht gefundene Seite gemeldet."
+    "notFoundEmpty": "Es wurde keine nicht gefundene Seite gemeldet.",
+    "feedsTitle": "Produkt-Feeds",
+    "feedsIntro": "Stellen Sie Ihre Produktliste Google Merchant Center, Meta-Katalog, Torob und Emalls bereit. Jeder Dienst braucht seine eigene Adresse: kopieren Sie sie und tragen Sie sie im Bereich des Dienstes ein. Preise und Bestand entsprechen immer dem Shop.",
+    "feedsOn": "Aktiv",
+    "feedsCopy": "Kopieren",
+    "feedsCopied": "Kopiert",
+    "feedsAddress": "Adresse",
+    "feedsAddresses": "Dateiadressen ({count})",
+    "feedsUnavailable": "Dieser Feed braucht Rial oder Toman, und der Shop bietet keins von beiden an; bis dahin antwortet er nicht.",
+    "feedStates": {
+      "on": "Aktiv",
+      "off": "Aus",
+      "unavailable": "Nicht verfügbar"
+    },
+    "feedHints": {
+      "google": "Eine XML-Datei pro Sprache und Währung; im Merchant Center als geplanten Abruf hinzufügen.",
+      "meta": "Dieselbe Datei für Facebook- und Instagram-Kataloge (Commerce Manager → Datenquellen → Geplanter Feed).",
+      "torob": "Torob-API v3: die Adresse im Händlerbereich von Torob eintragen. Nur von Torob signierte Anfragen erhalten eine Antwort; Preise in Toman.",
+      "emalls": "Die Adresse im Emalls-Bereich mit dem Token von Emalls eintragen; Preise in Toman."
+    }
   },
   "footer": {
     "shopping": "Einkaufen",

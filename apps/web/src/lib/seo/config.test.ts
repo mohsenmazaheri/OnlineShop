@@ -24,6 +24,8 @@ describe("SEO config", () => {
     expect(robots.sitemap).toBe("https://shop.example.com/sitemap.xml");
     const rules = robots.rules as { disallow: string[] };
     expect(rules.disallow).toEqual(expect.arrayContaining(["/api/", "/*/cart", "/*/checkout", "/*/account", "/*/admin"]));
+    // Images and feeds stay readable although /api/ is closed.
+    expect((robots.rules as { allow: string[] }).allow).toEqual(["/", "/api/v1/media/", "/api/v1/feeds/"]);
     // Regression: rules without the locale wildcard never matched real URLs like /fa/account.
     expect(rules.disallow).not.toContain("/account");
   });

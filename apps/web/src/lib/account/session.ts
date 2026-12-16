@@ -5,6 +5,7 @@ import type { components } from "@/lib/api/schema";
 import { sessionCookieName } from "./cookie";
 import type { StoreSettingsAdmin, TrustBadgeRow } from "@/lib/admin/settings";
 import type { AnalyticsReport, ChannelReport, NotFoundRow, SearchTermsReport } from "@/lib/admin/analytics";
+import type { FeedView } from "@/lib/admin/feeds";
 import type { MarketingTags } from "@/lib/analytics/tags";
 
 export type CurrentUser = components["schemas"]["CurrentUser"];
@@ -90,6 +91,11 @@ export function getStoreSettingsAdmin(fetchImpl: typeof fetch = fetch): Promise<
 }
 
 /** The marketing tags for the settings page, or null when the API cannot answer. */
+/** The product feeds with their addresses and switches, or null. */
+export function getFeedsAdmin(fetchImpl: typeof fetch = fetch): Promise<FeedView[] | null> {
+  return getForUser<FeedView[]>("/api/v1/admin/feeds", fetchImpl);
+}
+
 export function getMarketingTagsAdmin(fetchImpl: typeof fetch = fetch): Promise<MarketingTags | null> {
   return getForUser<MarketingTags>("/api/v1/admin/settings/tags", fetchImpl);
 }

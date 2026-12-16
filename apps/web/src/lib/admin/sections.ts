@@ -1,6 +1,6 @@
 import type { IconName } from "@/components/ui/Icon";
 
-export type AdminSection = "home" | "orders" | "products" | "import" | "catalog" | "brands" | "specs" | "seo" | "landing" | "content" | "reviews" | "staff" | "currencies" | "branding" | "shipping" | "discounts" | "inventory" | "movements" | "purchases" | "reservations" | "stocktakes" | "suppliers" | "warehouses" | "accounting" | "journal" | "cash" | "trialBalance" | "reports" | "changes" | "settings" | "analytics";
+export type AdminSection = "home" | "orders" | "products" | "import" | "catalog" | "brands" | "specs" | "seo" | "landing" | "content" | "reviews" | "staff" | "currencies" | "branding" | "shipping" | "discounts" | "inventory" | "movements" | "purchases" | "reservations" | "stocktakes" | "suppliers" | "warehouses" | "accounting" | "journal" | "cash" | "trialBalance" | "reports" | "changes" | "settings" | "analytics" | "feeds";
 export type AdminGroup = "sales" | "catalog" | "inventory" | "accounting" | "store" | "team";
 
 type SectionDefinition = {
@@ -42,6 +42,7 @@ export const adminSections: readonly SectionDefinition[] = [
   { section: "settings", path: "/settings", label: "navSettings", icon: "sliders", group: "store", permission: "settings.manage" },
   { section: "branding", path: "/branding", label: "navBranding", icon: "palette", group: "store", permission: "settings.manage" },
   { section: "currencies", path: "/currencies", label: "navCurrencies", icon: "coin", group: "store", permission: "settings.manage" },
+  { section: "feeds", path: "/feeds", label: "navFeeds", icon: "feed", group: "store", permission: "settings.manage" },
   { section: "shipping", path: "/shipping", label: "navShipping", icon: "truck", group: "sales", permission: "settings.manage" },
   { section: "discounts", path: "/discounts", label: "navDiscounts", icon: "tag", group: "sales", permission: "discounts.manage" },
   { section: "staff", path: "/staff", label: "navStaff", icon: "users", group: "team", permission: "staff.manage" },

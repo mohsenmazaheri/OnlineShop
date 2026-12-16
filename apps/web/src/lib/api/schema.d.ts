@@ -396,6 +396,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/feeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The product feeds, whether each is on and can be served, and the addresses to give each service. */
+        get: operations["ListProductFeeds"];
+        /** Turn the listed feeds off and all others on. */
+        put: operations["SaveProductFeeds"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/store": {
         parameters: {
             query?: never;
@@ -4349,6 +4367,24 @@ export interface components {
             count: number;
             selected: boolean;
         };
+        FeedAddress: {
+            locale: null | string;
+            currency: null | string;
+            url: string;
+        };
+        /** @enum {unknown} */
+        FeedKind: "File" | "Api";
+        /** @enum {unknown} */
+        FeedMarket: "Any" | "Iran";
+        FeedView: {
+            key: string;
+            name: string;
+            market: components["schemas"]["FeedMarket"];
+            kind: components["schemas"]["FeedKind"];
+            on: boolean;
+            available: boolean;
+            addresses: components["schemas"]["FeedAddress"][];
+        };
         /** @enum {unknown} */
         FontChoice: "Vazirmatn" | "System";
         FooterPage: {
@@ -5600,6 +5636,9 @@ export interface components {
             date: string;
             description: string;
             lines: components["schemas"]["JournalLineInput"][];
+        };
+        SaveFeedsRequest: {
+            off: string[];
         };
         SaveItemSettingsRequest: {
             sku: string;
@@ -7072,6 +7111,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalyticsReport"];
+                };
+            };
+        };
+    };
+    ListProductFeeds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedView"][];
+                };
+            };
+        };
+    };
+    SaveProductFeeds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveFeedsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedView"][];
                 };
             };
         };
