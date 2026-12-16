@@ -21,6 +21,8 @@ public static class OrderErrors
     public const string RefundTooMuch = "order.refund_too_much";
     public const string RefundPaymentInvalid = "order.refund_payment_invalid";
     public const string RefundGatewayFailed = "order.refund_gateway_failed";
+    public const string MessageRequired = "order.message_required";
+    public const string MessageLimit = "order.message_limit";
 }
 
 /// <param name="Returnable">How many of it may still be asked back (ordered − already in a return that was not rejected).</param>

@@ -26,7 +26,20 @@ public sealed record PersonalDataExport(
     IReadOnlyList<SavedProductData> Compare,
     IReadOnlyList<SavedProductData> Wishlist,
     IReadOnlyList<ReviewData> Reviews,
-    IReadOnlyList<NotificationDeviceData> NotificationDevices);
+    IReadOnlyList<NotificationDeviceData> NotificationDevices,
+    NewsletterData? Newsletter = null,
+    bool WishlistAlerts = false,
+    IReadOnlyList<ContactMessageData>? ContactMessages = null,
+    IReadOnlyList<OrderConversationData>? OrderMessages = null);
+
+/// <summary>The account email's place on the newsletter list.</summary>
+public sealed record NewsletterData(string Email, string Status, DateTime RequestedUtc, DateTime? ConfirmedUtc, DateTime? UnsubscribedUtc);
+
+/// <summary>A contact form message and the shop's answers.</summary>
+public sealed record ContactMessageData(long Number, DateTime SentUtc, string Subject, string Body, IReadOnlyList<string> Answers);
+
+/// <summary>A message about an order, by the customer or the shop.</summary>
+public sealed record OrderConversationData(long OrderNumber, DateTime SentUtc, bool FromShop, string Text);
 
 /// <summary>A browser that receives notifications: its push service (the host) and since when.</summary>
 public sealed record NotificationDeviceData(string PushService, string Locale, DateTime SubscribedUtc);

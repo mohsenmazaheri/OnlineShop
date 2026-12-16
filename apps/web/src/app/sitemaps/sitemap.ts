@@ -26,7 +26,7 @@ export function generateSitemaps() {
 export default async function sitemap({ id }: { id: Promise<string> }): Promise<MetadataRoute.Sitemap> {
   const part = (await id) as SitemapId;
   const store = await loadStore();
-  if (part === "pages" || !(part in kinds)) return buildSitemap(["/", "/blog"], store.locales, store.defaultLocale);
+  if (part === "pages" || !(part in kinds)) return buildSitemap(["/", "/blog", "/contact"], store.locales, store.defaultLocale);
   const entries = await getSitemapEntries(kinds[part as Exclude<SitemapId, "pages">]).catch(() => []);
   return entriesSitemap(entries, store.defaultLocale, siteUrl());
 }

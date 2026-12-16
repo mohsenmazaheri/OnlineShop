@@ -41,6 +41,8 @@ const sections = [
   { prefix: "analytics", errors: async (locale: (typeof supportedLocales)[number]) => (await getDictionary(locale)).admin.analyticsErrors },
   { prefix: "branding", errors: async (locale: (typeof supportedLocales)[number]) => (await getDictionary(locale)).admin.brandingErrors },
   { prefix: "settings", errors: async (locale: (typeof supportedLocales)[number]) => (await getDictionary(locale)).admin.settingsErrors },
+  { prefix: "newsletter", errors: async (locale: (typeof supportedLocales)[number]) => (await getDictionary(locale)).messages.errors },
+  { prefix: "contact", errors: async (locale: (typeof supportedLocales)[number]) => (await getDictionary(locale)).messages.errors },
 ] as const;
 
 for (const { prefix, errors } of sections) {

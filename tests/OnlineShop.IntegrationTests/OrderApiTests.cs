@@ -60,6 +60,18 @@ public sealed class OrderApiTests(CatalogAdminApiTests.AdminFactory factory) : I
         Assert.Equal((OrderStatus.Pending, 210m, (string?)null), (view.Status, view.Total, view.CustomerId));
         Assert.Equal(HttpStatusCode.NotFound, (await anyone.GetAsync(link + "x")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await anyone.GetAsync(link.Replace($"/{placed.Number}?", $"/{placed.Number + 1}?", StringComparison.Ordinal))).StatusCode);
+        // The guest writes about the order through the same link; the shop answers on the order (10h).
+        var messageLink = link.Replace($"/{placed.Number}?", $"/{placed.Number}/messages?", StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NoContent, (await anyone.PostAsJsonAsync(messageLink, new OrderMessageRequest("Please call before delivery"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await anyone.PostAsJsonAsync(messageLink + "x", new OrderMessageRequest("Hi"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await anyone.PostAsJsonAsync(messageLink, new OrderMessageRequest(" "))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsJsonAsync($"/api/v1/admin/orders/{placed.Number}/messages", new OrderMessageRequest("We will call you."))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anyone.PostAsJsonAsync($"/api/v1/admin/orders/{placed.Number}/messages", new OrderMessageRequest("Hi"))).StatusCode);
+        var conversation = (await ReadAsync<OrderView>(await anyone.GetAsync(link))).History;
+        Assert.Contains(conversation, h => h.Kind == OrderEventKind.CustomerMessage && h.Text == "Please call before delivery" && !h.ByStaff);
+        Assert.Contains(conversation, h => h.Kind == OrderEventKind.StaffMessage && h.Text == "We will call you." && h.ByStaff && !h.IsInternal);
+        Assert.Contains(factory.Emails.Sent, m => m.To == email && m.TextBody.Contains("We will call you.", StringComparison.Ordinal));
+
         // Not signed in: no account orders, no staff list.
         Assert.Equal(HttpStatusCode.Unauthorized, (await anyone.GetAsync("/api/v1/account/orders")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await anyone.GetAsync("/api/v1/admin/orders")).StatusCode);

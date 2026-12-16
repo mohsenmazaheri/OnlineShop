@@ -32,13 +32,16 @@ public sealed class WishlistService(IApplicationDbContext db, IProductQueries pr
 
     public async Task<Result<WishlistIds>> AddAsync(string userId, long number, CancellationToken cancellationToken = default)
     {
-        var productId = await db.Products.Where(p => p.IsPublished && p.PublicNumber == number).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(cancellationToken);
-        if (productId is not { } id)
+        var product = await db.Products.Where(p => p.IsPublished && p.PublicNumber == number)
+            .Select(p => new { p.Id, p.Price, InStock = p.Stock - p.Reserved > 0 }).FirstOrDefaultAsync(cancellationToken);
+        if (product is null)
             return AppError.NotFound(NotFoundCode, $"No product with number {number}.");
+        var id = product.Id;
         if (!await db.WishlistItems.AnyAsync(w => w.CustomerId == userId && w.ProductId == id, cancellationToken)
             && await db.WishlistItems.CountAsync(w => w.CustomerId == userId, cancellationToken) < MaxItems)
         {
-            db.WishlistItems.Add(new WishlistItem { CustomerId = userId, ProductId = id, AddedUtc = clock.GetUtcNow().UtcDateTime });
+            // What the customer sees now: wishlist alerts tell only what changes from here.
+            db.WishlistItems.Add(new WishlistItem { CustomerId = userId, ProductId = id, AddedUtc = clock.GetUtcNow().UtcDateTime, SeenPrice = product.Price, SeenInStock = product.InStock });
             try
             {
                 await db.SaveChangesAsync(cancellationToken);

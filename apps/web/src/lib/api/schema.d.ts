@@ -157,6 +157,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{number}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A guest writes to the shop about an order through its signed link. */
+        post: operations["PostOrderMessageByLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/push": {
         parameters: {
             query?: never;
@@ -1059,6 +1076,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/orders/{number}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write to the shop about one of your orders. */
+        post: operations["PostMyOrderMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orders": {
         parameters: {
             query?: never;
@@ -1240,6 +1274,23 @@ export interface paths {
         put?: never;
         /** Record money paid back (never more than was paid in all); the customer is told. Answers the refunded total. */
         post: operations["RecordRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{number}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer the customer on the order: shown on the order page and sent by email and push. */
+        post: operations["PostOrderMessage"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3498,6 +3549,246 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/newsletter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask to join the newsletter: sends a confirmation link. The same answer whether the address is new or known. */
+        post: operations["SubscribeNewsletter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/newsletter/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Use the link from the confirmation email. */
+        post: operations["ConfirmNewsletter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/newsletter/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave the newsletter with the link of a newsletter (also the one-click POST of mail clients). */
+        post: operations["UnsubscribeNewsletter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/alerts/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop wishlist alerts with the link of an alert email (also one-click). */
+        post: operations["UnsubscribeAlerts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a message to the shop from the contact form. */
+        post: operations["SendContactMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/newsletter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the account's email is on the newsletter list. */
+        get: operations["GetMyNewsletter"];
+        /** Join (with a confirmed email, no link needed) or leave the newsletter. */
+        put: operations["SetMyNewsletter"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether wishlist alerts (back in stock, cheaper) are on. */
+        get: operations["GetMyAlerts"];
+        /** Turn wishlist alerts on (needs a confirmed email) or off. */
+        put: operations["SetMyAlerts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contact form messages, the newest first. */
+        get: operations["ListContactMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/messages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One message with the answers sent. */
+        get: operations["GetContactMessage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/messages/{id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email an answer to the sender (kept only when it was sent). */
+        post: operations["ReplyContactMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/messages/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a message new, answered or closed. */
+        put: operations["SetContactMessageStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/newsletter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Newsletter addresses with their status and counts. */
+        get: operations["ListNewsletterSubscribers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/newsletter/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The confirmed addresses as CSV, each with its unsubscribe links, for a mailing tool. */
+        get: operations["ExportNewsletterSubscribers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/newsletter/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an address for good. */
+        delete: operations["DeleteNewsletterSubscriber"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3560,6 +3851,15 @@ export interface components {
             credit: number;
             /** Format: double */
             balance: number;
+        };
+        AccountNewsletterRequest: {
+            subscribed: boolean;
+            locale?: null | string;
+        };
+        AccountNewsletterView: {
+            email: null | string;
+            emailConfirmed: boolean;
+            status: null | components["schemas"]["NewsletterStatus"];
         };
         /** @enum {unknown} */
         AccountType: "Asset" | "Liability" | "Equity" | "Income" | "Expense";
@@ -4090,6 +4390,80 @@ export interface components {
         ConfirmPhoneRequest: {
             phone: string;
             code: string;
+        };
+        ContactDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            number: number;
+            name: string;
+            email: string;
+            phoneNumber: null | string;
+            subject: string;
+            body: string;
+            locale: string;
+            status: components["schemas"]["ContactStatus"];
+            /** Format: date-time */
+            createdUtc: string;
+            fromCustomer: boolean;
+            replies: components["schemas"]["ContactReplyView"][];
+        };
+        ContactMessageData: {
+            /** Format: int64 */
+            number: number;
+            /** Format: date-time */
+            sentUtc: string;
+            subject: string;
+            body: string;
+            answers: string[];
+        };
+        ContactPage: {
+            items: components["schemas"]["ContactSummary"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            newCount: number;
+        };
+        ContactReplyRequest: {
+            body: string;
+        };
+        ContactReplyView: {
+            body: string;
+            /** Format: date-time */
+            sentUtc: string;
+            staffName: null | string;
+        };
+        ContactRequest: {
+            name: string;
+            email: string;
+            phoneNumber: null | string;
+            subject: string;
+            body: string;
+            locale?: null | string;
+            website?: null | string;
+        };
+        /** @enum {unknown} */
+        ContactStatus: "New" | "Answered" | "Closed";
+        ContactStatusRequest: {
+            status: components["schemas"]["ContactStatus"];
+        };
+        ContactSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            number: number;
+            name: string;
+            email: string;
+            subject: string;
+            status: components["schemas"]["ContactStatus"];
+            /** Format: date-time */
+            createdUtc: string;
+            /** Format: int32 */
+            replies: number;
         };
         ContentAlternate: {
             locale: string;
@@ -4636,6 +5010,34 @@ export interface components {
             /** Format: date-time */
             expiresUtc: string;
         };
+        NewsletterCounts: {
+            /** Format: int32 */
+            pending: number;
+            /** Format: int32 */
+            confirmed: number;
+            /** Format: int32 */
+            unsubscribed: number;
+        };
+        NewsletterData: {
+            email: string;
+            status: string;
+            /** Format: date-time */
+            requestedUtc: string;
+            /** Format: date-time */
+            confirmedUtc: null | string;
+            /** Format: date-time */
+            unsubscribedUtc: null | string;
+        };
+        NewsletterRequest: {
+            email: string;
+            locale?: null | string;
+            source?: null | string;
+        };
+        /** @enum {unknown} */
+        NewsletterStatus: "Pending" | "Confirmed" | "Unsubscribed" | null;
+        NewsletterTokenRequest: {
+            token: string;
+        };
         NotFoundRequest: {
             path: string;
             referrer: null | string;
@@ -4701,6 +5103,14 @@ export interface components {
             postalCode: null | string;
             note: null | string;
         };
+        OrderConversationData: {
+            /** Format: int64 */
+            orderNumber: number;
+            /** Format: date-time */
+            sentUtc: string;
+            fromShop: boolean;
+            text: string;
+        };
         OrderData: {
             /** Format: int64 */
             number: number;
@@ -4723,7 +5133,7 @@ export interface components {
             payments: components["schemas"]["OrderPaymentData"][];
         };
         /** @enum {unknown} */
-        OrderEventKind: "Placed" | "StatusChanged" | "TrackingSet" | "Note" | "PaymentExpired" | "Invoiced" | "ReturnRequested" | "ReturnApproved" | "ReturnRejected" | "ReturnReceived" | "Refunded";
+        OrderEventKind: "Placed" | "StatusChanged" | "TrackingSet" | "Note" | "PaymentExpired" | "Invoiced" | "ReturnRequested" | "ReturnApproved" | "ReturnRejected" | "ReturnReceived" | "Refunded" | "CustomerMessage" | "StaffMessage";
         OrderEventView: {
             /** Format: date-time */
             atUtc: string;
@@ -4757,6 +5167,9 @@ export interface components {
             lineTotal: number;
             /** Format: int32 */
             returnable: number;
+        };
+        OrderMessageRequest: {
+            text: string;
         };
         OrderNoteRequest: {
             text: string;
@@ -4899,6 +5312,11 @@ export interface components {
             wishlist: components["schemas"]["SavedProductData"][];
             reviews: components["schemas"]["ReviewData"][];
             notificationDevices: components["schemas"]["NotificationDeviceData"][];
+            newsletter?: null | components["schemas"]["NewsletterData"];
+            /** @default false */
+            wishlistAlerts: boolean;
+            contactMessages?: null | components["schemas"]["ContactMessageData"][];
+            orderMessages?: null | components["schemas"]["OrderConversationData"][];
         };
         PhoneCodeSent: {
             /** Format: int32 */
@@ -6205,6 +6623,30 @@ export interface components {
             name: string;
             slug: string;
         };
+        SubscriberPage: {
+            items: components["schemas"]["SubscriberView"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            counts: components["schemas"]["NewsletterCounts"];
+        };
+        SubscriberView: {
+            /** Format: uuid */
+            id: string;
+            email: string;
+            locale: string;
+            status: components["schemas"]["NewsletterStatus"];
+            source: string;
+            /** Format: date-time */
+            createdUtc: string;
+            /** Format: date-time */
+            confirmedUtc: null | string;
+            /** Format: date-time */
+            unsubscribedUtc: null | string;
+        };
         SuggestedLink: {
             name: string;
             path: string;
@@ -6417,6 +6859,14 @@ export interface components {
             /** Format: int32 */
             items: number;
             used: boolean;
+        };
+        WishlistAlertRequest: {
+            on: boolean;
+            locale?: null | string;
+        };
+        WishlistAlertView: {
+            on: boolean;
+            emailConfirmed: boolean;
         };
         WishlistIds: {
             numbers: number[];
@@ -6697,6 +7147,32 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
+            };
+        };
+    };
+    PostOrderMessageByLink: {
+        parameters: {
+            query?: {
+                key?: string;
+            };
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -8573,6 +9049,30 @@ export interface operations {
             };
         };
     };
+    PostMyOrderMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ListOrders: {
         parameters: {
             query?: {
@@ -8939,6 +9439,30 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
+            };
+        };
+    };
+    PostOrderMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -13505,6 +14029,423 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    SubscribeNewsletter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewsletterRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ConfirmNewsletter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewsletterTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UnsubscribeNewsletter: {
+        parameters: {
+            query?: {
+                token?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UnsubscribeAlerts: {
+        parameters: {
+            query?: {
+                token?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SendContactMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetMyNewsletter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountNewsletterView"];
+                };
+            };
+        };
+    };
+    SetMyNewsletter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountNewsletterRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountNewsletterView"];
+                };
+            };
+        };
+    };
+    GetMyAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistAlertView"];
+                };
+            };
+        };
+    };
+    SetMyAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WishlistAlertRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistAlertView"];
+                };
+            };
+        };
+    };
+    ListContactMessages: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["ContactStatus"];
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactPage"];
+                };
+            };
+        };
+    };
+    GetContactMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactDetail"];
+                };
+            };
+        };
+    };
+    ReplyContactMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactDetail"];
+                };
+            };
+        };
+    };
+    SetContactMessageStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactDetail"];
+                };
+            };
+        };
+    };
+    ListNewsletterSubscribers: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["NewsletterStatus"];
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriberPage"];
+                };
+            };
+        };
+    };
+    ExportNewsletterSubscribers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeleteNewsletterSubscriber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

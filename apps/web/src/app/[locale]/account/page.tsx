@@ -9,12 +9,14 @@ import { LinkedAccounts } from "@/components/account/LinkedAccounts";
 import { PhoneCodeForm } from "@/components/account/PhoneCodeForm";
 import { ChangePasswordForm, ProfileForm } from "@/components/account/ProfileForms";
 import { PushNotifications } from "@/components/account/PushNotifications";
+import { PreferenceSwitch } from "@/components/messages/PreferenceSwitch";
 import { StaffInvitations } from "@/components/account/StaffInvitations";
 import { TwoFactorSettings } from "@/components/account/TwoFactorSettings";
+import { languageNames } from "@/lib/admin/language-names";
 import { format } from "@/lib/account/digits";
 import { accountMetadata, firstParam, routeLocale } from "@/lib/account/page-helpers";
 import { messageFor } from "@/lib/account/problems";
-import { getCurrentUser, getExternalLogins, getMyStaffInvitations, getTwoFactorStatus } from "@/lib/account/session";
+import { getCurrentUser, getExternalLogins, getMyAlerts, getMyNewsletter, getMyStaffInvitations, getTwoFactorStatus } from "@/lib/account/session";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary, type Dictionary } from "@/lib/i18n/dictionaries";
 import { loadStore } from "@/lib/store/load";
@@ -26,17 +28,19 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/account"
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
-type SummaryProps = { locale: Locale; texts: Dictionary["account"]; adminTexts: Dictionary["admin"]; searchParams: Search };
+type SummaryProps = { locale: Locale; texts: Dictionary["account"]; adminTexts: Dictionary["admin"]; messages: Dictionary["messages"]; searchParams: Search };
 
 /** Staff invitations, profile, email confirmation, phone, password, two-step sign-in, linked providers, sign out. */
-async function AccountSummary({ locale, texts, adminTexts, searchParams }: SummaryProps) {
-  const [user, store, query, external, twoFactor, invitations] = await Promise.all([
+async function AccountSummary({ locale, texts, adminTexts, messages, searchParams }: SummaryProps) {
+  const [user, store, query, external, twoFactor, invitations, newsletter, alerts] = await Promise.all([
     getCurrentUser(),
     loadStore(),
     searchParams,
     getExternalLogins(),
     getTwoFactorStatus(),
     getMyStaffInvitations(),
+    getMyNewsletter(),
+    getMyAlerts(),
   ]);
   const linkedProvider = firstParam(query.linked);
   const error = firstParam(query.error);
@@ -80,8 +84,32 @@ async function AccountSummary({ locale, texts, adminTexts, searchParams }: Summa
         <h2 id="profile" className="mb-3 font-semibold">
           {texts.profileTitle}
         </h2>
-        <ProfileForm texts={texts} displayName={user.displayName ?? null} preferredLocale={user.preferredLocale ?? null} locales={store.locales} />
+        <ProfileForm texts={texts} displayName={user.displayName ?? null} preferredLocale={user.preferredLocale ?? null} locales={store.locales} languageNames={languageNames(store.locales)} />
       </section>
+      {user.email && newsletter && alerts && (
+        <section aria-labelledby="email-preferences" className="rounded-xl border border-border p-3">
+          <h2 id="email-preferences" className="mb-2 font-semibold">
+            {messages.preferencesTitle}
+          </h2>
+          <PreferenceSwitch
+            kind="newsletter"
+            label={messages.preferencesNewsletter}
+            on={newsletter.status === "Confirmed"}
+            disabled={!user.emailConfirmed && newsletter.status !== "Confirmed"}
+            locale={locale}
+            errors={texts.errors}
+          />
+          <PreferenceSwitch
+            kind="alerts"
+            label={messages.preferencesAlerts}
+            on={alerts.on}
+            disabled={!user.emailConfirmed && !alerts.on}
+            locale={locale}
+            errors={texts.errors}
+          />
+          {!user.emailConfirmed && <p className="text-xs text-muted">{messages.preferencesNeedEmail}</p>}
+        </section>
+      )}
       <PushNotifications locale={locale} locales={store.locales} texts={texts} />
       {!user.phoneNumber && store.signIn.phoneCode && (
         <section aria-labelledby="add-phone" className="rounded-xl border border-border p-3">
@@ -115,7 +143,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
     <AuthCard title={dict.account.accountTitle}>
       <AccountNav locale={locale} texts={dict.account} current="profile" />
       <Suspense fallback={<p role="status">{dict.account.working}</p>}>
-        <AccountSummary locale={locale} texts={dict.account} adminTexts={dict.admin} searchParams={searchParams} />
+        <AccountSummary locale={locale} texts={dict.account} adminTexts={dict.admin} messages={dict.messages} searchParams={searchParams} />
       </Suspense>
     </AuthCard>
   );

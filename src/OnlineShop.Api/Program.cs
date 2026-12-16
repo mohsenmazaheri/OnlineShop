@@ -95,6 +95,17 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 
+    // Contact form, newsletter sign-ups and order messages (per address): each can send an email.
+    options.AddPolicy(MessageEndpoints.MessageRateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = builder.Configuration.GetValue("RateLimiting:MessagePermitPerWindow", 10),
+                Window = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:WindowSeconds", 60)),
+                QueueLimit = 0
+            }));
+
     // Product feeds (per address): Torob reads 100 items a call, so a whole catalogue takes many calls in a row.
     options.AddPolicy(FeedEndpoints.FeedRateLimitPolicy, context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -189,6 +200,7 @@ app.MapStaffEndpoints();
 app.MapStoreSettingsEndpoints();
 app.MapAnalyticsEndpoints();
 app.MapFeedEndpoints();
+app.MapMessageEndpoints();
 
 // Build-time OpenAPI generation starts the app without a database: skip migrations and seeding there.
 if (!isOpenApiGeneration)

@@ -1,6 +1,8 @@
 namespace OnlineShop.Application.Notifications;
 
-public sealed record EmailMessage(string To, string Subject, string TextBody, string HtmlBody);
+/// <param name="Headers">Extra headers such as <c>List-Unsubscribe</c> (RFC 8058) for messages a reader can stop.</param>
+/// <param name="ReplyTo">Where answers go when not to the shop (a contact message forwarded to the shop: the sender).</param>
+public sealed record EmailMessage(string To, string Subject, string TextBody, string HtmlBody, IReadOnlyDictionary<string, string>? Headers = null, string? ReplyTo = null);
 
 /// <summary>Delivers email (SMTP in production, .eml files in development). Implemented in Infrastructure.</summary>
 public interface IEmailSender
@@ -12,7 +14,8 @@ public enum EmailTemplate
 {
     ConfirmEmail,
     ResetPassword,
-    StaffInvitation
+    StaffInvitation,
+    NewsletterConfirmation
 }
 
 /// <summary>
@@ -41,6 +44,12 @@ public static class EmailTemplates
         [(EmailTemplate.StaffInvitation, "en")] = new("You are invited to join the {0} team", "You have been invited to work in this shop's back office. Sign in or create an account with this email address, then accept the invitation on your account page. The invitation is valid for 7 days.", "Sign in and accept", "If you did not expect this, ignore this message; nothing changes unless you accept."),
         [(EmailTemplate.StaffInvitation, "hy")] = new("Հրավեր՝ միանալու {0}-ի թիմին", "Ձեզ հրավիրել են աշխատելու այս խանութի կառավարման վահանակում։ Մուտք գործեք կամ ստեղծեք հաշիվ այս էլ. հասցեով, ապա ընդունեք հրավերը ձեր հաշվի էջում։ Հրավերը գործում է 7 օր։", "Մուտք գործել և ընդունել", "Եթե չէիք սպասում այս հրավերին, անտեսեք այս նամակը․ ոչինչ չի փոխվի, քանի դեռ չեք ընդունել։"),
         [(EmailTemplate.StaffInvitation, "de")] = new("Einladung ins Team von {0}", "Sie wurden eingeladen, im Verwaltungsbereich dieses Shops mitzuarbeiten. Melden Sie sich mit dieser E-Mail-Adresse an oder erstellen Sie ein Konto und nehmen Sie die Einladung auf Ihrer Kontoseite an. Die Einladung ist 7 Tage gültig.", "Anmelden und annehmen", "Wenn Sie diese Einladung nicht erwartet haben, ignorieren Sie diese Nachricht; ohne Ihre Zustimmung ändert sich nichts."),
+        [(EmailTemplate.NewsletterConfirmation, "fa")] = new("تأیید عضویت در خبرنامهٔ {0}", "برای دریافت خبرنامه (پیشنهادها و کالاهای تازه) عضویت خود را با پیوند زیر تأیید کنید. این پیوند ۷ روز معتبر است:", "تأیید عضویت", "اگر شما عضو نشده‌اید، این پیام را نادیده بگیرید؛ بدون تأیید هیچ خبرنامه‌ای برایتان فرستاده نمی‌شود."),
+        [(EmailTemplate.NewsletterConfirmation, "en")] = new("Confirm your subscription to {0}", "To receive the newsletter (offers and new products), confirm your subscription with the link below. It is valid for 7 days:", "Confirm subscription", "If you did not subscribe, ignore this message; nothing is sent to you without confirmation."),
+        [(EmailTemplate.NewsletterConfirmation, "hy")] = new("Հաստատեք բաժանորդագրությունը {0}-ի տեղեկագրին", "Տեղեկագիրը (առաջարկներ և նոր ապրանքներ) ստանալու համար հաստատեք բաժանորդագրությունը ստորև նշված հղումով։ Այն գործում է 7 օր՝", "Հաստատել բաժանորդագրությունը", "Եթե դուք չեք բաժանորդագրվել, անտեսեք այս նամակը․ առանց հաստատման ձեզ ոչինչ չի ուղարկվի։"),
+        [(EmailTemplate.NewsletterConfirmation, "de")] = new("Bestätigen Sie Ihr Newsletter-Abonnement bei {0}", "Um den Newsletter (Angebote und neue Produkte) zu erhalten, bestätigen Sie Ihr Abonnement über den folgenden Link. Er ist 7 Tage gültig:", "Abonnement bestätigen", "Wenn Sie sich nicht angemeldet haben, ignorieren Sie diese Nachricht; ohne Bestätigung erhalten Sie nichts."),
+        [(EmailTemplate.NewsletterConfirmation, "ar")] = new("تأكيد الاشتراك في نشرة {0}", "لتلقي النشرة البريدية (العروض والمنتجات الجديدة)، أكّد اشتراكك عبر الرابط أدناه. الرابط صالح لمدة 7 أيام:", "تأكيد الاشتراك", "إذا لم تشترك، تجاهل هذه الرسالة؛ لن يُرسل إليك شيء دون تأكيد."),
+
         [(EmailTemplate.StaffInvitation, "ar")] = new("دعوة للانضمام إلى فريق {0}", "تمت دعوتك للعمل في لوحة إدارة هذا المتجر. سجّل الدخول أو أنشئ حسابًا بهذا البريد الإلكتروني، ثم اقبل الدعوة في صفحة حسابك. الدعوة صالحة لمدة 7 أيام.", "تسجيل الدخول وقبول الدعوة", "إذا لم تكن تتوقع هذه الدعوة، تجاهل هذه الرسالة؛ لن يتغير شيء ما لم تقبلها.")
     };
 

@@ -74,12 +74,28 @@ public sealed class PersonalDataServiceTests : IDisposable
             OrderId = order.Id, Gateway = "zarinpal", Amount = 10, Currency = "IRR", Status = PaymentStatus.Failed, Locale = "fa", StartedUtc = Now.UtcDateTime,
             TransactionId = "TX-1", CardMask = "6037-99**-****-1234",
         });
+        // 10h: the newsletter address, wishlist alerts, a contact message with an answer and messages on the order.
+        var email = _accounts.Users.Single(u => u.Id == userId).Email;
+        if (email is not null)
+            _db.NewsletterSubscribers.Add(new OnlineShop.Domain.Customers.NewsletterSubscriber { Email = email, Status = OnlineShop.Domain.Customers.NewsletterStatus.Confirmed, ConfirmedUtc = Now.UtcDateTime });
+        _db.WishlistAlerts.Add(new OnlineShop.Domain.Customers.WishlistAlert { CustomerId = userId, Locale = "fa", CreatedUtc = Now.UtcDateTime });
+        _db.ContactMessages.Add(new OnlineShop.Domain.Customers.ContactMessage
+        {
+            Number = userId == _password ? 1 : 2, Name = "Ali", Email = email ?? "other@test.local", Subject = "Size", Body = "Is it big?", CustomerId = userId,
+            Replies = { new OnlineShop.Domain.Customers.ContactReply { Body = "Yes, it is." } },
+        });
+        _db.OrderEvents.AddRange(
+            new OrderEvent { OrderId = order.Id, Kind = OrderEventKind.CustomerMessage, Text = "Please ring twice" },
+            new OrderEvent { OrderId = order.Id, Kind = OrderEventKind.StaffMessage, Text = "Sure", ActorUserId = "staff" });
         _db.PhoneVerificationCodes.Add(new PhoneVerificationCode
         {
             PhoneNumber = Phone, Purpose = PhoneCodePurpose.VerifyPhone, UserId = userId, CodeHash = "h", Salt = "s",
             ExpiresUtc = Now.UtcDateTime
         });
         await _db.SaveChangesAsync();
+        // The answer came five minutes later (saving stamps both with the same clock).
+        await _db.OrderEvents.Where(e => e.Kind == OrderEventKind.StaffMessage)
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.CreatedUtc, Now.UtcDateTime.AddMinutes(5)));
     }
 
     [Fact]
@@ -102,6 +118,10 @@ public sealed class PersonalDataServiceTests : IDisposable
         Assert.Single(export.Wishlist);
         Assert.Equal(("push.example.com", "fa"), (Assert.Single(export.NotificationDevices).PushService, export.NotificationDevices[0].Locale));
         Assert.Equal((4, "Approved"), (Assert.Single(export.Reviews).Rating, export.Reviews[0].Status));
+        Assert.Equal(("ali@test.local", "Confirmed"), (export.Newsletter!.Email, export.Newsletter.Status));
+        Assert.True(export.WishlistAlerts);
+        Assert.Equal(("Is it big?", "Yes, it is."), (Assert.Single(export.ContactMessages!).Body, Assert.Single(export.ContactMessages![0].Answers)));
+        Assert.Equal([(false, "Please ring twice"), (true, "Sure")], export.OrderMessages!.Select(m => (m.FromShop, m.Text)));
     }
 
     [Fact]
@@ -118,6 +138,10 @@ public sealed class PersonalDataServiceTests : IDisposable
         Assert.Empty(export.Wishlist);
         Assert.Empty(export.NotificationDevices);
         Assert.Empty(export.Reviews);
+        Assert.Null(export.Newsletter);
+        Assert.False(export.WishlistAlerts);
+        Assert.Empty(export.ContactMessages!);
+        Assert.Empty(export.OrderMessages!);
     }
 
     [Fact]
@@ -144,6 +168,12 @@ public sealed class PersonalDataServiceTests : IDisposable
         // The order keeps its amounts and country, not who it went to and where.
         var kept = await check.Orders.SingleAsync(o => o.CustomerId == _password);
         Assert.Equal((10m, "IR", null, "", "", null, null), (kept.Total, kept.CountryCode, kept.Email, kept.RecipientName, kept.PhoneNumber, kept.City, kept.Note));
+        Assert.False(await check.NewsletterSubscribers.IgnoreQueryFilters().AnyAsync());
+        Assert.False(await check.WishlistAlerts.AnyAsync());
+        Assert.False(await check.ContactMessages.IgnoreQueryFilters().AnyAsync());
+        Assert.False(await check.ContactReplies.IgnoreQueryFilters().AnyAsync());
+        // Messages on the kept order lose their words.
+        Assert.All(await check.OrderEvents.Where(e => e.Kind == OrderEventKind.CustomerMessage || e.Kind == OrderEventKind.StaffMessage).ToListAsync(), e => Assert.Null(e.Text));
         // Its payments stay too, without the card number.
         Assert.Equal(("TX-1", null), (await check.Payments.Select(p => new ValueTuple<string?, string?>(p.TransactionId, p.CardMask)).SingleAsync()));
     }

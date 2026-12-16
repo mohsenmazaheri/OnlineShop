@@ -31,7 +31,8 @@ public sealed class AuditLogInterceptor(IAuditActor actor, TimeProvider clock) :
     private static readonly HashSet<string> Personal = new(StringComparer.Ordinal)
     {
         "Order", "OrderEvent", "CustomerAddress", "Payment", "ProductReview", "ReturnRequest", "Refund", "PushSubscription",
-        "Cart", "CartItem", "WishlistItem", "CompareItem", "StaffInvitation",
+        "Cart", "CartItem", "WishlistItem", "CompareItem", "StaffInvitation", "WishlistAlert", "NewsletterSubscriber",
+        "ContactMessage", "ContactReply",
     };
 
     private static readonly string[] SecretWords = ["Password", "Secret", "Token", "Hash", "Salt", "Stamp", "CardMask"];

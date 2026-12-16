@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { OrderActionsPanel } from "@/components/admin/OrderActionsPanel";
 import { OrderReturnsPanel } from "@/components/admin/OrderReturnsPanel";
+import { OrderMessageForm } from "@/components/messages/OrderMessageForm";
 import { OrderDetails, OrderStatusBadge } from "@/components/orders/OrderDetails";
 import { requirePermission } from "@/lib/admin/access";
 import { accountMetadata, routeLocale } from "@/lib/account/page-helpers";
@@ -48,7 +49,24 @@ async function Order({ params }: { params: Params }) {
             canManage={user.permissions.includes("orders.manage")}
             gatewayNames={dict.orders.gateways}
           />
-          <OrderDetails order={order} locale={locale} texts={dict.orders} staff invoiceHref={`/${locale}/admin/orders/${order.number}/invoice`} />
+          <OrderDetails
+            order={order}
+            locale={locale}
+            texts={dict.orders}
+            staff
+            invoiceHref={`/${locale}/admin/orders/${order.number}/invoice`}
+            conversation={{
+              texts: dict.messages,
+              form: user.permissions.includes("orders.manage") ? (
+                <OrderMessageForm
+                  endpoint={`/api/v1/admin/orders/${order.number}/messages`}
+                  label={dict.messages.orderMessageStaffLabel}
+                  send={dict.messages.orderMessageSend}
+                  errors={dict.orders.errors}
+                />
+              ) : undefined,
+            }}
+          />
         </>
       )}
     </AdminShell>

@@ -54,7 +54,7 @@ describe("AccountNav", () => {
 
 describe("ProfileForm", () => {
   it("offers the shop's languages by their own names and saves with PUT", async () => {
-    render(<ProfileForm texts={texts} displayName="Ali" preferredLocale="fa" locales={["fa", "de"]} />);
+    render(<ProfileForm texts={texts} displayName="Ali" preferredLocale="fa" locales={["fa", "de"]} languageNames={{ fa: "فارسی", de: "Deutsch" }} />);
     const language = screen.getByLabelText(texts.preferredLanguage) as HTMLSelectElement;
     expect([...language.options].map((o) => o.text)).toEqual(["فارسی", "Deutsch"]);
 

@@ -18,7 +18,7 @@ export function indexingAllowed(env: Env = process.env): boolean {
 
 /** Paths that must never be crawled (see docs/SEO-MARKETING.md §6). */
 // Pages live under /{locale}/…, so the rules need the locale wildcard ("/account" alone would never match).
-export const privatePaths = ["/api/", "/*/account", "/*/cart", "/*/checkout", "/*/order/", "/*/admin", "/*/search", "/*/compare", "/*/currency"];
+export const privatePaths = ["/api/", "/*/account", "/*/cart", "/*/checkout", "/*/order/", "/*/admin", "/*/search", "/*/compare", "/*/currency", "/*/newsletter/", "/*/unsubscribe"];
 
 /**
  * API paths crawlers may read although /api/ is closed: product images (shopping services and image search fetch

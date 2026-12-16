@@ -76,6 +76,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<CustomerAddress> CustomerAddresses => Set<CustomerAddress>();
     public DbSet<CompareItem> CompareItems => Set<CompareItem>();
     public DbSet<WishlistItem> WishlistItems => Set<WishlistItem>();
+    public DbSet<WishlistAlert> WishlistAlerts => Set<WishlistAlert>();
+    public DbSet<NewsletterSubscriber> NewsletterSubscribers => Set<NewsletterSubscriber>();
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
+    public DbSet<ContactReply> ContactReplies => Set<ContactReply>();
     public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
     public DbSet<LandingPage> LandingPages => Set<LandingPage>();
     public DbSet<ContentPage> ContentPages => Set<ContentPage>();
@@ -633,6 +637,55 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(w => w.CustomerId).HasMaxLength(450);
             e.HasOne<AppUser>().WithMany().HasForeignKey(w => w.CustomerId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Product>().WithMany().HasForeignKey(w => w.ProductId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(w => w.SeenPrice).HasPrecision(18, 2);
+        });
+
+        b.Entity<WishlistAlert>(e =>
+        {
+            e.ToTable("wishlist_alerts");
+            e.HasKey(a => a.CustomerId);
+            e.Property(a => a.CustomerId).HasMaxLength(450);
+            e.Property(a => a.Locale).HasMaxLength(8);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(a => a.CustomerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<NewsletterSubscriber>(e =>
+        {
+            e.ToTable("newsletter_subscribers");
+            e.Property(x => x.Email).HasMaxLength(NewsletterSubscriber.EmailMaxLength);
+            e.Property(x => x.Locale).HasMaxLength(8);
+            e.Property(x => x.Source).HasMaxLength(20);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => x.Email).IsUnique().HasFilter(NotDeletedFilter);
+            e.HasIndex(x => new { x.Status, x.CreatedUtc });
+        });
+
+        b.Entity<ContactMessage>(e =>
+        {
+            e.ToTable("contact_messages");
+            e.Property(x => x.Name).HasMaxLength(ContactMessage.NameMaxLength);
+            e.Property(x => x.Email).HasMaxLength(NewsletterSubscriber.EmailMaxLength);
+            e.Property(x => x.PhoneNumber).HasMaxLength(32);
+            e.Property(x => x.Subject).HasMaxLength(ContactMessage.SubjectMaxLength);
+            e.Property(x => x.Body).HasMaxLength(ContactMessage.BodyMaxLength);
+            e.Property(x => x.Locale).HasMaxLength(8);
+            e.Property(x => x.CustomerId).HasMaxLength(450);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => x.Number).IsUnique();
+            e.HasIndex(x => new { x.Status, x.CreatedUtc });
+            e.HasIndex(x => x.CustomerId);
+            e.HasIndex(x => x.Email);
+            // Personal data: erased with the account (the service also erases messages sent with the same email).
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(x => x.Replies).WithOne().HasForeignKey(r => r.MessageId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<ContactReply>(e =>
+        {
+            e.ToTable("contact_replies");
+            e.Property(x => x.Body).HasMaxLength(ContactMessage.BodyMaxLength);
+            e.Property(x => x.StaffUserId).HasMaxLength(450);
+            e.HasIndex(x => new { x.MessageId, x.CreatedUtc });
         });
 
         b.Entity<ProductReview>(e =>

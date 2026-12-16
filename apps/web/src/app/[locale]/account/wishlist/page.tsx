@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AccountNav } from "@/components/account/AccountNav";
+import { PreferenceSwitch } from "@/components/messages/PreferenceSwitch";
 import { ProductCard } from "@/components/product/ProductCard";
 import { WishlistRemove } from "@/components/wishlist/WishlistRemove";
 import { accountMetadata, routeLocale } from "@/lib/account/page-helpers";
-import { getWishlist } from "@/lib/account/session";
+import { getMyAlerts, getWishlist } from "@/lib/account/session";
 import { loadDisplayCurrency } from "@/lib/currency/load";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary, type Dictionary } from "@/lib/i18n/dictionaries";
@@ -17,20 +18,35 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/account/
 
 /** The wishlist is per user: read at request time, never cached. Prices and stock are the current ones. */
 async function Wishlist({ locale, dict }: { locale: Locale; dict: Dictionary }) {
-  const [products, store] = await Promise.all([getWishlist(locale), loadStore()]);
+  const [products, store, alerts] = await Promise.all([getWishlist(locale), loadStore(), getMyAlerts()]);
   // proxy.ts already redirects visitors without a session cookie; this covers expired sessions.
   if (!products) redirect(`/${locale}/account/login?returnUrl=${encodeURIComponent(`/${locale}/account/wishlist`)}`);
   if (products.length === 0) return <p className="text-muted">{dict.account.wishlistEmpty}</p>;
   const { money } = await loadDisplayCurrency(locale, store.currency);
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <>
+      {alerts && (
+        <div className="mb-4">
+          <PreferenceSwitch
+            kind="alerts"
+            label={dict.messages.alertsToggle}
+            on={alerts.on}
+            disabled={!alerts.emailConfirmed && !alerts.on}
+            locale={locale}
+            errors={dict.account.errors}
+          />
+          {!alerts.emailConfirmed && <p className="text-xs text-muted">{dict.messages.preferencesNeedEmail}</p>}
+        </div>
+      )}
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {products.map((product) => (
         <li key={product.number} className="flex flex-col gap-2">
           <ProductCard product={product} locale={locale} money={money} texts={dict.product} />
           <WishlistRemove number={product.number} label={dict.account.wishlistRemove.replace("{name}", product.name)} />
         </li>
       ))}
-    </ul>
+      </ul>
+    </>
   );
 }
 

@@ -81,6 +81,7 @@ async function StoreFooter({ locale, dict }: { locale: Locale; dict: Dictionary 
       locales={store.locales}
       description={dict.meta.description}
       texts={dict.footer}
+      newsletter={dict.messages}
       year={formatYear(new Date(), locale)}
     />
   );

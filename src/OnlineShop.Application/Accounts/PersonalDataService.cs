@@ -69,6 +69,23 @@ public sealed class PersonalDataService(
                 .Select(s => new { s.Endpoint, s.Locale, s.CreatedUtc }).ToListAsync(cancellationToken))
             .Select(s => new NotificationDeviceData(new Uri(s.Endpoint).Host, s.Locale, s.CreatedUtc)).ToList();
 
+        var address = Messaging.NewsletterService.Normalize(account.Email);
+        var newsletter = address is null ? null : await db.NewsletterSubscribers.AsNoTracking().Where(s => s.Email == address)
+            .Select(s => new NewsletterData(s.Email, s.Status.ToString(), s.CreatedUtc, s.ConfirmedUtc, s.UnsubscribedUtc)).FirstOrDefaultAsync(cancellationToken);
+        var alerts = await db.WishlistAlerts.AsNoTracking().AnyAsync(a => a.CustomerId == userId, cancellationToken);
+        var contact = await db.ContactMessages.AsNoTracking().Where(m => m.CustomerId == userId || (address != null && m.Email == address))
+            .OrderBy(m => m.Number)
+            .Select(m => new ContactMessageData(m.Number, m.CreatedUtc, m.Subject, m.Body, m.Replies.OrderBy(r => r.CreatedUtc).Select(r => r.Body).ToList()))
+            .ToListAsync(cancellationToken);
+        // Ordered before the projection: a record's constructor arguments cannot be sorted on in SQL.
+        var conversations = await (
+                from e in db.OrderEvents.AsNoTracking()
+                join o in db.Orders.Where(o => o.CustomerId == userId) on e.OrderId equals o.Id
+                where (e.Kind == Domain.Sales.OrderEventKind.CustomerMessage || e.Kind == Domain.Sales.OrderEventKind.StaffMessage) && e.Text != null
+                orderby e.CreatedUtc
+                select new OrderConversationData(o.Number, e.CreatedUtc, e.Kind == Domain.Sales.OrderEventKind.StaffMessage, e.Text!))
+            .ToListAsync(cancellationToken);
+
         return new PersonalDataExport(
             clock.GetUtcNow().UtcDateTime,
             account,
@@ -78,7 +95,11 @@ public sealed class PersonalDataService(
             compare,
             wishlist,
             reviews,
-            devices);
+            devices,
+            newsletter,
+            alerts,
+            contact,
+            conversations);
     }
 
     /// <param name="signedInAt">When this session's sign-in happened (<see cref="AccountClaims.AuthTime"/>), if known.</param>
@@ -110,6 +131,15 @@ public sealed class PersonalDataService(
         await db.CompareItems.Where(c => c.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.WishlistItems.Where(w => w.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.PushSubscriptions.Where(s => s.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.WishlistAlerts.Where(a => a.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);
+        // The newsletter address and contact messages belong to the account's email too (also those sent signed out).
+        var address = Messaging.NewsletterService.Normalize(user.Email);
+        if (address is not null)
+            await db.NewsletterSubscribers.IgnoreQueryFilters().Where(s => s.Email == address).ExecuteDeleteAsync(cancellationToken);
+        await db.ContactReplies.IgnoreQueryFilters()
+            .Where(r => db.ContactMessages.IgnoreQueryFilters().Any(m => m.Id == r.MessageId && (m.CustomerId == userId || (address != null && m.Email == address))))
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.ContactMessages.IgnoreQueryFilters().Where(m => m.CustomerId == userId || (address != null && m.Email == address)).ExecuteDeleteAsync(cancellationToken);
         // Reviews are the customer's own words: erased, and the products' ratings recomputed without them.
         var reviewed = await db.ProductReviews.IgnoreQueryFilters().Where(r => r.CustomerId == userId).Select(r => r.ProductId).ToListAsync(cancellationToken);
         await db.ProductReviews.IgnoreQueryFilters().Where(r => r.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);
@@ -129,6 +159,10 @@ public sealed class PersonalDataService(
             .SetProperty(o => o.Line2, (string?)null)
             .SetProperty(o => o.PostalCode, (string?)null)
             .SetProperty(o => o.Note, (string?)null), cancellationToken);
+        // Messages on the kept orders are the customer's words (and the shop's answers to them).
+        await db.OrderEvents.Where(e => (e.Kind == Domain.Sales.OrderEventKind.CustomerMessage || e.Kind == Domain.Sales.OrderEventKind.StaffMessage)
+                && db.Orders.IgnoreQueryFilters().Any(o => o.Id == e.OrderId && o.CustomerId == userId))
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.Text, (string?)null), cancellationToken);
         await db.Payments.Where(p => db.Orders.IgnoreQueryFilters().Any(o => o.Id == p.OrderId && o.CustomerId == userId))
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.CardMask, (string?)null), cancellationToken);
 
