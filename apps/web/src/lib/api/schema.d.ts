@@ -3341,6 +3341,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/settings/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The trust seals shown in the storefront's footer. */
+        get: operations["GetTrustBadges"];
+        /** Replace the trust seals (eNamad, Samandehi: images only from the issuer's own server). */
+        put: operations["SaveTrustBadges"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3906,6 +3924,7 @@ export interface components {
             coverImageUrl: null | string;
             /** Format: date-time */
             modifiedUtc: string;
+            legal: null | components["schemas"]["LegalPage"];
         };
         /** @enum {unknown} */
         CornerStyle: "Sharp" | "Soft" | "Round";
@@ -4133,6 +4152,7 @@ export interface components {
         FooterPage: {
             title: string;
             slug: string;
+            legal?: null | components["schemas"]["LegalPage"];
         };
         ForgotPasswordRequest: {
             email: string;
@@ -4293,6 +4313,8 @@ export interface components {
             query: string;
             isPublished: boolean;
         };
+        /** @enum {unknown} */
+        LegalPage: "Terms" | "Privacy" | "Imprint" | "Returns" | null;
         LocaleCurrencyView: {
             locale: string;
             currencyCode: string;
@@ -5301,6 +5323,7 @@ export interface components {
             /** Format: date-time */
             publishedUtc: null | string;
             showInFooter: boolean;
+            legal?: null | components["schemas"]["LegalPage"];
         };
         SaveCurrencyRequest: {
             code: string;
@@ -5444,6 +5467,8 @@ export interface components {
             sms: boolean;
             loginsOff: null | string[];
             gatewaysOff: null | string[];
+            /** @default false */
+            cookieConsent: boolean;
         };
         SaveSupplierRequest: {
             name: string;
@@ -5465,6 +5490,9 @@ export interface components {
         };
         SaveTemplateRequest: {
             specCodes: string[];
+        };
+        SaveTrustBadgesRequest: {
+            badges: components["schemas"]["TrustBadgeView"][];
         };
         SaveVariantsRequest: {
             specCodes: string[];
@@ -5856,6 +5884,8 @@ export interface components {
             branding: components["schemas"]["BrandingView"];
             contact: components["schemas"]["StoreContact"];
             timeZone: null | string;
+            cookieConsent: boolean;
+            trustBadges: components["schemas"]["TrustBadgeView"][];
         };
         StoreSettingsView: {
             name: null | string;
@@ -5870,6 +5900,7 @@ export interface components {
             sms: components["schemas"]["MethodSwitch"];
             logins: components["schemas"]["SettingSwitch"][];
             gateways: components["schemas"]["SettingSwitch"][];
+            cookieConsent: boolean;
         };
         SubCategoryNode: {
             /** Format: uuid */
@@ -5991,6 +6022,11 @@ export interface components {
             debitBalance: number;
             /** Format: double */
             creditBalance: number;
+        };
+        TrustBadgeView: {
+            name: string;
+            linkUrl: string;
+            imageUrl: string;
         };
         TwoFactorCodeRequest: {
             code: string;
@@ -12859,6 +12895,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreSettingsView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    GetTrustBadges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrustBadgeView"][];
+                };
+            };
+        };
+    };
+    SaveTrustBadges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTrustBadgesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrustBadgeView"][];
                 };
             };
             /** @description Bad Request */

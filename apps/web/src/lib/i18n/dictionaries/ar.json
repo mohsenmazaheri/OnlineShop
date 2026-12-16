@@ -409,7 +409,8 @@
       "AccountingSettings": "إعدادات المحاسبة",
       "CashTransaction": "معاملة صندوق وبنك",
       "StaffInvitation": "دعوة موظف",
-      "StoreSettings": "إعدادات المتجر"
+      "StoreSettings": "إعدادات المتجر",
+      "TrustBadge": "شارة ثقة"
     },
     "auditActions": {
       "Invited": "دعا",
@@ -512,7 +513,11 @@
       "phone_invalid": "أدخل رقم هاتف من الأرقام (يُسمح بـ + والفواصل).",
       "address_too_long": "يمكن أن يتكوّن العنوان من 500 حرف على الأكثر.",
       "time_zone_invalid": "اختر منطقة زمنية من القائمة.",
-      "keys_invalid": "قائمة المفاتيح غير صالحة؛ أعد تحميل الصفحة."
+      "keys_invalid": "قائمة المفاتيح غير صالحة؛ أعد تحميل الصفحة.",
+      "badges_too_many": "يمكن إضافة 6 شارات على الأكثر.",
+      "badge_name_required": "اكتب اسمًا لكل شارة.",
+      "badge_link_invalid": "يجب أن تكون صفحة التحقق عنوان https على موقع eNamad أو Samandehi.",
+      "badge_image_invalid": "يجب أن تكون الصورة عنوان https على موقع eNamad أو Samandehi."
     },
     "brandingIntro": "تُطبَّق التغييرات على المتجر فورًا دون إعادة بناء.",
     "brandColor": "اللون الرئيسي",
@@ -1129,7 +1134,8 @@
       "too_long": "أحد النصوص طويل جدًا.",
       "locale_invalid": "أحد النصوص بلغة لا يقدمها المتجر.",
       "slug_taken": "مقال أو صفحة أخرى تستخدم هذا العنوان.",
-      "slug_reserved": "هذا العنوان خاص بالمتجر نفسه (مثل account أو blog). اختر عنوانًا آخر."
+      "slug_reserved": "هذا العنوان خاص بالمتجر نفسه (مثل account أو blog). اختر عنوانًا آخر.",
+      "legal_taken": "صفحة أخرى لها هذا الدور القانوني بالفعل."
     },
     "navShipping": "الشحن والضريبة",
     "navDiscounts": "رموز الخصم",
@@ -1494,7 +1500,26 @@
       "report_unknown": "هذا التقرير غير موجود."
     },
     "automaticFrom": "القيود التلقائية من",
-    "automaticFromHint": "يُسجّل المتجر قيوده بنفسه لما يحدث من هذا اليوم (المبيعات والاستردادات والمشتريات والمخزون)؛ المخزون قبله هو المخزون الافتتاحي."
+    "automaticFromHint": "يُسجّل المتجر قيوده بنفسه لما يحدث من هذا اليوم (المبيعات والاستردادات والمشتريات والمخزون)؛ المخزون قبله هو المخزون الافتتاحي.",
+    "contentLegal": "صفحة قانونية",
+    "contentLegalNone": "لا شيء",
+    "contentLegalRoles": {
+      "Terms": "الشروط والأحكام",
+      "Privacy": "سياسة الخصوصية",
+      "Imprint": "بيانات البائع (Impressum)",
+      "Returns": "سياسة الإرجاع"
+    },
+    "settingsPrivacy": "ملفات تعريف الارتباط",
+    "settingsPrivacyHint": "في أوروبا يجب أخذ موافقة الزائر قبل ملفات تعريف الارتباط الاختيارية وأدوات الإحصاء والتسويق.",
+    "settingsCookieConsent": "عرض شريط الموافقة على ملفات تعريف الارتباط",
+    "settingsBadges": "شارات الثقة",
+    "settingsBadgesHint": "مثل eNamad وSamandehi: صفحة التحقق وصورة الشارة، كلتاهما على موقع الجهة المصدرة. يمكنك لصق كود HTML للشارة في حقل صفحة التحقق.",
+    "settingsBadgesEmpty": "لا توجد شارات بعد.",
+    "settingsBadgeName": "الاسم",
+    "settingsBadgeLink": "عنوان صفحة التحقق",
+    "settingsBadgeImage": "عنوان الصورة",
+    "settingsBadgeAdd": "إضافة شارة",
+    "settingsBadgeRemove": "حذف"
   },
   "footer": {
     "shopping": "التسوق",
@@ -1515,7 +1540,17 @@
     "installDismiss": "إغلاق",
     "blog": "المدونة",
     "aboutShop": "عن المتجر",
-    "contact": "التواصل"
+    "contact": "التواصل",
+    "legal": "المعلومات القانونية",
+    "trust": "شارات الثقة"
+  },
+  "consent": {
+    "title": "ملفات تعريف الارتباط",
+    "text": "ملفات تعريف الارتباط اللازمة لعمل المتجر مفعّلة دائمًا. أما الاختيارية (الإحصاءات والتسويق) فلا نستخدمها إلا بإذنك.",
+    "acceptAll": "قبول الكل",
+    "necessaryOnly": "الضرورية فقط",
+    "privacy": "سياسة الخصوصية",
+    "settings": "إعدادات ملفات تعريف الارتباط"
   },
   "search": {
     "title": "البحث",
@@ -1774,7 +1809,11 @@
       "currency_invalid": "لا يمكن تقديم الطلب بهذه العملة. اختر عملة أخرى."
     },
     "viewOrder": "عرض الطلب",
-    "currencyLabel": "عملة الطلب"
+    "currencyLabel": "عملة الطلب",
+    "termsNote": "بتسجيل الطلب فإنك توافق على {terms}.",
+    "termsLink": "شروط وأحكام المتجر",
+    "privacyNote": "كيف نستخدم بياناتك: {privacy}.",
+    "privacyLink": "سياسة الخصوصية"
   },
   "orders": {
     "title": "طلباتي",

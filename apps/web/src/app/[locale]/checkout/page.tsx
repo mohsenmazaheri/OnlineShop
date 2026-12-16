@@ -5,7 +5,9 @@ import { Suspense } from "react";
 import { CheckoutForm } from "@/components/checkout/CheckoutForm";
 import { Skeleton } from "@/components/ui/Surface";
 import { routeLocale } from "@/lib/account/page-helpers";
+import { getFooterPages } from "@/lib/api/storefront";
 import { getCheckout } from "@/lib/checkout/server";
+import { legalHref } from "@/lib/content/legal";
 import { baseCurrency } from "@/lib/currency/display";
 import { loadDisplayCurrency } from "@/lib/currency/load";
 import type { Locale } from "@/lib/i18n/config";
@@ -21,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/checkout
 /** Read per request (the visitor's cart and account); an empty cart goes back to the cart page. */
 async function Checkout({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   await connection();
-  const [view, store] = await Promise.all([getCheckout(locale), loadStore()]);
+  const [view, store, pages] = await Promise.all([getCheckout(locale), loadStore(), getFooterPages(locale).catch(() => [])]);
   if (!view) return <p role="alert" className="text-danger">{dict.checkout.unreachable}</p>;
   if (view.cart.lines.length === 0) redirect(`/${locale}/cart`);
   const signInHref = `/${locale}/account/login?returnUrl=${encodeURIComponent(`/${locale}/checkout`)}`;
@@ -39,6 +41,7 @@ async function Checkout({ locale, dict }: { locale: Locale; dict: Dictionary }) 
       errors={{ ...dict.account.errors, ...dict.checkout.errors }}
       signInHref={signInHref}
       payment={{ texts: dict.orders, errors: dict.orders.errors }}
+      legal={{ terms: legalHref(locale, pages, "Terms"), privacy: legalHref(locale, pages, "Privacy") }}
     />
   );
 }

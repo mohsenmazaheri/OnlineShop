@@ -13,6 +13,7 @@ import { refreshStorefront } from "@/lib/admin/refresh";
 import { fromLocalInput, toLocalInput } from "@/lib/catalog/sale";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { contentPath } from "@/lib/seo/content";
+import { legalRoles, type LegalRole } from "@/lib/content/legal";
 
 type Texts = Dictionary["admin"];
 type Item = ContentList["items"][number];
@@ -41,6 +42,11 @@ export function readContentTexts(form: FormData, locales: string[], prefix: stri
   }));
 }
 
+/** The legal role chosen in the form, or null (none, or a value the API does not know). */
+export function legalRoleOf(value: FormDataEntryValue | null): LegalRole | null {
+  return (legalRoles as readonly unknown[]).includes(value) ? (value as LegalRole) : null;
+}
+
 /** "1001, 1002 x" → [1001, 1002]: the product numbers a post is about. */
 export function parseNumbers(text: string): number[] {
   return [...new Set(text.split(/[\s,،]+/).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0))].slice(0, 12);
@@ -66,6 +72,7 @@ export function ContentEditor({ locale, texts, list, languageNames }: Props) {
             >
               <span className="flex items-center gap-2">
                 <span className="rounded-md bg-surface-muted px-1.5 text-xs">{texts.contentKinds[item.kind]}</span>
+                {item.legal && <span className="rounded-md bg-surface-muted px-1.5 text-xs">{texts.contentLegalRoles[item.legal]}</span>}
                 <span className="font-medium">{item.texts[0]?.title}</span>
               </span>
               <span className="text-xs text-muted">{item.isPublished ? texts.contentPublished : texts.contentDraft}</span>
@@ -113,6 +120,7 @@ function ContentForm({ locale, texts, list, languageNames, item, onDone }: Props
       isPublished: form.get("isPublished") === "on",
       publishedUtc: fromLocalInput(String(form.get("publishedAt") ?? "")),
       showInFooter: form.get("showInFooter") === "on",
+      legal: kind === "Page" ? legalRoleOf(form.get("legal")) : null,
     };
     const result = await submit(item ? `/api/v1/admin/content/${item.id}` : "/api/v1/admin/content", body, item ? "PUT" : "POST");
     if (!result.ok) return;
@@ -219,6 +227,19 @@ function ContentForm({ locale, texts, list, languageNames, item, onDone }: Props
           <label className="flex min-h-10 items-center gap-2">
             <input type="checkbox" name="showInFooter" defaultChecked={item?.showInFooter ?? false} className="h-4 w-4" />
             {texts.contentInFooter}
+          </label>
+        )}
+        {kind === "Page" && (
+          <label className="flex items-center gap-2">
+            <span>{texts.contentLegal}</span>
+            <select name="legal" defaultValue={item?.legal ?? ""} className="h-10 rounded-xl border border-border bg-surface px-2 text-sm">
+              <option value="">{texts.contentLegalNone}</option>
+              {legalRoles.map((role) => (
+                <option key={role} value={role}>
+                  {texts.contentLegalRoles[role]}
+                </option>
+              ))}
+            </select>
           </label>
         )}
       </div>

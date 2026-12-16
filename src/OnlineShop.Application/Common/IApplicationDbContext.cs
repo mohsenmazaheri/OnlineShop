@@ -72,6 +72,7 @@ public interface IApplicationDbContext
     DbSet<LocaleCurrency> LocaleCurrencies { get; }
     DbSet<StoreBranding> StoreBranding { get; }
     DbSet<StoreSettings> StoreSettings { get; }
+    DbSet<TrustBadge> TrustBadges { get; }
     DbSet<TaxSettings> TaxSettings { get; }
     DbSet<ShippingMethod> ShippingMethods { get; }
     DbSet<DiscountCode> DiscountCodes { get; }

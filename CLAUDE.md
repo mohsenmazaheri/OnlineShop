@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a–10c (admin dashboard, audit log, store settings); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a–10d (admin dashboard, audit log, store settings, legal pages); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -280,6 +280,13 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   `admin.contentErrors`): posts at `/{locale}/blog/{slug}`, pages at `/{locale}/{slug}` (`app/[locale]/[page]`); a
   new top-level route must be added to `ContentService.ReservedSlugs`. Bodies use the safe marks of
   `lib/content/markdown.tsx` (never HTML). Cache tag `content` (refreshable); footer pages via `getFooterPages`.
+- **Legal pages and trust** (10d): a content page may have a `LegalPage` role (Terms, Privacy, Imprint, Returns; one page
+  per role, `content.legal_taken`); `FooterAsync` always lists them first with `legal`, the footer shows them in its bottom
+  row (`lib/content/legal.ts`, `legalHref`), checkout links terms/privacy. Cookie banner: store setting `CookieConsent`
+  → `/store.cookieConsent`; choice in readable `os_consent` (`all`/`necessary`), `components/consent/CookieBanner`;
+  **optional tags (10e) run only when `optionalAllowed(required, choice)`** (`lib/consent/consent.ts`, event
+  `os-consent-change`). Trust seals: `trust_badges` via `TrustBadgeService` (`/admin/settings/badges`), https on the
+  issuers' hosts only (`TrustBadgeRules.Hosts` = web `trustBadgeHosts`, also the only external hosts in CSP `img-src`).
 - Redirects (`RedirectService`): decoded paths, no trailing slash, never `/`, `/api`, `/_next`, one hop, no loops.
 
 ## Accounts and authorization

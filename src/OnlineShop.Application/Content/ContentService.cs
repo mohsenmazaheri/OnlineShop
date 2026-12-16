@@ -146,12 +146,18 @@ public sealed class ContentService(IApplicationDbContext db, IProductQueries pro
         return new PostList(chosen.Skip((page - 1) * PageSize).Take(PageSize).ToList(), page, PageSize, chosen.Count, tags);
     }
 
-    /// <summary>Published pages marked for the footer, in <paramref name="locale"/>.</summary>
+    /// <summary>
+    /// Published pages marked for the footer and the legal pages (always linked), in <paramref name="locale"/>: legal ones
+    /// first in their role's order, then the others by title.
+    /// </summary>
     public async Task<IReadOnlyList<FooterPage>> FooterAsync(string locale, CancellationToken cancellationToken = default)
     {
         var now = clock.GetUtcNow().UtcDateTime;
-        var pages = await Published(now).Where(p => p.Kind == ContentKind.Page && p.ShowInFooter).OrderBy(p => p.Title).ToListAsync(cancellationToken);
-        return pages.Select(p => Own(p, locale) is { } own ? new FooterPage(own.Title, own.Slug) : new FooterPage(p.Title, p.Slug)).ToList();
+        var pages = await Published(now).Where(p => p.Kind == ContentKind.Page && (p.ShowInFooter || p.Legal != null)).ToListAsync(cancellationToken);
+        return pages
+            .OrderBy(p => p.Legal is null ? 1 : 0).ThenBy(p => p.Legal).ThenBy(p => p.Title, StringComparer.Ordinal)
+            .Select(p => Own(p, locale) is { } own ? new FooterPage(own.Title, own.Slug, p.Legal) : new FooterPage(p.Title, p.Slug, p.Legal))
+            .ToList();
     }
 
     private IQueryable<ContentPage> Published(DateTime now) =>
@@ -188,6 +194,9 @@ public sealed class ContentService(IApplicationDbContext db, IProductQueries pro
             .Select(p => new { p.Slug, Translated = p.Translations.Select(t => t.Slug).ToList() }).ToListAsync(cancellationToken);
         if (others.Any(o => slugs.Contains(o.Slug) || o.Translated.Any(slugs.Contains)))
             return AppError.Conflict(ContentErrors.SlugTaken, "Another post or page uses this address.");
+        var legal = request.Kind == ContentKind.Page ? request.Legal : null;
+        if (legal is not null && await db.ContentPages.AnyAsync(p => p.Id != page.Id && p.Legal == legal, cancellationToken))
+            return AppError.Conflict(ContentErrors.LegalTaken, "Another page already is this legal page.");
 
         page.Kind = request.Kind;
         foreach (var (text, slug) in texts)
@@ -224,6 +233,7 @@ public sealed class ContentService(IApplicationDbContext db, IProductQueries pro
         page.AuthorName = Clean(request.AuthorName);
         page.RelatedProducts = request.RelatedProducts.Count == 0 ? null : string.Join(',', request.RelatedProducts.Where(n => n > 0).Distinct().Take(12));
         page.ShowInFooter = request.Kind == ContentKind.Page && request.ShowInFooter;
+        page.Legal = legal;
         page.IsPublished = request.IsPublished;
         page.PublishedUtc = request.PublishedUtc?.ToUniversalTime() ?? page.PublishedUtc ?? (request.IsPublished ? clock.GetUtcNow().UtcDateTime : null);
         return true;
@@ -246,7 +256,8 @@ public sealed class ContentService(IApplicationDbContext db, IProductQueries pro
         p.PublishedUtc,
         p.ShowInFooter,
         p.CoverImageUrl,
-        p.ModifiedUtc ?? p.CreatedUtc);
+        p.ModifiedUtc ?? p.CreatedUtc,
+        p.Legal);
 
     private static List<long> Numbers(string? text) =>
         (text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(n => long.TryParse(n, out var v) ? v : 0).Where(n => n > 0).ToList();

@@ -13,6 +13,8 @@ import { brandingCss } from "@/lib/branding/style";
 import { indexingAllowed, siteUrl } from "@/lib/seo/config";
 import { fontVariables } from "@/lib/fonts";
 import { getFooterPages } from "@/lib/api/storefront";
+import { CookieBanner } from "@/components/consent/CookieBanner";
+import { legalHref } from "@/lib/content/legal";
 import { loadStore } from "@/lib/store/load";
 import { themeScript } from "@/lib/theme";
 import "../globals.css";
@@ -73,12 +75,22 @@ async function StoreFooter({ locale, dict }: { locale: Locale; dict: Dictionary 
       storeName={store.name}
       logoUrl={store.branding.logoUrl}
       contact={store.contact}
+      trustBadges={store.trustBadges}
+      cookieSettings={store.cookieConsent ? dict.consent.settings : null}
       locales={store.locales}
       description={dict.meta.description}
       texts={dict.footer}
       year={formatYear(new Date(), locale)}
     />
   );
+}
+
+/** The cookie banner, when the shop asks for consent (links the privacy page when there is one). */
+async function StoreCookieBanner({ locale, dict }: { locale: Locale; dict: Dictionary }) {
+  const store = await loadStore();
+  if (!store.cookieConsent) return null;
+  const pages = await getFooterPages(locale).catch(() => []);
+  return <CookieBanner required texts={dict.consent} privacyHref={legalHref(locale, pages, "Privacy")} />;
 }
 
 export default async function LocaleLayout({ children, params }: LayoutProps<"/[locale]">) {
@@ -113,6 +125,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         </Suspense>
         <Suspense fallback={null}>
           <StoreServiceWorker />
+        </Suspense>
+        <Suspense fallback={null}>
+          <StoreCookieBanner locale={locale} dict={dict} />
         </Suspense>
       </body>
     </html>

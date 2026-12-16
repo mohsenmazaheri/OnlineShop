@@ -409,7 +409,8 @@
       "AccountingSettings": "Accounting settings",
       "CashTransaction": "Cash transaction",
       "StaffInvitation": "Staff invitation",
-      "StoreSettings": "Store settings"
+      "StoreSettings": "Store settings",
+      "TrustBadge": "Trust seal"
     },
     "auditActions": {
       "Invited": "invited",
@@ -512,7 +513,11 @@
       "phone_invalid": "Enter a phone number of digits (with + and separators if you like).",
       "address_too_long": "The address may have at most 500 characters.",
       "time_zone_invalid": "Choose a time zone from the list.",
-      "keys_invalid": "The list of switches is not valid; reload the page."
+      "keys_invalid": "The list of switches is not valid; reload the page.",
+      "badges_too_many": "At most 6 seals can be added.",
+      "badge_name_required": "Give every seal a name.",
+      "badge_link_invalid": "The check page must be an https address on the eNamad or Samandehi site.",
+      "badge_image_invalid": "The image must be an https address on the eNamad or Samandehi site."
     },
     "brandingIntro": "Changes apply to the shop right away; no rebuild needed.",
     "brandColor": "Main colour",
@@ -1129,7 +1134,8 @@
       "too_long": "A text is too long.",
       "locale_invalid": "A text is in a language the shop does not offer.",
       "slug_taken": "Another post or page already uses this address.",
-      "slug_reserved": "This address belongs to the shop itself (such as account or blog). Choose another one."
+      "slug_reserved": "This address belongs to the shop itself (such as account or blog). Choose another one.",
+      "legal_taken": "Another page already has this legal role."
     },
     "navShipping": "Shipping and tax",
     "navDiscounts": "Discount codes",
@@ -1494,7 +1500,26 @@
       "report_unknown": "This report does not exist."
     },
     "automaticFrom": "Automatic entries from",
-    "automaticFromHint": "The shop books its own entries (sales, refunds, purchases, stock) for what happened from this day on; stock held before it is the opening inventory."
+    "automaticFromHint": "The shop books its own entries (sales, refunds, purchases, stock) for what happened from this day on; stock held before it is the opening inventory.",
+    "contentLegal": "Legal page",
+    "contentLegalNone": "None",
+    "contentLegalRoles": {
+      "Terms": "Terms and conditions",
+      "Privacy": "Privacy policy",
+      "Imprint": "Imprint (Impressum)",
+      "Returns": "Returns policy"
+    },
+    "settingsPrivacy": "Cookies",
+    "settingsPrivacyHint": "In Europe, visitors must agree before optional cookies, statistics and marketing tools.",
+    "settingsCookieConsent": "Show the cookie consent banner",
+    "settingsBadges": "Trust seals",
+    "settingsBadgesHint": "Such as eNamad and Samandehi: the check page and the seal image, both on the issuer's site. You can paste the seal's HTML code into the check page field.",
+    "settingsBadgesEmpty": "No seals yet.",
+    "settingsBadgeName": "Name",
+    "settingsBadgeLink": "Check page address",
+    "settingsBadgeImage": "Image address",
+    "settingsBadgeAdd": "Add a seal",
+    "settingsBadgeRemove": "Remove"
   },
   "footer": {
     "shopping": "Shopping",
@@ -1515,7 +1540,17 @@
     "installDismiss": "Close",
     "blog": "Blog",
     "aboutShop": "About the shop",
-    "contact": "Contact"
+    "contact": "Contact",
+    "legal": "Legal",
+    "trust": "Trust seals"
+  },
+  "consent": {
+    "title": "Cookies",
+    "text": "Cookies the shop needs to work are always on. Optional cookies (statistics and marketing) are used only with your permission.",
+    "acceptAll": "Accept all",
+    "necessaryOnly": "Necessary only",
+    "privacy": "Privacy policy",
+    "settings": "Cookie settings"
   },
   "search": {
     "title": "Search",
@@ -1774,7 +1809,11 @@
       "currency_invalid": "The order cannot be placed in this currency. Choose another one."
     },
     "viewOrder": "View your order",
-    "currencyLabel": "Currency of the order"
+    "currencyLabel": "Currency of the order",
+    "termsNote": "By placing the order, you accept the {terms}.",
+    "termsLink": "shop's terms and conditions",
+    "privacyNote": "How we use your data: {privacy}.",
+    "privacyLink": "privacy policy"
   },
   "orders": {
     "title": "My orders",

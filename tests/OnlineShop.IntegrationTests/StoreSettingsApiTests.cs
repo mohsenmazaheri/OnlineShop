@@ -62,6 +62,19 @@ public sealed class StoreSettingsApiTests(StoreSettingsApiTests.SettingsFactory 
         Assert.Equal(HttpStatusCode.BadRequest, register.StatusCode);
         Assert.Contains(AccountErrors.EmailSignUpDisabled, await register.Content.ReadAsStringAsync(), StringComparison.Ordinal);
 
+        // Trust seals only from their issuers' servers; the cookie banner switch reaches the storefront.
+        var seal = new TrustBadgeView("eNamad", "https://trustseal.enamad.ir/?id=1&Code=a", "https://trustseal.enamad.ir/logo.aspx?id=1&Code=a");
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/v1/admin/settings/badges",
+            new SaveTrustBadgesRequest([seal with { ImageUrl = "https://example.com/seal.png" }]), Json)).StatusCode);
+        Assert.Single(await ReadAsync<List<TrustBadgeView>>(await admin.PutAsJsonAsync("/api/v1/admin/settings/badges", new SaveTrustBadgesRequest([seal]), Json)));
+        await ReadAsync<StoreSettingsView>(await admin.PutAsJsonAsync("/api/v1/admin/settings",
+            new SaveStoreSettingsRequest("Settings Shop", "hello@shop.test", "+374 10 123456", "Yerevan", "Asia/Yerevan", false, true, true, true, null, null, CookieConsent: true), Json));
+        using (var withSeal = JsonDocument.Parse(await anyone.GetStringAsync("/api/v1/store")))
+        {
+            Assert.True(withSeal.RootElement.GetProperty("cookieConsent").GetBoolean());
+            Assert.Equal(seal.ImageUrl, withSeal.RootElement.GetProperty("trustBadges")[0].GetProperty("imageUrl").GetString());
+        }
+
         // The change is in the audit log like every other staff change.
         var log = await ReadAsync<AuditPage>(await admin.GetAsync("/api/v1/admin/audit?entity=StoreSettings"));
         Assert.Contains(log.Items.SelectMany(i => i.Changes), c => c.Property == "Name" && c.After == "Settings Shop");

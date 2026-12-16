@@ -140,6 +140,34 @@ describe("SiteFooter", () => {
     expect(document.querySelector("address")).toBeNull();
   });
 
+  it("lists the legal pages, the cookie settings and the trust seals", () => {
+    render(
+      <SiteFooter
+        locale="de"
+        storeName="Garden"
+        locales={["de"]}
+        description=""
+        texts={en.footer}
+        year="2026"
+        pages={[
+          { title: "Über uns", slug: "ueber-uns", legal: null },
+          { title: "Impressum", slug: "impressum", legal: "Imprint" },
+          { title: "AGB", slug: "agb", legal: "Terms" },
+        ]}
+        cookieSettings="Cookie-Einstellungen"
+        trustBadges={[{ name: "eNamad", linkUrl: "https://trustseal.enamad.ir/?id=1", imageUrl: "https://trustseal.enamad.ir/logo.aspx?id=1" }]}
+      />,
+    );
+
+    const legal = screen.getByRole("navigation", { name: en.footer.legal });
+    expect(within(legal).getAllByRole("link").map((a) => a.textContent)).toEqual(["AGB", "Impressum"]);
+    expect(within(legal).getByRole("button", { name: "Cookie-Einstellungen" })).toBeTruthy();
+    expect(within(screen.getByRole("navigation", { name: en.footer.aboutShop })).getByRole("link", { name: "Über uns" }).getAttribute("href")).toBe("/de/ueber-uns");
+    const seal = within(screen.getByRole("list", { name: en.footer.trust })).getByRole("link", { name: "eNamad" });
+    expect(seal.getAttribute("href")).toBe("https://trustseal.enamad.ir/?id=1");
+    expect(seal.getAttribute("referrerpolicy")).toBe("origin");
+  });
+
   it("leaves out the language list for a one-language shop", () => {
     render(<SiteFooter locale="en" storeName="Garden" locales={["en"]} description="" texts={en.footer} year="2026" />);
 

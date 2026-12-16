@@ -76,7 +76,7 @@ public sealed class ContentServiceTests : DemoCatalogTestBase
         // A post may share a page's address: they live under different paths.
         Assert.True((await content.CreateAsync(page with { Kind = ContentKind.Post })).IsSuccess);
         Assert.Equal(ContentErrors.SlugReserved, (await content.CreateAsync(page with { Texts = [page.Texts[0] with { Slug = "account" }] })).Error!.Code);
-        Assert.Equal(new FooterPage("درباره ما", "about"), Assert.Single(await content.FooterAsync("en")));
+        Assert.Equal(new FooterPage("درباره ما", "about", null), Assert.Single(await content.FooterAsync("en")));
 
         Assert.Equal(ContentErrors.TitleRequired, (await content.CreateAsync(page with { Texts = [page.Texts[0] with { Title = " " }] })).Error!.Code);
         Assert.Equal(ContentErrors.BodyRequired, (await content.CreateAsync(page with { Texts = [page.Texts[0] with { Title = "x", Body = "" }] })).Error!.Code);
@@ -86,6 +86,32 @@ public sealed class ContentServiceTests : DemoCatalogTestBase
         Assert.Empty(await content.FooterAsync("en"));
         Assert.Equal(ContentErrors.NotFound, (await content.UpdateAsync(about.Id, page)).Error!.Code);
         Assert.Equal(3, (await content.ListAsync()).Items.Count);
+    }
+
+    [Fact]
+    public async Task Each_legal_page_exists_once_and_is_always_in_the_footer()
+    {
+        await using var db = Database.CreateContext();
+        var content = Service(db);
+        SaveContentRequest Page(string title, string slug, LegalPage? legal, bool footer = false) =>
+            new(ContentKind.Page, [new ContentText("fa", title, slug, null, "متن", null, null, null)], null, [], true, null, footer, legal);
+
+        await content.CreateAsync(Page("درباره ما", "about", null, footer: true));
+        var privacy = (await content.CreateAsync(Page("حریم خصوصی", "privacy", LegalPage.Privacy))).Value;
+        await content.CreateAsync(Page("قوانین", "terms", LegalPage.Terms));
+        Assert.Equal(LegalPage.Privacy, privacy.Legal);
+
+        // Legal pages first (in their role's order), even without the footer switch.
+        Assert.Equal([("terms", LegalPage.Terms), ("privacy", LegalPage.Privacy), ("about", (LegalPage?)null)],
+            (await content.FooterAsync("fa")).Select(p => (p.Slug, p.Legal)));
+
+        Assert.Equal(ContentErrors.LegalTaken, (await content.CreateAsync(Page("حریم ۲", "privacy-2", LegalPage.Privacy))).Error!.Code);
+        // A post is never a legal page.
+        Assert.Null((await content.CreateAsync(Page("نوشته", "post", LegalPage.Imprint) with { Kind = ContentKind.Post })).Value.Legal);
+
+        // After the role is freed (deleted page), another page can take it.
+        await content.DeleteAsync(privacy.Id);
+        Assert.True((await content.CreateAsync(Page("حریم ۲", "privacy-2", LegalPage.Privacy))).IsSuccess);
     }
 
     [Fact]

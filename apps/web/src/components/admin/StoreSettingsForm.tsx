@@ -133,6 +133,10 @@ export function StoreSettingsForm({ locale, texts, settings, timeZones }: { loca
         <Switch name="sms" label={texts.settingsSmsOn} on={settings.sms.on} available={settings.sms.available} note={off} />
       </Section>
 
+      <Section title={texts.settingsPrivacy} hint={texts.settingsPrivacyHint}>
+        <Switch name="cookieConsent" label={texts.settingsCookieConsent} on={settings.cookieConsent} note={off} />
+      </Section>
+
       <div>
         <SubmitButton busy={busy} label={texts.save} busyLabel="…" />
       </div>
