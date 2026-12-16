@@ -14,8 +14,10 @@ import localFont from "next/font/local";
  */
 export const arabicScriptRange = "U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F";
 
+// The "Non-Latin" build (48 KB instead of 111 KB): the same variable font without the Latin letters, which the
+// unicode-range below never uses anyway.
 export const vazirmatn = localFont({
-  src: "../../node_modules/vazirmatn/fonts/webfonts/Vazirmatn[wght].woff2",
+  src: "../../node_modules/vazirmatn/misc/Non-Latin/fonts/webfonts/Vazirmatn-NL[wght].woff2",
   weight: "100 900",
   variable: "--font-vazirmatn",
   display: "swap",

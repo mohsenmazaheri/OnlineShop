@@ -120,7 +120,11 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           <StoreBrandingStyle />
         </Suspense>
         <SiteHeader locale={locale} texts={dict.header} />
-        {children}
+        {/*
+          At least a screen tall (less the header): the footer streams in below the fold, so pages whose content arrives
+          after it do not push it down in view (a layout shift).
+        */}
+        <div className="flex min-h-[calc(100svh-6rem)] flex-1 flex-col">{children}</div>
         <Suspense fallback={null}>
           <StoreFooter locale={locale} dict={dict} />
         </Suspense>

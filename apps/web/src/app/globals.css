@@ -125,6 +125,14 @@
   --font-script: var(--font-vazirmatn), var(--font-armenian), var(--font-inter);
 }
 
+/*
+ * Keep the scrollbar's space even while a page is shorter than the window: otherwise the whole page moves sideways
+ * when streamed content makes it scroll (a layout shift, most visible in right-to-left pages).
+ */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

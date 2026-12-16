@@ -58,7 +58,7 @@ export function AddressBook({ locale, texts, addresses, countries }: Props) {
             <li key={address.id} className="rounded-xl border border-border p-3 text-sm">
               <div className="mb-1 flex items-center gap-2">
                 <span className="font-semibold">{address.label ?? address.recipientName}</span>
-                {address.isDefault && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{texts.defaultAddress}</span>}
+                {address.isDefault && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-foreground">{texts.defaultAddress}</span>}
               </div>
               <p>{address.recipientName}</p>
               <p>

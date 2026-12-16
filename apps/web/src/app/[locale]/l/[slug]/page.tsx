@@ -113,7 +113,7 @@ async function Landing(props: Pick<Props, "params" | "searchParams">) {
                   href={href({ sort: s === "newest" ? null : s })}
                   rel="nofollow"
                   aria-current={s === current ? "true" : undefined}
-                  className="rounded-lg px-2 py-1 hover:bg-surface-muted aria-[current=true]:bg-primary/10 aria-[current=true]:font-bold aria-[current=true]:text-primary"
+                  className="rounded-lg px-2 py-1 hover:bg-surface-muted aria-[current=true]:bg-primary/10 aria-[current=true]:font-bold aria-[current=true]:text-foreground aria-[current=true]:ring-1 aria-[current=true]:ring-primary"
                 >
                   {t.sorts[s]}
                 </Link>

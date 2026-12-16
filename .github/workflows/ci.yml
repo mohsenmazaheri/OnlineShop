@@ -104,6 +104,73 @@ jobs:
       - name: No high-severity vulnerabilities in production dependencies
         run: npm audit --omit=dev --audit-level=high
 
+  lighthouse:
+    name: Lighthouse (mobile)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DOTNET_NOLOGO: true
+      NEXT_TELEMETRY_DISABLED: 1
+      # Development: migrates a fresh database and seeds the demo catalog; the web app runs on its default port 3000.
+      ConnectionStrings__Default: Host=localhost;Port=5432;Database=onlineshop_lighthouse;Username=ci;Password=ci-only-password
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Start the API
+        run: nohup dotnet run --project src/OnlineShop.Api --launch-profile http > api.log 2>&1 &
+      - name: Build the web app
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund && npm run build
+      - name: Start the web app (production build)
+        working-directory: apps/web
+        run: nohup npm start -- -p 3000 > ../../web.log 2>&1 &
+      - name: Wait for both
+        run: |
+          for i in $(seq 1 120); do
+            curl -fs http://localhost:5087/health/ready > /dev/null && curl -fs http://localhost:3000/fa > /dev/null && exit 0
+            sleep 5
+          done
+          echo "The API or the web app did not start" && exit 1
+      - name: Lighthouse
+        working-directory: apps/web
+        run: |
+          product=$(curl -s http://localhost:3000/fa/c/digital | grep -oE 'href="/fa/p/[^"]+"' | head -1 | cut -d'"' -f2)
+          test -n "$product"
+          npx --yes @lhci/cli@0.15 autorun \
+            --collect.url=http://localhost:3000/fa \
+            --collect.url=http://localhost:3000/en \
+            --collect.url=http://localhost:3000/fa/c/digital \
+            --collect.url="http://localhost:3000$product" \
+            --collect.url=http://localhost:3000/fa/blog \
+            --collect.url=http://localhost:3000/fa/contact
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          path: |
+            apps/web/.lighthouseci
+            api.log
+            web.log
+          if-no-files-found: ignore
+
   docker:
     name: Docker images
     needs: [backend, frontend]

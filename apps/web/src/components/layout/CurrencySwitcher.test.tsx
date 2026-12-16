@@ -22,7 +22,9 @@ describe("CurrencySwitcher", () => {
     expect(usd.getAttribute("href")).toBe(`/fa/currency?code=USD&returnTo=${encodeURIComponent("/fa/p/1001/گوشی")}`);
     expect(usd.getAttribute("rel")).toBe("nofollow");
     expect(screen.getByRole("link", { name: /تومان/ }).getAttribute("aria-current")).toBe("true");
-    expect(screen.getByLabelText("واحد پول: تومان")).toBeTruthy();
+    // The summary's name contains its visible text.
+    const summary = screen.getByText("تومان", { selector: "summary" });
+    expect(summary.textContent).toBe("واحد پول: تومان");
   });
 
   it("is hidden when the shop offers one currency", () => {

@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   experimental: {
+    // Tailwind's CSS is small: inline it in the HTML instead of a render-blocking stylesheet request (first visits on
+    // slow mobile networks paint about a second earlier).
+    inlineCss: true,
     // proxy.ts buffers request bodies (default 10 MB) before forwarding them to the API: room for a 50 MB product
     // video and its multipart envelope (nginx allows the same, see deploy/nginx.conf).
     proxyClientMaxBodySize: "52mb",

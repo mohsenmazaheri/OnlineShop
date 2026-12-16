@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–9 and 10a–10h (admin dashboard, audit log, store settings, legal pages, analytics, campaigns, feeds, customer messages); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–10 and 11a (page performance, Lighthouse CI); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -117,6 +117,8 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
 - Never "fix" the old names: Data Protection app name `OnlineShop` (would invalidate cookies), `onlineshop_*`
   databases, `onlineshop` login, `os_session`, `onlineshop-integration-tests` secrets id, image and npm names.
 - Time-dependent tests replace `TimeProvider` with `FakeTimeProvider`, never sleep.
+- `SlowQueryInterceptor` logs commands slower than `Database:SlowQueryMilliseconds` (default 500, 0 = off) with their SQL,
+  never parameter values.
 
 ### Domain notes
 
@@ -397,6 +399,13 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   (`formatDate`, `formatList`; Persian calendar/digits for fa).
 - Home page follows the design canvas "طراحی صفحه اول فروشگاه"; rails show API products only (never hard-coded).
 - Tests: Vitest (`environment: node`; `// @vitest-environment jsdom` for components) + Testing Library.
+- Performance (11a, Lighthouse mobile ≥ 90): CSS is inlined (`experimental.inlineCss`); the layout keeps page content
+  at least a screen tall (`min-h-[calc(100svh-6rem)]`) so the streamed footer never shifts in view; `scrollbar-gutter:
+  stable`; only the LCP image gets `priority`; Vazirmatn is the Non-Latin build. "Current" states use `bg-primary/10`
+  with `text-foreground` + `ring-primary`, never `text-primary` on a primary tint (contrast 4.4 < 4.5 with any brand
+  colour). An accessible name must contain the visible text. CI job `lighthouse` (`apps/web/lighthouserc.json`) skips
+  `is-crawlable` (non-production noindex) and `meta-description` (Next streams dynamic metadata into the body for
+  browsers and Googlebot; html-limited bots get it in `<head>`).
 
 ## Commits
 
