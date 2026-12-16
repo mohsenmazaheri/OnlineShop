@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many sitemaps the products need (the sitemap index lists each). */
+        get: operations["GetSitemapParts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/sitemap/{kind}": {
         parameters: {
             query?: never;
@@ -79,7 +96,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The pages of one sitemap (Products, Categories, Brands, Landing) with their address in every translated language. */
+        /** The pages of one sitemap (Products, Categories, Brands, Landing) with their address in every translated language; products by page (from 1). */
         get: operations["GetSitemapEntries"];
         put?: never;
         post?: never;
@@ -6325,6 +6342,10 @@ export interface components {
             locale: string;
             path: string;
         };
+        SitemapParts: {
+            /** Format: int32 */
+            productPages: number;
+        };
         SitemapVideo: {
             url: string;
             posterUrl: null | string;
@@ -6992,9 +7013,31 @@ export interface operations {
             };
         };
     };
-    GetSitemapEntries: {
+    GetSitemapParts: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitemapParts"];
+                };
+            };
+        };
+    };
+    GetSitemapEntries: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
             header?: never;
             path: {
                 kind: components["schemas"]["SitemapKind"];

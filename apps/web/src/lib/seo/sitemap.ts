@@ -35,9 +35,36 @@ export type SitemapSource = {
 export const sitemapIds = ["pages", "products", "categories", "brands", "landing", "posts", "content"] as const;
 export type SitemapId = (typeof sitemapIds)[number];
 
-/** The sitemap index (docs/SEO-MARKETING.md §6): the address of every part. */
-export function sitemapIndexXml(site: string): string {
-  const parts = sitemapIds.map((id) => `  <sitemap><loc>${site}/sitemaps/sitemap/${id}.xml</loc></sitemap>`).join("\n");
+/** The most product sitemaps (the API's SitemapService.MaxProductPages): "products", then "products-2" and on. */
+export const maxProductPages = 50;
+
+/** The id of a product sitemap page: the first keeps its old address ("products"). */
+export const productPageId = (page: number) => (page === 1 ? "products" : `products-${page}`);
+
+/** Every part the storefront serves (fixed when it is built): the kinds and the further product pages. */
+export const allSitemapIds: readonly string[] = [
+  ...sitemapIds,
+  ...Array.from({ length: maxProductPages - 1 }, (_, i) => productPageId(i + 2)),
+];
+
+/** The kind and page a part shows; null for the home pages ("pages") and anything unknown. */
+export function sitemapPart(id: string): { kind: Exclude<SitemapId, "pages">; page: number } | null {
+  const match = /^products-(\d+)$/.exec(id);
+  if (match) {
+    const page = Number(match[1]);
+    return page >= 2 && page <= maxProductPages ? { kind: "products", page } : null;
+  }
+  return id !== "pages" && (sitemapIds as readonly string[]).includes(id) ? { kind: id as Exclude<SitemapId, "pages">, page: 1 } : null;
+}
+
+/**
+ * The sitemap index (docs/SEO-MARKETING.md §6): the address of every part, the products in as many pages as they need.
+ * @param productPages how many product sitemaps there are (the API's /catalog/sitemap)
+ */
+export function sitemapIndexXml(site: string, productPages = 1): string {
+  const pages = Math.min(Math.max(1, Math.floor(productPages)), maxProductPages);
+  const ids = sitemapIds.flatMap((id) => (id === "products" ? Array.from({ length: pages }, (_, i) => productPageId(i + 1)) : [id]));
+  const parts = ids.map((id) => `  <sitemap><loc>${site}/sitemaps/sitemap/${id}.xml</loc></sitemap>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${parts}\n</sitemapindex>\n`;
 }
 

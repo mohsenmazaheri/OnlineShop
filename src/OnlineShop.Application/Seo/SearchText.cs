@@ -43,4 +43,26 @@ public static class SearchText
         }
         return result.ToString();
     }
+
+    /// <summary>
+    /// The words of a stored text: runs of letters (with their marks) and digits, so "smartphone, 128 gb" gives
+    /// "smartphone", "128" and "gb" (punctuation is no part of a word offered back to the visitor).
+    /// </summary>
+    public static IEnumerable<string> Words(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+            yield break;
+        var start = -1;
+        for (var i = 0; i <= text.Length; i++)
+        {
+            var inWord = i < text.Length && (char.IsLetterOrDigit(text[i]) || CharUnicodeInfo.GetUnicodeCategory(text[i]) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark);
+            if (inWord && start < 0)
+                start = i;
+            else if (!inWord && start >= 0)
+            {
+                yield return text[start..i];
+                start = -1;
+            }
+        }
+    }
 }

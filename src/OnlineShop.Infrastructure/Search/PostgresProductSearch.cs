@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -12,11 +13,17 @@ namespace OnlineShop.Infrastructure.Search;
 /// synonyms OR-ed in, phrases kept in order; the weighted vector ranks title over keywords over details over
 /// description. pg_trgm's word similarity of the title adds typo tolerance ("samsnug" still finds "samsung") and
 /// powers "did you mean". The vector column and both GIN indexes are created by the PostgreSQL migration.
+/// Both lookups use their index: the words first (ranked), then, only when they found fewer than asked for, titles similar
+/// to the text (pg_trgm's <c>&lt;%</c> operator). A condition like <c>word_similarity(…) &gt; x</c> cannot use an index and
+/// reads every document of the language (most of a second with 20,000 products).
 /// </summary>
 public sealed class PostgresProductSearch(AppDbContext db) : IDatabaseProductSearch
 {
     /// <summary>A word similarity this high counts as a match on its own (pg_trgm's word_similarity).</summary>
     public const double TypoThreshold = 0.45;
+
+    /// <summary>How similar (pg_trgm's similarity) a known word must be to be offered as "did you mean".</summary>
+    public const double DidYouMeanThreshold = 0.3;
 
     public async Task<IReadOnlyDictionary<Guid, double>> MatchAsync(SearchTerms terms, string locale, int limit, CancellationToken cancellationToken = default)
     {
@@ -26,22 +33,44 @@ public sealed class PostgresProductSearch(AppDbContext db) : IDatabaseProductSea
         if (query.Length == 0)
             return hits;
         // ts_rank weights are {D, C, B, A}: description, details/codes, keywords, title.
-        const string sql = """
+        const string words = """
             SELECT d.product_id,
                    (ts_rank('{0.05, 0.2, 0.4, 1.0}', d.search_vector, q.query) * 2 + word_similarity(@text, d.title))::float8 AS score
-            FROM search_documents d
-            CROSS JOIN (SELECT to_tsquery('simple', @query) AS query) q
-            WHERE d.locale = @locale
-              AND (d.search_vector @@ q.query OR word_similarity(@text, d.title) > @threshold)
+            FROM search_documents d, (SELECT to_tsquery('simple', @query) AS query) q
+            WHERE d.locale = @locale AND d.search_vector @@ q.query
             ORDER BY score DESC
             LIMIT @limit
             """;
-        await using var command = await CommandAsync(sql, cancellationToken,
-            ("text", terms.Text), ("query", query), ("locale", locale), ("threshold", TypoThreshold), ("limit", limit));
+        await ReadScoresAsync(words, hits, cancellationToken, ("text", terms.Text), ("query", query), ("locale", locale), ("limit", limit));
+        if (hits.Count >= limit)
+            return hits;
+
+        // Typos: titles similar to the text. Only when the words alone did not fill the page.
+        await SetWordSimilarityThresholdAsync(TypoThreshold, cancellationToken);
+        const string typos = """
+            SELECT d.product_id, word_similarity(@text, d.title)::float8 AS score
+            FROM search_documents d
+            WHERE d.locale = @locale AND @text <% d.title
+            ORDER BY score DESC
+            LIMIT @limit
+            """;
+        var similar = new Dictionary<Guid, double>();
+        await ReadScoresAsync(typos, similar, cancellationToken, ("text", terms.Text), ("locale", locale), ("limit", limit));
+        foreach (var (id, score) in similar.OrderByDescending(s => s.Value))
+        {
+            if (hits.Count >= limit)
+                break;
+            hits.TryAdd(id, score);
+        }
+        return hits;
+    }
+
+    private async Task ReadScoresAsync(string sql, Dictionary<Guid, double> scores, CancellationToken cancellationToken, params (string Name, object Value)[] parameters)
+    {
+        await using var command = await CommandAsync(sql, cancellationToken, parameters);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
-            hits[reader.GetGuid(0)] = reader.GetDouble(1);
-        return hits;
+            scores[reader.GetGuid(0)] = reader.GetDouble(1);
     }
 
     public async Task<string?> SimilarWordAsync(string word, string locale, CancellationToken cancellationToken = default)
@@ -49,16 +78,33 @@ public sealed class PostgresProductSearch(AppDbContext db) : IDatabaseProductSea
         ArgumentNullException.ThrowIfNull(word);
         if (word.Length < 3)
             return null;
+        // A word of a document is at least as similar as word_similarity says for the whole text, so the trigram indexes
+        // (<% on title and keywords) find every document that can hold the closest word; only their words are compared.
+        // Words end at spaces and punctuation (an explicit list: what [:alnum:] means depends on the database's locale).
+        await SetWordSimilarityThresholdAsync(DidYouMeanThreshold, cancellationToken);
         const string sql = """
             SELECT w
-            FROM (SELECT DISTINCT unnest(string_to_array(d.title || ' ' || coalesce(d.keywords, ''), ' ')) AS w
-                  FROM search_documents d WHERE d.locale = @locale) words
-            WHERE length(w) > 2 AND w <> @word AND similarity(w, @word) > 0.3
+            FROM (SELECT DISTINCT regexp_split_to_table(d.title || ' ' || coalesce(d.keywords, ''), '[][\s,.;:!?(){}"«»،؛؟/|+*&#%=<>~^@_-]+') AS w
+                  FROM (SELECT title, keywords FROM search_documents
+                        WHERE locale = @locale AND (@word <% title OR @word <% keywords)
+                        LIMIT 500) d) words
+            WHERE length(w) > 2 AND w <> @word AND similarity(w, @word) > @threshold
             ORDER BY similarity(w, @word) DESC, w
             LIMIT 1
             """;
-        await using var command = await CommandAsync(sql, cancellationToken, ("word", word), ("locale", locale));
+        await using var command = await CommandAsync(sql, cancellationToken, ("word", word), ("locale", locale), ("threshold", DidYouMeanThreshold));
         return await command.ExecuteScalarAsync(cancellationToken) as string;
+    }
+
+    /// <summary>
+    /// pg_trgm's <c>&lt;%</c> operator compares with a setting of the session (it cannot take a parameter); Npgsql resets
+    /// the session when the connection goes back to the pool.
+    /// </summary>
+    private async Task SetWordSimilarityThresholdAsync(double threshold, CancellationToken cancellationToken)
+    {
+        await using var command = await CommandAsync("SELECT set_config('pg_trgm.word_similarity_threshold', @threshold, false)", cancellationToken,
+            ("threshold", threshold.ToString(CultureInfo.InvariantCulture)));
+        await command.ExecuteScalarAsync(cancellationToken);
     }
 
     /// <summary>A command on the context's connection (opened here when closed), with named parameters.</summary>

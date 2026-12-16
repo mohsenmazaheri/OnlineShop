@@ -46,6 +46,16 @@ public sealed class SearchTextTests
     [InlineData("مُحَمَّد", "محمد")]
     [InlineData("  ", "")]
     public void Normalizes_spelling_digits_and_spaces(string input, string expected) => Assert.Equal(expected, SearchText.Normalize(input));
+
+    [Fact]
+    public void Words_end_at_spaces_and_punctuation()
+    {
+        Assert.Equal(["orvia", "x1", "smartphone", "128", "gb"], SearchText.Words("orvia x1 smartphone, 128 gb"));
+        Assert.Equal(["گوشی", "اورویا", "b", "12345678"], SearchText.Words("«گوشی»، اورویا؛ b-12345678"));
+        Assert.Equal(["սմարթֆոն"], SearchText.Words(" սմարթֆոն! "));
+        Assert.Empty(SearchText.Words(", ."));
+        Assert.Empty(SearchText.Words(null));
+    }
 }
 
 public sealed class RedirectPathsTests

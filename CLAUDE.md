@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–10 and 11a (page performance, Lighthouse CI); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–10, 11a (page performance, Lighthouse CI) and 11b (large catalogue); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -118,7 +118,10 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   databases, `onlineshop` login, `os_session`, `onlineshop-integration-tests` secrets id, image and npm names.
 - Time-dependent tests replace `TimeProvider` with `FakeTimeProvider`, never sleep.
 - `SlowQueryInterceptor` logs commands slower than `Database:SlowQueryMilliseconds` (default 500, 0 = off) with their SQL,
-  never parameter values.
+  never parameter values (time until the first row: a slow read of many rows shows as a gap before the next command).
+- Large-catalogue measurement: `LargeCatalogTests` runs only with `IntegrationTests:LargeCatalogProducts` (e.g. 20000;
+  `IntegrationTests:LargeCatalogDatabase` keeps the database between runs). Avoid per-row correlated subqueries over
+  big result sets (translated names of specs/options/brands: load them once into dictionaries).
 
 ### Domain notes
 
@@ -245,8 +248,10 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
 - **Search** (`Application/Search`): `search_documents` per product and language (normalized by `SearchText.Normalize`),
   rebuilt from `search_outbox`, which `SearchOutboxInterceptor` fills on catalog SaveChanges (never enqueue by hand;
   `ExecuteUpdate` changes are not seen). `SearchIndexWorker` processes it; tests call `IndexSearchAsync()`.
-  `PostgresProductSearch` (generated weighted tsvector + GIN, trigram on title, raw SQL in the migration) and
-  `SimpleProductSearch` (other databases, unit tests). `ProductTextSearch`: code lookup → `ExactNumber`, synonyms,
+  `PostgresProductSearch` (generated weighted tsvector + GIN, trigram on title and keywords, raw SQL in the migrations;
+  typos and "did you mean" go through the trigram indexes with `<%` and the session's `pg_trgm.word_similarity_threshold`:
+  never a bare `word_similarity(…) > x` filter, it reads every document) and `SimpleProductSearch` (other databases,
+  unit tests); words offered back come from `SearchText.Words` (no punctuation). `ProductTextSearch`: code lookup → `ExactNumber`, synonyms,
   `KeyboardLayouts` (on the raw text), "did you mean"; `SearchTermLog`; `SearchSuggestionService`.
 - **External engine** (`Search:Provider` OpenSearch/Elasticsearch, `Search:Engine`): one REST client
   (`HttpSearchEngine`, bodies in `SearchEngineRequests`), alias `{prefix}-{locale}` → index `{alias}-{17-digit stamp}`.
@@ -255,7 +260,7 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   rebuild into new indexes + alias switch); `SearchEngineSyncService` sends them; the worker sets ready/behind/down.
   Engine integration tests run only with `IntegrationTests:OpenSearchUrl`/`ElasticsearchUrl` (CI service containers).
 - **Browse** (`IProductBrowse`, `GET /catalog/browse`): scope + filters + disjunctive facet counts in memory over small
-  rows; `BrowseQueryParser` keys `c s b q brand group min max stock sale o.{spec} n.{spec}=min-max y.{spec} sort page`.
+  rows (a text search narrows the scope first; each filter is tested once per row, `FilterMisses`; ~0.2 s for 20,000); `BrowseQueryParser` keys `c s b q brand group min max stock sale o.{spec} n.{spec}=min-max y.{spec} sort page`.
 - **Compare** (`Catalog/Compare`): `ProductComparisonService` (≤4 numbers, `IsComparable` specs by group, variant
   options as texts, `CompareValue.None` for missing, `Best` from `ProductSpec.Better` Higher/Lower on numbers) and
   `CompareListService` (`compare_items`, personal data). `GET /api/v1/account/compare` answers guests 200
@@ -272,7 +277,9 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   (`GET /account/wishlist/ids` answers guests 200 `signedIn:false`), page `/{locale}/account/wishlist`.
 - **Sitemaps**: `/sitemap.xml` is an index route (`app/sitemap.xml/route.ts`) of `/sitemaps/sitemap/{id}.xml`
   (`app/sitemaps/sitemap.ts`, `generateSitemaps`; `/sitemaps/` is unlocalized in `routing.ts`), data from
-  `SitemapService` (translated languages only, product images/videos). Add a new kind of public page there.
+  `SitemapService` (translated languages only, product images/videos). Add a new kind of public page there. Products
+  are paged (`ProductsPerPage` = 20,000 addresses / languages; ids `products`, `products-2` … `products-50`; the index
+  asks `GET /catalog/sitemap` how many).
 - **Landing pages** (`LandingPage`, `LandingPageService`, content.manage): `/{locale}/l/{slug}` lists a fixed browse
   query (`LandingQuery.Normalize` turns a pasted listing address into it; prices in base currency) and is indexed.
 - **Special offers**: `Product.SaleEndsUtc` (only with `CompareAtPrice`); `SaleExpiryService`/`SaleExpiryWorker`
@@ -308,7 +315,7 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   `ProductFeedService` answers 404 when off (`IStoreSettings.FeedOn`, `store_settings.disabled_feeds`), unknown or the
   wrong kind. Items from `IFeedCatalog` (published in the locale, one item per variant: id = SKU, group = product id,
   link `?sku=` which `VariantPicker` opens after hydration; price/available = Stock − Reserved converted with
-  `CurrencyConversion.Convert`; cached 5 min in `FeedItemCache`). Google/Meta: `GET /api/v1/feeds/{key}/{locale}/
+  `CurrencyConversion.Convert`; cached 5 min in `FeedItemCache`; ≤ 50,000 products; translate names once, never per row). Google/Meta: `GET /api/v1/feeds/{key}/{locale}/
   {currency}.xml` (`ShoppingFeedXml`, IRT written as IRR × 10). Torob API v3: `POST /api/v1/feeds/torob`, only with a
   valid `X-Torob-Token` (Ed25519 JWT, aud = shop host; `ITorobTokens` = `TorobTokens` in Infrastructure, BouncyCastle,
   key `Feeds:Torob:PublicKey`). Emalls: `POST /api/v1/feeds/emalls` like its WordPress plugin (token only required to

@@ -26,32 +26,62 @@ public sealed record SitemapVideo(string Url, string? PosterUrl, string Title, s
 /// </summary>
 public sealed record SitemapEntry(IReadOnlyList<SitemapLink> Links, DateTime ModifiedUtc, IReadOnlyList<string> Images, IReadOnlyList<SitemapVideo> Videos);
 
+/// <summary>How many sitemaps the products need (the other kinds always fit in one).</summary>
+public sealed record SitemapParts(int ProductPages);
+
 /// <summary>
 /// What the sitemaps list (docs/SEO-MARKETING.md §6): published products, categories and sub-categories with published
 /// products, brands with published products, published landing pages, blog posts and content pages. A language appears
 /// only where the page is translated (an untranslated language is noindex and canonical to the default one).
+/// Products come in pages of <see cref="ProductsPerPage"/>, so a large catalogue is listed whole.
 /// </summary>
 public sealed class SitemapService(IApplicationDbContext db, IOptions<StoreOptions> store, TimeProvider clock)
 {
-    /// <summary>Search engines read at most 50,000 addresses per sitemap; one per kind is plenty for a small shop.</summary>
-    public const int MaxEntries = 10_000;
+    /// <summary>
+    /// Addresses per sitemap file: search engines read at most 50,000 and 50 MB, and each product address carries its
+    /// other languages, images and videos, so a file stays well below both.
+    /// </summary>
+    public const int MaxAddresses = 20_000;
+
+    /// <summary>The most product pages the storefront offers (its sitemap ids are fixed when it is built).</summary>
+    public const int MaxProductPages = 50;
 
     private StoreOptions Store => store.Value;
 
-    public Task<IReadOnlyList<SitemapEntry>> ListAsync(SitemapKind kind, CancellationToken cancellationToken = default) => kind switch
-    {
-        SitemapKind.Products => ProductsAsync(cancellationToken),
-        SitemapKind.Categories => CategoriesAsync(cancellationToken),
-        SitemapKind.Brands => BrandsAsync(cancellationToken),
-        SitemapKind.Posts => ContentAsync(Domain.Content.ContentKind.Post, "blog/", cancellationToken),
-        SitemapKind.Pages => ContentAsync(Domain.Content.ContentKind.Page, "", cancellationToken),
-        _ => LandingAsync(cancellationToken),
-    };
+    /// <summary>Addresses per file (smaller in tests, so a few products make several pages).</summary>
+    internal int AddressesPerFile { get; init; } = MaxAddresses;
 
-    private async Task<IReadOnlyList<SitemapEntry>> ProductsAsync(CancellationToken cancellationToken)
+    /// <summary>Products per sitemap: one address per product and language.</summary>
+    public int ProductsPerPage => Math.Max(1, AddressesPerFile / Math.Max(1, Store.LocaleList.Count));
+
+    public async Task<SitemapParts> PartsAsync(CancellationToken cancellationToken = default)
     {
+        var products = await db.Products.CountAsync(p => p.IsPublished, cancellationToken);
+        return new SitemapParts(Math.Clamp((products + ProductsPerPage - 1) / ProductsPerPage, 1, MaxProductPages));
+    }
+
+    /// <param name="page">From 1; only products have more than one page (any other page of another kind is empty).</param>
+    public Task<IReadOnlyList<SitemapEntry>> ListAsync(SitemapKind kind, int page = 1, CancellationToken cancellationToken = default)
+    {
+        if (page != 1 && kind != SitemapKind.Products)
+            return Task.FromResult<IReadOnlyList<SitemapEntry>>([]);
+        return kind switch
+        {
+            SitemapKind.Products => ProductsAsync(page, cancellationToken),
+            SitemapKind.Categories => CategoriesAsync(cancellationToken),
+            SitemapKind.Brands => BrandsAsync(cancellationToken),
+            SitemapKind.Posts => ContentAsync(Domain.Content.ContentKind.Post, "blog/", cancellationToken),
+            SitemapKind.Pages => ContentAsync(Domain.Content.ContentKind.Page, "", cancellationToken),
+            _ => LandingAsync(cancellationToken),
+        };
+    }
+
+    private async Task<IReadOnlyList<SitemapEntry>> ProductsAsync(int page, CancellationToken cancellationToken)
+    {
+        if (page < 1 || page > MaxProductPages)
+            return [];
         var products = await db.Products.AsNoTracking().Where(p => p.IsPublished)
-            .OrderBy(p => p.PublicNumber).Take(MaxEntries)
+            .OrderBy(p => p.PublicNumber).Skip((page - 1) * ProductsPerPage).Take(ProductsPerPage)
             .Select(p => new { p.Id, p.PublicNumber, p.Slug, p.Name, p.Description, Modified = p.ModifiedUtc ?? p.CreatedUtc })
             .ToListAsync(cancellationToken);
         var ids = products.Select(p => p.Id).ToList();

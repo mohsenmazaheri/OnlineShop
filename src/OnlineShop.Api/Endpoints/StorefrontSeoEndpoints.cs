@@ -11,11 +11,16 @@ public static class StorefrontSeoEndpoints
 {
     public static IEndpointRouteBuilder MapStorefrontSeoEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/v1/catalog/sitemap/{kind}", async (SitemapKind kind, SitemapService sitemap, CancellationToken ct) =>
-                TypedResults.Ok(await sitemap.ListAsync(kind, ct)))
+        app.MapGet("/api/v1/catalog/sitemap", async (SitemapService sitemap, CancellationToken ct) => TypedResults.Ok(await sitemap.PartsAsync(ct)))
+            .WithTags("Storefront")
+            .WithName("GetSitemapParts")
+            .WithSummary("How many sitemaps the products need (the sitemap index lists each).");
+
+        app.MapGet("/api/v1/catalog/sitemap/{kind}", async (SitemapKind kind, int? page, SitemapService sitemap, CancellationToken ct) =>
+                TypedResults.Ok(await sitemap.ListAsync(kind, page ?? 1, ct)))
             .WithTags("Storefront")
             .WithName("GetSitemapEntries")
-            .WithSummary("The pages of one sitemap (Products, Categories, Brands, Landing) with their address in every translated language.");
+            .WithSummary("The pages of one sitemap (Products, Categories, Brands, Landing) with their address in every translated language; products by page (from 1).");
 
         app.MapGet("/api/v1/catalog/landing/{slug}", async (string slug, string? locale, LandingPageService pages, IOptions<StoreOptions> store, CancellationToken ct) =>
                 (await pages.GetAsync(slug, store.Value.ContentLocale(locale), ct)).ToHttpResult())

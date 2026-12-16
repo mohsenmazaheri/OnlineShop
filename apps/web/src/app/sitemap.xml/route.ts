@@ -1,9 +1,14 @@
 import { connection } from "next/server";
+import { getSitemapParts } from "@/lib/api/storefront";
 import { siteUrl } from "@/lib/seo/config";
 import { sitemapIndexXml } from "@/lib/seo/sitemap";
 
-/** The sitemap index robots.txt points to: one part per kind of page (/sitemaps/sitemap/{id}.xml). */
+/**
+ * The sitemap index robots.txt points to: one part per kind of page (/sitemaps/sitemap/{id}.xml), the products in as
+ * many parts as they need.
+ */
 export async function GET(): Promise<Response> {
   await connection();
-  return new Response(sitemapIndexXml(siteUrl()), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+  const parts = await getSitemapParts().catch(() => ({ productPages: 1 }));
+  return new Response(sitemapIndexXml(siteUrl(), parts.productPages), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BrowseResult, LandingPageContent } from "@/lib/api/storefront";
-import { entriesSitemap, sitemapIndexXml } from "./sitemap";
+import { allSitemapIds, entriesSitemap, maxProductPages, sitemapIndexXml, sitemapPart } from "./sitemap";
 import { landingApiQuery, landingChoices, landingJsonLd, landingPath, landingSeo } from "./landing";
 
 const site = "https://shop.example.com";
@@ -56,6 +56,25 @@ describe("sitemaps", () => {
     expect(xml).toContain("<sitemapindex");
     expect(xml).toContain(`<loc>${site}/sitemaps/sitemap/products.xml</loc>`);
     expect(xml.match(/<sitemap>/g)).toHaveLength(7);
+  });
+
+  it("list a large catalogue's products in numbered parts, the first at its old address", () => {
+    const xml = sitemapIndexXml(site, 3);
+    const parts = [...xml.matchAll(/sitemap\/([^.]+)\.xml/g)].map((m) => m[1]);
+    expect(parts).toEqual(["pages", "products", "products-2", "products-3", "categories", "brands", "landing", "posts", "content"]);
+    expect(sitemapIndexXml(site, 0).match(/<sitemap>/g)).toHaveLength(7);
+    expect(sitemapIndexXml(site, 500).match(/products-/g)).toHaveLength(maxProductPages - 1);
+
+    expect(sitemapPart("products")).toEqual({ kind: "products", page: 1 });
+    expect(sitemapPart("products-2")).toEqual({ kind: "products", page: 2 });
+    expect(sitemapPart(`products-${maxProductPages}`)).toEqual({ kind: "products", page: maxProductPages });
+    expect(sitemapPart(`products-${maxProductPages + 1}`)).toBeNull();
+    expect(sitemapPart("products-1")).toBeNull();
+    expect(sitemapPart("brands")).toEqual({ kind: "brands", page: 1 });
+    expect(sitemapPart("pages")).toBeNull();
+    expect(sitemapPart("nonsense")).toBeNull();
+    expect(allSitemapIds).toHaveLength(7 + maxProductPages - 1);
+    expect(new Set(allSitemapIds).size).toBe(allSitemapIds.length);
   });
 
   it("list a page in each translated language with alternates, images and videos with a thumbnail", () => {
