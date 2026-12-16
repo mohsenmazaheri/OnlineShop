@@ -17,8 +17,10 @@ jobs:
     name: .NET build, tests, vulnerability scan
     runs-on: ubuntu-latest
     services:
+      # Official images from Amazon ECR Public: Docker Hub refuses anonymous pulls from shared GitHub runners (429).
+      # Elasticsearch already comes from its own registry.
       postgres:
-        image: postgres:18-alpine
+        image: public.ecr.aws/docker/library/postgres:18-alpine
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci-only-password
@@ -29,7 +31,7 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
       # The optional search engines (Search:Provider); the engine integration tests run against both.
       opensearch:
-        image: opensearchproject/opensearch:2.19.1
+        image: public.ecr.aws/opensearchproject/opensearch:2.19.1
         env:
           discovery.type: single-node
           DISABLE_SECURITY_PLUGIN: "true"
@@ -109,7 +111,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18-alpine
+        image: public.ecr.aws/docker/library/postgres:18-alpine
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci-only-password

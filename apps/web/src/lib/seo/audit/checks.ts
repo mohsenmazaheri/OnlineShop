@@ -128,6 +128,9 @@ const availability = new Set(
     (a) => `https://schema.org/${a}`,
   ),
 );
+const returnCategories = new Set(
+  ["MerchantReturnFiniteReturnWindow", "MerchantReturnNotPermitted", "MerchantReturnUnlimitedWindow", "MerchantReturnUnspecified"].map((v) => `https://schema.org/${v}`),
+);
 
 function text(value: unknown): boolean {
   return typeof value === "string" && value.trim().length > 0;
@@ -190,6 +193,29 @@ export function checkJsonLd(blocks: string[], where: string, origin: string): { 
           absolute("Offer", "url", node.url);
           if (!node.shippingDetails) warning("Offer without shippingDetails (merchant listings)");
           if (!node.hasMerchantReturnPolicy) warning("Offer without hasMerchantReturnPolicy (merchant listings)");
+          // Shipping is charged in the offer's currency (both go through the same conversion).
+          for (const details of Array.isArray(node.shippingDetails) ? node.shippingDetails : node.shippingDetails ? [node.shippingDetails] : []) {
+            const currency = isThing(details) && isThing(details.shippingRate) ? details.shippingRate.currency : undefined;
+            if (currency !== undefined && currency !== node.priceCurrency) error(`Offer shipping rate in ${JSON.stringify(currency)}, price in ${JSON.stringify(node.priceCurrency)}`);
+          }
+          break;
+        }
+        case "OfferShippingDetails": {
+          const rate = isThing(node.shippingRate) ? node.shippingRate : null;
+          if (!rate || !/^\d+(\.\d+)?$/.test(String(rate.value))) error(`OfferShippingDetails rate ${JSON.stringify(rate?.value)} is not a plain number`);
+          if (rate && !/^[A-Z]{3}$/.test(String(rate.currency))) error(`OfferShippingDetails currency ${JSON.stringify(rate.currency)} is not ISO 4217`);
+          const destinations = Array.isArray(node.shippingDestination) ? node.shippingDestination : node.shippingDestination ? [node.shippingDestination] : [];
+          if (destinations.length === 0) error("OfferShippingDetails without shippingDestination");
+          for (const place of destinations)
+            if (!isThing(place) || !/^[A-Z]{2}$/.test(String(place.addressCountry))) error(`OfferShippingDetails destination ${JSON.stringify(isThing(place) ? place.addressCountry : place)} is not an ISO country`);
+          break;
+        }
+        case "MerchantReturnPolicy": {
+          const countries = Array.isArray(node.applicableCountry) ? node.applicableCountry : [node.applicableCountry];
+          if (countries.length === 0 || countries.some((c) => !/^[A-Z]{2}$/.test(String(c)))) error(`MerchantReturnPolicy applicableCountry ${JSON.stringify(node.applicableCountry)} is not ISO countries`);
+          if (!returnCategories.has(String(node.returnPolicyCategory))) error(`MerchantReturnPolicy returnPolicyCategory ${JSON.stringify(node.returnPolicyCategory)} is not a schema.org value`);
+          else if (String(node.returnPolicyCategory).endsWith("FiniteReturnWindow") && !(Number(node.merchantReturnDays) > 0))
+            error("MerchantReturnPolicy with a finite window but no merchantReturnDays");
           break;
         }
         case "AggregateRating": {

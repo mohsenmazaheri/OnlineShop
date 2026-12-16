@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Catalog;
 using OnlineShop.Application.Catalog.Admin;
+using OnlineShop.Application.Catalog.Browse;
 using OnlineShop.Application.Common;
 using OnlineShop.Application.Content;
 using OnlineShop.Application.Seo;
@@ -19,7 +20,18 @@ public sealed class PublicPathServiceTests : DemoCatalogTestBase
 
     private LandingPageService Landing(AppDbContext db) => new(db, TestSearch.Browse(db, Store, Database.Clock), Options.Create(Store));
 
-    private PublicPathService Paths(AppDbContext db) => new(db, Content(db), Landing(db));
+    private PublicPathService Paths(AppDbContext db, IProductBrowse? browse = null) =>
+        new(db, Content(db), Landing(db), browse ?? TestSearch.Browse(db, Store, Database.Clock));
+
+    /// <summary>The real listing with a larger total (the demo catalogue has fewer products than a page holds).</summary>
+    private sealed class LongerListing(IProductBrowse inner, int total) : IProductBrowse
+    {
+        public async Task<Result<BrowseResult>> BrowseAsync(BrowseQuery query, string? locale, CancellationToken cancellationToken = default)
+        {
+            var result = await inner.BrowseAsync(query, locale, cancellationToken);
+            return result.IsSuccess ? result.Value with { Total = total } : result;
+        }
+    }
 
     private static SaveContentRequest Text(ContentKind kind, string slug, bool published = true, DateTime? at = null) => new(
         kind, [new ContentText("fa", "عنوان " + slug, slug, null, "متن", null, null, null)], null, [], published, at, false);
@@ -89,5 +101,34 @@ public sealed class PublicPathServiceTests : DemoCatalogTestBase
         Database.Clock.Advance(TimeSpan.FromDays(2));
         Assert.True((await paths.FindAsync("later")).Exists);
         Assert.Contains(PublicPathService.MissingRoute, ContentService.ReservedSlugs);
+    }
+
+    [Fact]
+    public async Task A_listing_page_exists_only_while_the_listing_reaches_it()
+    {
+        await SeedDemoAsync();
+        await using var db = Database.CreateContext();
+        var category = await db.Categories.OrderBy(c => c.Slug).FirstAsync();
+        var landing = (await Landing(db).CreateAsync(new SaveLandingPageRequest(
+            [new LocalizedText("fa", "پیشنهاد", "offers", null)], null, $"c={category.Slug}", true))).Value;
+        var paths = Paths(db);
+
+        // The demo listings fit on one page.
+        Assert.True((await paths.FindAsync($"c/{category.Slug}", 1)).Exists);
+        foreach (var path in new[] { $"c/{category.Slug}", $"l/{landing.Texts[0].Slug}" })
+            Assert.False((await paths.FindAsync(path, 2)).Exists, path);
+        Assert.False((await paths.FindAsync($"c/{category.Slug}", 0)).Exists);
+        Assert.False((await paths.FindAsync($"c/{category.Slug}", PublicPathService.MaxPage + 1)).Exists);
+        // A page number means nothing to other pages.
+        await Content(db).CreateAsync(Text(ContentKind.Post, "news"));
+        Assert.True((await paths.FindAsync("blog/news", 2)).Exists);
+
+        // A listing of one page and one product more reaches page 2, not 3; unknown listings never.
+        var longer = Paths(db, new LongerListing(TestSearch.Browse(db, Store, Database.Clock), ProductBrowseService.PageSize + 1));
+        Assert.True((await longer.FindAsync($"c/{category.Slug}", 2)).Exists);
+        Assert.True((await longer.FindAsync($"l/{landing.Texts[0].Slug}", 2)).Exists);
+        Assert.False((await longer.FindAsync($"c/{category.Slug}", 3)).Exists);
+        Assert.False((await longer.FindAsync("c/no-such", 2)).Exists);
+        Assert.False((await longer.FindAsync("l/no-such", 2)).Exists);
     }
 }

@@ -79,8 +79,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** How many sitemaps the products need (the sitemap index lists each). */
+        /** How many sitemaps the products need, and which kinds have no pages (the sitemap index lists the rest). */
         get: operations["GetSitemapParts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/offer-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The delivery methods and return window every offer promises (product structured data). */
+        get: operations["GetOfferTerms"];
         put?: never;
         post?: never;
         delete?: never;
@@ -130,7 +147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Whether a storefront address after the locale (c/{category}[/{sub}], b/{brand}, l/{slug}, blog/{slug} or a content page slug) exists; the web answers 404 when not. */
+        /** Whether a storefront address after the locale (c/{category}[/{sub}], b/{brand}, l/{slug}, blog/{slug} or a content page slug) exists, and for a product listing whether it reaches page (from 2 on); the web answers 404 when not. */
         get: operations["GetPathStatus"];
         put?: never;
         post?: never;
@@ -2237,6 +2254,23 @@ export interface paths {
         post?: never;
         /** Delete a synonym group. */
         delete: operations["DeleteSynonym"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/seo/long-titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published product pages whose title (with the shop name) is longer than search results show, longest first. */
+        get: operations["GetLongTitles"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4994,6 +5028,21 @@ export interface components {
             password: string;
             rememberMe: boolean;
         };
+        LongTitle: {
+            /** Format: int64 */
+            number: number;
+            locale: string;
+            title: string;
+            /** Format: int32 */
+            length: number;
+        };
+        LongTitleReport: {
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+            items: components["schemas"]["LongTitle"][];
+        };
         MarketingTags: {
             gtmId: null | string;
             ga4Id: null | string;
@@ -5110,6 +5159,12 @@ export interface components {
             locale: string;
             /** Format: date-time */
             subscribedUtc: string;
+        };
+        OfferTerms: {
+            shipping: components["schemas"]["ShippingTerms"][];
+            returnCountries: string[];
+            /** Format: int32 */
+            returnDays: number;
         };
         OpenStocktakeRequest: {
             /** Format: uuid */
@@ -6356,6 +6411,19 @@ export interface components {
             /** Format: double */
             cost: number;
         };
+        ShippingTerms: {
+            countries: string[];
+            /** Format: double */
+            cost: number;
+            /** Format: double */
+            costPerKg: number;
+            /** Format: double */
+            freeOver: null | number;
+            /** Format: int32 */
+            minDays: null | number;
+            /** Format: int32 */
+            maxDays: null | number;
+        };
         /** @description Sign-in methods currently available (SMS codes need a configured SMS provider). */
         SignInMethods: {
             password: boolean;
@@ -6383,6 +6451,7 @@ export interface components {
         SitemapParts: {
             /** Format: int32 */
             productPages: number;
+            empty: components["schemas"]["SitemapKind"][];
         };
         SitemapVideo: {
             url: string;
@@ -7076,6 +7145,26 @@ export interface operations {
             };
         };
     };
+    GetOfferTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferTerms"];
+                };
+            };
+        };
+    };
     GetSitemapEntries: {
         parameters: {
             query?: {
@@ -7137,6 +7226,7 @@ export interface operations {
         parameters: {
             query?: {
                 path?: string;
+                page?: number;
             };
             header?: never;
             path?: never;
@@ -11689,6 +11779,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GetLongTitles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LongTitleReport"];
+                };
             };
         };
     };

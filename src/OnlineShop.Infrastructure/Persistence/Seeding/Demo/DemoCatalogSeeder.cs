@@ -37,7 +37,10 @@ public sealed partial class DemoCatalogSeeder(
         if (!options.Value.Enabled)
             return;
         if (await db.Products.IgnoreQueryFilters().AnyAsync(p => p.SKU.StartsWith(SkuPrefix), cancellationToken))
+        {
+            await AddMissingBrandsAsync(cancellationToken);
             return;
+        }
 
         var baseLocale = DemoText.Locales.Contains(store.Value.DefaultLocale) ? store.Value.DefaultLocale : "en";
         var currency = store.Value.Currency;
@@ -169,6 +172,24 @@ public sealed partial class DemoCatalogSeeder(
         return product;
     }
 
+    /// <summary>
+    /// Demo shops seeded before the demo products had brands get them (only demo products without any brand; nothing to do
+    /// once done), so their brand pages and brand sitemap are not empty.
+    /// </summary>
+    private async Task AddMissingBrandsAsync(CancellationToken cancellationToken)
+    {
+        var wanted = DemoCatalogData.AllProducts.Where(p => p.Brand is not null).ToDictionary(p => p.Sku, p => p.Brand!, StringComparer.Ordinal);
+        var skus = wanted.Keys.ToList();
+        var products = await db.Products.Where(p => p.BrandId == null && skus.Contains(p.SKU)).ToListAsync(cancellationToken);
+        if (products.Count == 0)
+            return;
+        var brands = await EnsureBrandsAsync(cancellationToken);
+        foreach (var product in products)
+            product.Brand = brands[wanted[product.SKU]];
+        await db.SaveChangesAsync(cancellationToken);
+        LogBrandsAdded(logger, products.Count);
+    }
+
     /// <summary>The demo brands, reusing any with the same name.</summary>
     private async Task<Dictionary<string, Brand>> EnsureBrandsAsync(CancellationToken cancellationToken)
     {
@@ -259,4 +280,7 @@ public sealed partial class DemoCatalogSeeder(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Demo catalog added: {Count} products (base language {Locale}, prices in {Currency}).")]
     private static partial void LogSeeded(ILogger logger, int count, string locale, string currency);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Demo catalog: brands added to {Count} demo products seeded without them.")]
+    private static partial void LogBrandsAdded(ILogger logger, int count);
 }

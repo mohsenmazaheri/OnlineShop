@@ -63,6 +63,18 @@ export function pathCheck(pathname: string): PathCheck {
   }
 }
 
+/**
+ * The page a product listing address asks for (c, b and l only; null: the first page or not a listing). The API
+ * answers whether the listing reaches it, so a page past the end is a real 404 instead of an empty list.
+ */
+export function listingPage(path: string, search: string): number | null {
+  if (!/^(c|b|l)\//.test(path)) return null;
+  const value = new URLSearchParams(search).get("page");
+  if (!value || !/^\d{1,6}$/.test(value)) return null;
+  const page = Number(value);
+  return page >= 2 ? page : null;
+}
+
 /** Where the proxy rewrites a missing address (the visitor's address stays in the browser). */
 export function missingPath(locale: Locale): string {
   return `/${locale}/${missingRoute}`;
@@ -81,11 +93,12 @@ const maxEntries = 2_000;
 export function createPathStatusCache(apiBaseUrl: () => string, fetchImpl: typeof fetch = fetch, now: () => number = Date.now) {
   const found = new Map<string, number>();
 
-  return async function exists(path: string, forwardedFor: string | null = null): Promise<boolean | null> {
-    const expires = found.get(path);
+  return async function exists(path: string, forwardedFor: string | null = null, page: number | null = null): Promise<boolean | null> {
+    const key = page ? `${path}?page=${page}` : path;
+    const expires = found.get(key);
     if (expires !== undefined && expires > now()) return true;
     try {
-      const response = await fetchImpl(`${apiBaseUrl()}/api/v1/catalog/path-status?path=${encodeURIComponent(path)}`, {
+      const response = await fetchImpl(`${apiBaseUrl()}/api/v1/catalog/path-status?path=${encodeURIComponent(path)}${page ? `&page=${page}` : ""}`, {
         headers: lookupHeaders(forwardedFor),
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -94,9 +107,9 @@ export function createPathStatusCache(apiBaseUrl: () => string, fetchImpl: typeo
       if (typeof body.exists !== "boolean") return null;
       if (body.exists) {
         if (found.size >= maxEntries) found.clear();
-        found.set(path, now() + foundTtlMs);
+        found.set(key, now() + foundTtlMs);
       } else {
-        found.delete(path);
+        found.delete(key);
       }
       return body.exists;
     } catch {
@@ -111,8 +124,8 @@ export type PathAnswer = { kind: "page" } | { kind: "missing"; rewrite: string }
 export type PathLookups = {
   /** The product's slug in its language, false when there is no such product, null when unknown. */
   productSlug: (parts: ProductPathParts) => Promise<string | false | null>;
-  /** Whether the address exists, null when unknown. */
-  exists: (path: string) => Promise<boolean | null>;
+  /** Whether the address (and the listing page it asks for) exists, null when unknown. */
+  exists: (path: string, page: number | null) => Promise<boolean | null>;
 };
 
 /**
@@ -127,7 +140,7 @@ export async function answerPath(pathname: string, search: string, lookups: Path
     case "missing":
       return { kind: "missing", rewrite: missingPath(check.locale) };
     case "ask":
-      return (await lookups.exists(check.path)) === false ? { kind: "missing", rewrite: missingPath(check.locale) } : { kind: "page" };
+      return (await lookups.exists(check.path, listingPage(check.path, search))) === false ? { kind: "missing", rewrite: missingPath(check.locale) } : { kind: "page" };
     case "product": {
       const slug = await lookups.productSlug(check.parts);
       if (slug === false) return { kind: "missing", rewrite: missingPath(check.locale) };

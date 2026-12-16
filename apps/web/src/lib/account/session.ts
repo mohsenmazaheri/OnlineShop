@@ -185,6 +185,13 @@ export function getRedirects(fetchImpl: typeof fetch = fetch): Promise<RedirectV
   return getForUser<RedirectView[]>("/api/v1/admin/seo/redirects", fetchImpl);
 }
 
+export type LongTitleReport = components["schemas"]["LongTitleReport"];
+
+/** Product pages whose title search results would cut (admin, catalog.manage). */
+export function getLongTitles(fetchImpl: typeof fetch = fetch): Promise<LongTitleReport | null> {
+  return getForUser<LongTitleReport>("/api/v1/admin/seo/long-titles", fetchImpl);
+}
+
 export type WarehouseView = components["schemas"]["WarehouseView"];
 export type StockPage = components["schemas"]["StockPage"];
 export type MovementPage = components["schemas"]["MovementPage"];

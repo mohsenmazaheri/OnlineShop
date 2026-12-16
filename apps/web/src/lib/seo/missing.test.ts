@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { answerPath, appRoutes, createPathStatusCache, lookupRoutes, pathCheck, type PathLookups } from "./missing";
+import { answerPath, listingPage, appRoutes, createPathStatusCache, lookupRoutes, pathCheck, type PathLookups } from "./missing";
 
 describe("pathCheck", () => {
   it("lists every folder of app/[locale] as served by the app or looked up", () => {
@@ -69,6 +69,30 @@ describe("answerPath", () => {
   });
 });
 
+describe("listingPage", () => {
+  it("reads a listing's page from 2 on", () => {
+    expect(listingPage("c/phones", "?page=3")).toBe(3);
+    expect(listingPage("b/orvia", "?sort=new&page=2")).toBe(2);
+    expect(listingPage("l/offers", "?page=02")).toBe(2);
+  });
+
+  it("ignores the first page, odd values and other addresses", () => {
+    for (const search of ["", "?page=1", "?page=0", "?page=-2", "?page=x", "?page=2.5", "?page=9999999"]) expect(listingPage("c/phones", search)).toBeNull();
+    expect(listingPage("blog/news", "?page=2")).toBeNull();
+    expect(listingPage("about", "?page=2")).toBeNull();
+  });
+});
+
+describe("answerPath with a listing page", () => {
+  it("asks whether the listing reaches the page", async () => {
+    const exists = vi.fn(async (_path: string, page: number | null) => page === null || page < 3);
+    const lookups: PathLookups = { exists, productSlug: async () => null };
+    expect(await answerPath("/en/c/phones", "?page=2", lookups)).toEqual({ kind: "page" });
+    expect(await answerPath("/en/c/phones", "?page=3", lookups)).toEqual({ kind: "missing", rewrite: "/en/missing" });
+    expect(exists).toHaveBeenLastCalledWith("c/phones", 3);
+  });
+});
+
 describe("createPathStatusCache", () => {
   it("asks the API and remembers only addresses that exist, for a minute", async () => {
     let clock = 0;
@@ -85,6 +109,14 @@ describe("createPathStatusCache", () => {
     expect(await exists("c/گوشی")).toBe(false);
     expect(await exists("c/گوشی")).toBe(false);
     expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it("asks for a listing page and remembers it apart from the first page", async () => {
+    const fetchImpl = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async (url) => Response.json({ exists: !url.includes("page=") }));
+    const exists = createPathStatusCache(() => "http://api", fetchImpl as unknown as typeof fetch);
+    expect(await exists("c/phones")).toBe(true);
+    expect(await exists("c/phones", null, 4)).toBe(false);
+    expect(fetchImpl.mock.calls[1][0]).toBe("http://api/api/v1/catalog/path-status?path=c%2Fphones&page=4");
   });
 
   it("passes the visitor's address on", async () => {

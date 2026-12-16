@@ -6,6 +6,7 @@ import { FormAlert, FormField } from "@/components/account/FormParts";
 import { useApiForm } from "@/components/account/useApiForm";
 import { Button } from "@/components/ui/Button";
 import type { ErrorTexts } from "@/lib/account/problems";
+import { refreshStorefront } from "@/lib/admin/refresh";
 import type { SalesSettings, ShippingMethodAdmin, TaxSettings } from "@/lib/account/session";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { regionName } from "@/lib/i18n/display-names";
@@ -41,7 +42,7 @@ export function ShippingEditor({ locale, texts, methods, tax, sales, locales, de
   return (
     <div className="flex flex-col gap-6">
       <TaxForm texts={texts} tax={tax} />
-      <SalesForm texts={texts} sales={sales} />
+      <SalesForm locale={locale} texts={texts} sales={sales} />
       <section aria-labelledby="shipping-methods" className="flex flex-col gap-3">
         <h2 id="shipping-methods" className="font-bold">
           {texts.methodsTitle}
@@ -125,7 +126,7 @@ function TaxForm({ texts, tax }: { texts: Texts; tax: TaxSettings }) {
 }
 
 /** The seller's details printed on invoices and the return period. */
-function SalesForm({ texts, sales }: { texts: Texts; sales: SalesSettings }) {
+function SalesForm({ locale, texts, sales }: { locale: string; texts: Texts; sales: SalesSettings }) {
   const router = useRouter();
   const { busy, submit, formError, fieldError } = useApiForm({ ...texts.errors, ...texts.shippingErrors } as ErrorTexts);
   const [saved, setSaved] = useState(false);
@@ -148,6 +149,8 @@ function SalesForm({ texts, sales }: { texts: Texts; sales: SalesSettings }) {
     );
     if (!result.ok) return;
     setSaved(true);
+    // Product pages promise the return window (structured data).
+    await refreshStorefront(locale, ["store"]);
     router.refresh();
   }
 
@@ -205,13 +208,17 @@ function MethodForm({ texts, locales, defaultLocale, countries, currency, langua
     const result = await submit(method ? `/api/v1/admin/shipping/${method.id}` : "/api/v1/admin/shipping", body, method ? "PUT" : "POST");
     if (!result.ok) return;
     onDone();
+    // Product pages describe the delivery methods (structured data).
+    await refreshStorefront(locale, ["store"]);
     router.refresh();
   }
 
   async function remove() {
     if (!method || !window.confirm(texts.methodConfirmDelete)) return;
     const result = await submit(`/api/v1/admin/shipping/${method.id}`, undefined, "DELETE");
-    if (result.ok) router.refresh();
+    if (!result.ok) return;
+    await refreshStorefront(locale, ["store"]);
+    router.refresh();
   }
 
   const amount = (label: string) => `${label} (${currency})`;

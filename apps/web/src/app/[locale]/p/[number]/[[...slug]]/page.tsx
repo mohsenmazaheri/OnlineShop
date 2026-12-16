@@ -6,7 +6,7 @@ import { TrackEvent } from "@/components/analytics/TrackEvent";
 import { itemsEvent, shopItem } from "@/lib/analytics/events";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { firstParam } from "@/lib/account/page-helpers";
-import { getProduct, getProductReviews } from "@/lib/api/storefront";
+import { getOfferTerms, getProduct, getProductReviews } from "@/lib/api/storefront";
 import { productPath } from "@/lib/catalog/product-path";
 import { imageVariant } from "@/lib/media/image";
 import { convertAmount, isIsoCurrency, type DisplayCurrency } from "@/lib/currency/display";
@@ -72,10 +72,11 @@ async function Product({ params, searchParams }: { params: Params; searchParams:
   const { locale, store, product } = data;
   // ?reviews=N pages through the reviews (the canonical stays the plain product address).
   const reviewPage = Math.min(1000, Math.max(1, Number.parseInt(firstParam((await searchParams).reviews), 10) || 1));
-  const [dict, { money }, reviews] = await Promise.all([
+  const [dict, { money }, reviews, terms] = await Promise.all([
     getDictionary(locale as Locale),
     loadDisplayCurrency(locale, store.currency),
     getProductReviews(product.number, reviewPage).catch(() => null),
+    getOfferTerms().catch(() => null),
   ]);
   const path = productPath(locale, product.number, product.slug);
   const pageUrl = `${siteUrl()}${path}`;
@@ -92,7 +93,7 @@ async function Product({ params, searchParams }: { params: Params; searchParams:
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdScript(productJsonLd(product, pageUrl, offer.currency, siteUrl(), offer.priceOf, { items: shown })) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(productJsonLd(product, pageUrl, offer.currency, siteUrl(), offer.priceOf, { items: shown }, terms)) }}
       />
       <script
         type="application/ld+json"

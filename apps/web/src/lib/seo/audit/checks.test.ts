@@ -102,6 +102,29 @@ describe("checkJsonLd", () => {
     ]);
   });
 
+  it("checks shipping details and the return policy of an offer", () => {
+    const shipping = (currency: string, country = "IR") => ({
+      "@type": "OfferShippingDetails",
+      shippingRate: { "@type": "MonetaryAmount", value: "500000", currency },
+      shippingDestination: [{ "@type": "DefinedRegion", addressCountry: country }],
+    });
+    const policy = { "@type": "MerchantReturnPolicy", applicableCountry: ["IR"], returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 7 };
+    const offer = (extra: object) => JSON.stringify({ ...product, offers: { ...product.offers, ...extra } });
+
+    expect(checkJsonLd([offer({ shippingDetails: shipping("IRR"), hasMerchantReturnPolicy: policy })], "/fa/p/1", origin).problems).toEqual([]);
+    const messages = checkJsonLd(
+      [offer({ shippingDetails: [shipping("USD"), shipping("IRR", "Iran")], hasMerchantReturnPolicy: { ...policy, applicableCountry: "ir", merchantReturnDays: 0 } })],
+      "/fa/p/1",
+      origin,
+    ).problems.map((p) => p.message);
+    expect(messages).toEqual([
+      'Offer shipping rate in "USD", price in "IRR"',
+      'OfferShippingDetails destination "Iran" is not an ISO country',
+      'MerchantReturnPolicy applicableCountry "ir" is not ISO countries',
+      "MerchantReturnPolicy with a finite window but no merchantReturnDays",
+    ]);
+  });
+
   it("checks the site's search action, articles and videos", () => {
     const site = {
       "@context": "https://schema.org",

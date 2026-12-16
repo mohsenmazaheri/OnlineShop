@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–10, 11a (page performance, Lighthouse CI), 11b (large catalogue), 11c (engine facets) and 11d (SEO audit, real 404s); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–10, 11a (page performance, Lighthouse CI), 11b (large catalogue), 11c (engine facets), 11d (SEO audit, real 404s) and 11d2 (audit warnings: shipping/returns JSON-LD, page 404s); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -85,7 +85,7 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
 - `DemoUserSeeder` (`customer@`/`admin@shop.localhost`, password in `appsettings.Development.json`) runs only in
   Development **and** with a local `Store:PublicUrl`; keep both guards. `DemoCatalogSeeder` (~22 products, all five
   languages, SVGs in `apps/web/public/demo/`, EUR prices converted) only when `DemoCatalog:Enabled` (dev, or
-  `DEMO_CATALOG=true` demo deployments; never a real shop); runs once (`DEMO-*` SKUs); edit `DemoCatalogData`.
+  `DEMO_CATALOG=true` demo deployments; never a real shop); runs once (`DEMO-*` SKUs; later starts only give demo products their missing brands); edit `DemoCatalogData`.
 - No Docker locally (CI builds images). .NET SDK 11.0.100 builds the net10.0 projects; builds fail during VS installs.
 - WinNAT may reserve port ranges (2984–3083 hit port 3000, 5041–5140 hit the API's 5087): check `netsh interface ipv4
   show excludedportrange protocol=tcp`; meanwhile run the API with `-- --urls http://localhost:5300` and the web with
@@ -293,7 +293,7 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   (`app/sitemaps/sitemap.ts`, `generateSitemaps`; `/sitemaps/` is unlocalized in `routing.ts`), data from
   `SitemapService` (translated languages only, product images/videos). Add a new kind of public page there. Products
   are paged (`ProductsPerPage` = 20,000 addresses / languages; ids `products`, `products-2` … `products-50`; the index
-  asks `GET /catalog/sitemap` how many).
+  asks `GET /catalog/sitemap` how many, and which kinds are `empty`: those stay out of the index).
 - **Landing pages** (`LandingPage`, `LandingPageService`, content.manage): `/{locale}/l/{slug}` lists a fixed browse
   query (`LandingQuery.Normalize` turns a pasted listing address into it; prices in base currency) and is indexed.
 - **Special offers**: `Product.SaleEndsUtc` (only with `CompareAtPrice`); `SaleExpiryService`/`SaleExpiryWorker`
@@ -419,8 +419,9 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   `PublicPathService`, products through the slug lookup); unknown → rewrite to `/{locale}/missing` (`notFound()` before
   streaming = HTTP 404 + noindex). **A new folder under `app/[locale]` must be added to `appRoutes` or `lookupRoutes`**
   (a test compares them) and its top-level slug to `ContentService.ReservedSlugs`; a new kind of looked-up address goes
-  into `PublicPathService`. API unknown/down → the page renders (never a false 404). Lookups send the visitor's
-  `X-Forwarded-For` (`lookupHeaders`) so the API rate limit counts the visitor, not the web server. Next 16 serves
+  into `PublicPathService`. A c/b/l listing's `?page=` ≥ 2 goes along (`listingPage`): the API runs the plain listing and
+  answers missing past its last page (filters only narrow). API unknown/down → the page renders (never a false 404).
+  Lookups send the visitor's `X-Forwarded-For` (`lookupHeaders`) so the API rate limit counts the visitor. Next 16 serves
   `notFound()` as an empty shell the browser fills (`[locale]/not-found.tsx`, locale via `next/root-params`).
 - Money: `formatMoney`; display currency via `loadDisplayCurrency(locale)` (cookie `os_currency`) and
   `convertAmount`/`displayMoney` — never store or send converted prices (convert typed prices back to base).
@@ -444,6 +445,10 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   production build. Runs in the CI `lighthouse` job. Home JSON-LD: `OnlineStore` + `WebSite`/`SearchAction`
   (`lib/seo/site.ts`); product: `Product`/`ProductGroup` + `BreadcrumbList` (`productCrumbs`, also the visible trail).
   Meta feed: an item without brand/GTIN/MPN gets the shop name as brand (`ShoppingDialect.BrandRequired`).
+  Offers carry `shippingDetails` + `hasMerchantReturnPolicy` from `GET /catalog/offer-terms` (`OfferTermsService`: active
+  non-pickup methods for the shop's shipping countries, `SalesSettings.ReturnDays`; web `lib/seo/offer-terms.ts`, cost per
+  item = `CheckoutPricing.ShippingCost` rule, converted like the price; cache tag `store`, cleared by the shipping page).
+  `/admin/seo` lists long product titles (`TitleReportService`, > 60 characters with the shop name, indexed languages).
 
 ## Commits
 

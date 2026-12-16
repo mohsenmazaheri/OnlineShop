@@ -144,8 +144,10 @@ describe.skipIf(!base)("SEO audit of a running shop", () => {
     // Unknown addresses: a real 404 with noindex. (Next 16 serves notFound() as a shell that the browser fills with the
     // shop's not-found page in the address's language; there is no server HTML to check beyond the head.)
     const missing = ["/c/no-such-category", "/c/no-such-category/sub", "/b/no-such-brand", "/l/no-such-page", "/blog/no-such-post", "/no-such-page", "/p/999999999", "/p/abc", "/a/b/c"];
+    // A listing's page past its end is missing too (the API counts the plain listing).
+    const pastTheEnd = listing ? [`${listing.pathname}?page=9999`] : [];
     await each(
-      store.locales.flatMap((locale) => missing.map((path) => ({ path: `/${locale}${path}` }))),
+      [...store.locales.flatMap((locale) => missing.map((path) => ({ path: `/${locale}${path}` }))), ...pastTheEnd.map((path) => ({ path }))],
       async ({ path }) => {
         const answer = await get(path);
         if (answer.status !== 404) return error(path, `status ${answer.status}, expected 404`);
@@ -195,7 +197,7 @@ describe.skipIf(!base)("SEO audit of a running shop", () => {
     };
     console.log(
       [
-        `SEO audit of ${base}: ${pages.length} sitemap pages, ${outOfIndex.length} noindex pages, ${missing.length * store.locales.length} unknown addresses, ${feedItems} feed items`,
+        `SEO audit of ${base}: ${pages.length} sitemap pages, ${outOfIndex.length} noindex pages, ${missing.length * store.locales.length + pastTheEnd.length} unknown addresses, ${feedItems} feed items`,
         `JSON-LD types: ${[...typesSeen].map(([t, n]) => `${t} ${n}`).join(", ")}`,
         `Errors (${errors.length}):\n${summary(errors)}`,
         `Warnings (${warnings.length}):\n${summary(warnings)}`,

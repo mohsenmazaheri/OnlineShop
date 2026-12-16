@@ -26,8 +26,11 @@ public sealed record SitemapVideo(string Url, string? PosterUrl, string Title, s
 /// </summary>
 public sealed record SitemapEntry(IReadOnlyList<SitemapLink> Links, DateTime ModifiedUtc, IReadOnlyList<string> Images, IReadOnlyList<SitemapVideo> Videos);
 
-/// <summary>How many sitemaps the products need (the other kinds always fit in one).</summary>
-public sealed record SitemapParts(int ProductPages);
+/// <summary>
+/// How many sitemaps the products need (the other kinds always fit in one), and the kinds without any page: the index
+/// leaves those out (search engines report an empty sitemap as a problem).
+/// </summary>
+public sealed record SitemapParts(int ProductPages, IReadOnlyList<SitemapKind> Empty);
 
 /// <summary>
 /// What the sitemaps list (docs/SEO-MARKETING.md §6): published products, categories and sub-categories with published
@@ -57,7 +60,14 @@ public sealed class SitemapService(IApplicationDbContext db, IOptions<StoreOptio
     public async Task<SitemapParts> PartsAsync(CancellationToken cancellationToken = default)
     {
         var products = await db.Products.CountAsync(p => p.IsPublished, cancellationToken);
-        return new SitemapParts(Math.Clamp((products + ProductsPerPage - 1) / ProductsPerPage, 1, MaxProductPages));
+        var empty = new List<SitemapKind>();
+        if (products == 0)
+            empty.Add(SitemapKind.Products);
+        // The other kinds are small: the same lists the sitemaps show, so "empty" means exactly that.
+        foreach (var kind in Enum.GetValues<SitemapKind>().Where(k => k != SitemapKind.Products))
+            if ((await ListAsync(kind, 1, cancellationToken)).Count == 0)
+                empty.Add(kind);
+        return new SitemapParts(Math.Clamp((products + ProductsPerPage - 1) / ProductsPerPage, 1, MaxProductPages), empty);
     }
 
     /// <param name="page">From 1; only products have more than one page (any other page of another kind is empty).</param>

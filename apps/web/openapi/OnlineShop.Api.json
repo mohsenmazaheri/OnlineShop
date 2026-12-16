@@ -174,7 +174,7 @@
         "tags": [
           "Storefront"
         ],
-        "summary": "How many sitemaps the products need (the sitemap index lists each).",
+        "summary": "How many sitemaps the products need, and which kinds have no pages (the sitemap index lists the rest).",
         "operationId": "GetSitemapParts",
         "responses": {
           "200": {
@@ -183,6 +183,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SitemapParts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/offer-terms": {
+      "get": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "The delivery methods and return window every offer promises (product structured data).",
+        "operationId": "GetOfferTerms",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferTerms"
                 }
               }
             }
@@ -285,7 +306,7 @@
         "tags": [
           "Storefront"
         ],
-        "summary": "Whether a storefront address after the locale (c/{category}[/{sub}], b/{brand}, l/{slug}, blog/{slug} or a content page slug) exists; the web answers 404 when not.",
+        "summary": "Whether a storefront address after the locale (c/{category}[/{sub}], b/{brand}, l/{slug}, blog/{slug} or a content page slug) exists, and for a product listing whether it reaches page (from 2 on); the web answers 404 when not.",
         "operationId": "GetPathStatus",
         "parameters": [
           {
@@ -293,6 +314,14 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
             }
           }
         ],
@@ -6796,6 +6825,27 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/seo/long-titles": {
+      "get": {
+        "tags": [
+          "Admin: SEO"
+        ],
+        "summary": "Published product pages whose title (with the shop name) is longer than search results show, longest first.",
+        "operationId": "GetLongTitles",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LongTitleReport"
+                }
+              }
+            }
           }
         }
       }
@@ -15117,6 +15167,55 @@
           }
         }
       },
+      "LongTitle": {
+        "required": [
+          "number",
+          "locale",
+          "title",
+          "length"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "length": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "LongTitleReport": {
+        "required": [
+          "limit",
+          "total",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LongTitle"
+            }
+          }
+        }
+      },
       "MarketingTags": {
         "required": [
           "gtmId",
@@ -15557,6 +15656,32 @@
           "subscribedUtc": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "OfferTerms": {
+        "required": [
+          "shipping",
+          "returnCountries",
+          "returnDays"
+        ],
+        "type": "object",
+        "properties": {
+          "shipping": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShippingTerms"
+            }
+          },
+          "returnCountries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "returnDays": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -20472,6 +20597,54 @@
           }
         }
       },
+      "ShippingTerms": {
+        "required": [
+          "countries",
+          "cost",
+          "costPerKg",
+          "freeOver",
+          "minDays",
+          "maxDays"
+        ],
+        "type": "object",
+        "properties": {
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cost": {
+            "type": "number",
+            "format": "double"
+          },
+          "costPerKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "freeOver": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "minDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SignInMethods": {
         "required": [
           "password",
@@ -20571,13 +20744,20 @@
       },
       "SitemapParts": {
         "required": [
-          "productPages"
+          "productPages",
+          "empty"
         ],
         "type": "object",
         "properties": {
           "productPages": {
             "type": "integer",
             "format": "int32"
+          },
+          "empty": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SitemapKind"
+            }
           }
         }
       },

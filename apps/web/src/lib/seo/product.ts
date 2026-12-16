@@ -4,6 +4,7 @@ import { brandOf } from "@/lib/catalog/specs";
 import { optionOf, variantLabel } from "@/lib/catalog/variants";
 import { productPath } from "@/lib/catalog/product-path";
 import type { Locale } from "@/lib/i18n/config";
+import { offerTermsJsonLd, type OfferTerms } from "@/lib/seo/offer-terms";
 
 type Alternates = NonNullable<Metadata["alternates"]>;
 
@@ -55,6 +56,7 @@ export function productJsonLd(
   siteUrl: string,
   priceOf: (basePrice: number) => number = (p) => p,
   reviews: JsonLdReviews = { items: [] },
+  terms: OfferTerms | null = null,
 ) {
   const brand = product.brand?.name ?? brandOf(product.specs);
   const image = product.images.map((i) => absoluteUrl(siteUrl, i.url));
@@ -67,6 +69,8 @@ export function productJsonLd(
     itemCondition: "https://schema.org/NewCondition",
     // A special offer: the price is valid until the offer ends.
     ...(product.saleEndsUtc ? { priceValidUntil: product.saleEndsUtc.slice(0, 10) } : {}),
+    // Delivery to the shop's countries and its return window (variants weigh what the product weighs, as at checkout).
+    ...offerTermsJsonLd(terms, price, product.weightGrams, currency, priceOf),
   });
   // Each video as a VideoObject about this product (thumbnail: its poster, else the main image).
   const videos = product.videos.map((video) => {

@@ -54,7 +54,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     ? null
     : await answerPath(pathname, search, {
         productSlug: (parts) => fetchProductSlug(apiBaseUrl(), parts, fetch, forwardedFor),
-        exists: (path) => pathExists(path, forwardedFor),
+        exists: (path, page) => pathExists(path, forwardedFor, page),
       });
   const response = target
     ? NextResponse.redirect(new URL(target, request.url), 307)
