@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using OnlineShop.Application.Catalog;
 using OnlineShop.Application.Common;
@@ -34,6 +35,7 @@ public sealed class SimpleProductSearch(IApplicationDbContext db) : IDatabasePro
         if (terms.IsEmpty)
             return new Dictionary<Guid, double>();
         var documents = await db.SearchDocuments.AsNoTracking().Where(d => d.Locale == locale)
+            .Where(ContainingEvery(terms.Words))
             .Select(d => new { d.ProductId, d.Title, d.Keywords, d.Details, d.Codes, d.Description })
             .ToListAsync(cancellationToken);
 
@@ -74,6 +76,44 @@ public sealed class SimpleProductSearch(IApplicationDbContext db) : IDatabasePro
             .Select(x => x.Word)
             .FirstOrDefault();
     }
+
+    private static readonly string[] Fields =
+    [
+        nameof(Domain.Search.SearchDocument.Title), nameof(Domain.Search.SearchDocument.Keywords), nameof(Domain.Search.SearchDocument.Details),
+        nameof(Domain.Search.SearchDocument.Codes), nameof(Domain.Search.SearchDocument.Description),
+    ];
+
+    /// <summary>
+    /// Documents whose text holds every word (in one of its spellings) somewhere. A phrase that starts a word of the text
+    /// is in the text, so this never drops a match; the database skips the other documents (LIKE) before the word check
+    /// here, instead of sending the whole language.
+    /// </summary>
+    internal static Expression<Func<Domain.Search.SearchDocument, bool>> ContainingEvery(IReadOnlyList<IReadOnlyList<string>> words)
+    {
+        var document = Expression.Parameter(typeof(Domain.Search.SearchDocument), "d");
+        var contains = typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
+        Expression? every = null;
+        foreach (var alternatives in words)
+        {
+            Expression? any = null;
+            foreach (var alternative in alternatives)
+            {
+                // A captured value, so EF sends it as a parameter.
+                var value = Expression.Property(Expression.Constant(new Captured(alternative)), nameof(Captured.Value));
+                foreach (var field in Fields)
+                {
+                    var text = Expression.Property(document, field);
+                    var test = Expression.AndAlso(Expression.NotEqual(text, Expression.Constant(null, typeof(string))), Expression.Call(text, contains, value));
+                    any = any is null ? test : Expression.OrElse(any, test);
+                }
+            }
+            if (any is not null)
+                every = every is null ? any : Expression.AndAlso(every, any);
+        }
+        return Expression.Lambda<Func<Domain.Search.SearchDocument, bool>>(every ?? Expression.Constant(true), document);
+    }
+
+    private sealed record Captured(string Value);
 
     /// <summary>Whether the phrase starts a word of the text (both in one spelling).</summary>
     internal static bool StartsAWord(string text, string phrase)

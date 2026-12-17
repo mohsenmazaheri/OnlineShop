@@ -7,6 +7,7 @@ using OnlineShop.Application.Accounts;
 using OnlineShop.Application.Catalog.Admin;
 using OnlineShop.Application.Catalog.Browse;
 using OnlineShop.Application.Search;
+using OnlineShop.IntegrationTests.TestSupport;
 
 namespace OnlineShop.IntegrationTests;
 
@@ -102,9 +103,13 @@ public sealed class BrowseApiTests(CatalogAdminApiTests.AdminFactory factory) : 
         var prefix = await ReadAsync<BrowseResult>(await visitor.GetAsync($"/api/v1/catalog/browse?q={word[..7]}&locale=en"));
         Assert.Equal(2, prefix.Total);
 
-        var typo = word[..3] + word[4] + word[3] + word[5..];
-        var tolerant = await ReadAsync<BrowseResult>(await visitor.GetAsync($"/api/v1/catalog/browse?q={typo}&locale=en"));
-        Assert.Contains(tolerant.Items, i => i.Name == $"{word} lamp");
+        // Results despite a typo come from PostgreSQL's trigram indexes; the other databases match words exactly.
+        if (ApiFactory.OnPostgreSql)
+        {
+            var typo = word[..3] + word[4] + word[3] + word[5..];
+            var tolerant = await ReadAsync<BrowseResult>(await visitor.GetAsync($"/api/v1/catalog/browse?q={typo}&locale=en"));
+            Assert.Contains(tolerant.Items, i => i.Name == $"{word} lamp");
+        }
 
         // A misspelt word that only the keywords know finds nothing; the closest known word is offered (without the comma).
         var misspelt = place[..4] + place[5] + place[4] + place[6..];

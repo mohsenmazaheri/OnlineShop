@@ -281,3 +281,23 @@ public sealed class ProductSearchTests : DemoCatalogTestBase
         Assert.Null((await browse.BrowseAsync(new BrowseQuery(), "en")).Value.Search);
     }
 }
+
+public sealed class SimpleProductSearchFilterTests
+{
+    private static SearchDocument Document(string title, string? keywords = null, string? description = null) =>
+        new() { ProductId = Guid.NewGuid(), Locale = "en", Title = title, Keywords = keywords, Description = description };
+
+    [Fact]
+    public void The_database_filter_keeps_every_document_holding_each_word_in_any_field()
+    {
+        var filter = SimpleProductSearch.ContainingEvery([["lamp"], ["oak", "walnut"]]).Compile();
+
+        Assert.True(filter(Document("oak lamp")));
+        Assert.True(filter(Document("lamp", keywords: "walnut shelf")));
+        // Only a candidate: the word check afterwards decides (here "lamp" does not start a word).
+        Assert.True(filter(Document("floorlamp", description: "oak")));
+        Assert.False(filter(Document("oak table")));
+        Assert.False(filter(Document("lamp")));
+        Assert.True(SimpleProductSearch.ContainingEvery([]).Compile()(Document("anything")));
+    }
+}

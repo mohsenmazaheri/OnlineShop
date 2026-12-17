@@ -24,7 +24,7 @@ public abstract class SearchEngineFactory(SearchProvider provider, string urlKey
     public const string AdminEmail = "search-owner@shop.test";
     public const string AdminPassword = "search pass 2026"; // test-only value for this throwaway database
 
-    public SearchProvider Provider { get; } = provider;
+    public SearchProvider EngineProvider { get; } = provider;
 
     public string? EngineUrl { get; } = new ConfigurationBuilder().AddUserSecrets<ApiFactory>(optional: true).AddEnvironmentVariables().Build()[urlKey];
 
@@ -36,7 +36,7 @@ public abstract class SearchEngineFactory(SearchProvider provider, string urlKey
         ["Database:AdminPassword"] = AdminPassword,
         // Brands, specs, variants, stock and offers for the listing comparison (EngineListingScenario).
         ["DemoCatalog:Enabled"] = "true",
-        ["Search:Provider"] = Provider.ToString(),
+        ["Search:Provider"] = EngineProvider.ToString(),
         ["Search:Engine:Url"] = EngineUrl ?? "http://localhost:9",
         ["Search:Engine:IndexPrefix"] = IndexPrefix,
         ["Search:Engine:QueryTimeoutSeconds"] = "10",
@@ -113,7 +113,7 @@ public static class SearchEngineScenario
         await RunWorkerAsync(factory);
         await RunWorkerAsync(factory);
         var status = await ReadAsync<SearchIndexStatus>(await admin.GetAsync("/api/v1/admin/seo/search-index"));
-        Assert.Equal(new SearchEngineStatus(factory.Provider, true, 0), status.Engine);
+        Assert.Equal(new SearchEngineStatus(factory.EngineProvider, true, 0), status.Engine);
         using (var engine = factory.Engine())
         {
             var count = JsonNode.Parse(await engine.GetStringAsync($"{factory.IndexPrefix}-en/_count"))!["count"]!.GetValue<int>();
@@ -141,7 +141,7 @@ public static class SearchEngineScenario
         await RunWorkerAsync(factory);
         Assert.Equal([$"{word} lamp", renamed], (await ReadAsync<BrowseResult>(await visitor.GetAsync($"/api/v1/catalog/browse?q={word[..7]}&locale=en"))).Items.Select(i => i.Name));
         Assert.Equal([renamed], (await ReadAsync<BrowseResult>(await visitor.GetAsync($"/api/v1/catalog/browse?q={renamed}&locale=en"))).Items.Select(i => i.Name));
-        Assert.Equal(new SearchEngineStatus(factory.Provider, true, 0), (await ReadAsync<SearchIndexStatus>(await admin.GetAsync("/api/v1/admin/seo/search-index"))).Engine);
+        Assert.Equal(new SearchEngineStatus(factory.EngineProvider, true, 0), (await ReadAsync<SearchIndexStatus>(await admin.GetAsync("/api/v1/admin/seo/search-index"))).Engine);
 
         await EngineListingScenario.RunAsync(factory, () => RunWorkerAsync(factory));
     }

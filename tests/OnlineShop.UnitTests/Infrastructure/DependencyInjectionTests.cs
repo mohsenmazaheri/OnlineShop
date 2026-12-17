@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
+using MySql.EntityFrameworkCore.Extensions;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Common;
 using OnlineShop.Infrastructure;
@@ -56,21 +58,60 @@ public sealed class DependencyInjectionTests
             DatabaseOptions.MigrationsAssemblyFor(DatabaseProvider.PostgreSql));
     }
 
-    [Theory]
-    [InlineData(DatabaseProvider.SqlServer)]
-    [InlineData(DatabaseProvider.MySql)]
-    public void Planned_providers_fail_clearly_until_implemented(DatabaseProvider provider)
+    [Fact]
+    public void SqlServer_migrations_live_in_their_own_assembly()
     {
-        var ex = Assert.Throws<NotSupportedException>(() => DatabaseOptions.MigrationsAssemblyFor(provider));
-
-        Assert.Contains("PostgreSql", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(typeof(OnlineShop.Infrastructure.Migrations.SqlServer.Migrations.InitialCreate).Assembly.GetName().Name,
+            DatabaseOptions.MigrationsAssemblyFor(DatabaseProvider.SqlServer));
     }
 
-    private static ServiceProvider Build(bool withConnectionString)
+    [Fact]
+    public void MySql_migrations_live_in_their_own_assembly()
     {
-        var settings = new Dictionary<string, string?> { ["Database:Provider"] = "PostgreSql" };
+        Assert.Equal(typeof(OnlineShop.Infrastructure.Migrations.MySql.Migrations.InitialCreate).Assembly.GetName().Name,
+            DatabaseOptions.MigrationsAssemblyFor(DatabaseProvider.MySql));
+    }
+
+    [Fact]
+    public void An_unknown_provider_fails_clearly()
+    {
+        var ex = Assert.Throws<NotSupportedException>(() => DatabaseOptions.MigrationsAssemblyFor((DatabaseProvider)99));
+
+        Assert.Contains("MySql", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MySql_is_configured_from_the_provider_setting()
+    {
+        using var services = Build(withConnectionString: true, DatabaseProvider.MySql);
+        using var scope = services.CreateScope();
+
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        Assert.True(db.Database.IsMySql());
+    }
+
+    [Fact]
+    public void SqlServer_is_configured_from_the_provider_setting()
+    {
+        using var services = Build(withConnectionString: true, DatabaseProvider.SqlServer);
+        using var scope = services.CreateScope();
+
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        Assert.True(db.Database.IsSqlServer());
+    }
+
+    private static ServiceProvider Build(bool withConnectionString, DatabaseProvider provider = DatabaseProvider.PostgreSql)
+    {
+        var settings = new Dictionary<string, string?> { ["Database:Provider"] = provider.ToString() };
         if (withConnectionString)
-            settings["ConnectionStrings:Default"] = "Host=localhost;Database=never_opened;Username=test";
+            settings["ConnectionStrings:Default"] = provider switch
+            {
+                DatabaseProvider.SqlServer => "Server=localhost;Database=never_opened;Integrated Security=true",
+                DatabaseProvider.MySql => "Server=127.0.0.1;Database=never_opened;User ID=test",
+                _ => "Host=localhost;Database=never_opened;Username=test",
+            };
 
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         return new ServiceCollection()

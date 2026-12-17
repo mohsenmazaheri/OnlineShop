@@ -1,6 +1,6 @@
 # OnlineShop
 
-A fast, secure, multilingual online shop for small businesses: an **ASP.NET Core 10 Web API on PostgreSQL** and a
+A fast, secure, multilingual online shop for small businesses: an **ASP.NET Core 10 Web API on PostgreSQL** (or SQL Server or MySQL) and a
 **Next.js 16 PWA** storefront with its admin panel, in one repository. One Docker stack per shop, on Linux or Windows;
 the same images serve every shop.
 
@@ -53,15 +53,15 @@ accounting. The full plan and every recorded decision are in [docs/ROADMAP.md](d
 ## Architecture
 
 ```
-src/       .NET Clean Architecture: Domain, Application, Infrastructure, Infrastructure.Migrations.PostgreSql, Api
+src/       .NET Clean Architecture: Domain, Application, Infrastructure, Infrastructure.Migrations.{PostgreSql,SqlServer}, Api
 apps/web/  Next.js storefront and admin panel (PWA)
-tests/     .NET unit (xUnit, SQLite) and integration tests (real PostgreSQL)
+tests/     .NET unit (xUnit, SQLite) and integration tests (real PostgreSQL, SQL Server or MySQL)
 deploy/    Dockerfiles, docker-compose, nginx example
 docs/      roadmap, SEO/marketing design, screenshots
 ```
 
 - **Backend:** minimal APIs under `/api/v1`, business rules in Application services, EF Core code-first with one
-  migrations project per database (PostgreSQL now; SQL Server and MySQL planned).
+  migrations project per database (PostgreSQL, SQL Server and MySQL).
 - **Frontend:** Next.js App Router with server rendering and cache components; it talks to the API through its own
   proxy, so the session cookie never reaches JavaScript.
 - **No runtime dependency on outside services:** fonts, icons and scripts are self-hosted (needed for shops hosted

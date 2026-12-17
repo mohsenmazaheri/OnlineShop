@@ -4,21 +4,38 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OnlineShop.Application.Notifications;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using MySql.Data.MySqlClient;
 using Npgsql;
+using OnlineShop.Infrastructure.Persistence;
 
 namespace OnlineShop.IntegrationTests.TestSupport;
 
 /// <summary>
-/// Runs the real API against a fresh PostgreSQL database that is created for the test class and dropped afterwards.
+/// Runs the real API against a fresh database that is created for the test class and dropped afterwards.
 /// The server comes from <c>IntegrationTests:AdminConnection</c> (user-secrets locally) or the
-/// <c>INTEGRATIONTESTS__ADMINCONNECTION</c> environment variable (CI); that login needs CREATEDB.
+/// <c>INTEGRATIONTESTS__ADMINCONNECTION</c> environment variable (CI); that login may create databases.
+/// <c>IntegrationTests:Provider</c> picks the database (PostgreSql by default, SqlServer or MySql); the same tests run on each.
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly string _databaseName;
     private readonly bool _keepDatabase;
+    private static readonly IConfiguration Settings = new ConfigurationBuilder()
+        .AddUserSecrets<ApiFactory>(optional: true)
+        .AddEnvironmentVariables()
+        .Build();
+
     private readonly string _adminConnection = ReadAdminConnection();
+
+    /// <summary>The database these tests run on (<c>IntegrationTests:Provider</c>).</summary>
+    public static DatabaseProvider Provider { get; } =
+        Enum.Parse<DatabaseProvider>(Settings["IntegrationTests:Provider"] ?? nameof(DatabaseProvider.PostgreSql), ignoreCase: true);
+
+    /// <summary>Tests of PostgreSQL-only features (full-text and trigram search) return at once on other databases.</summary>
+    public static bool OnPostgreSql => Provider == DatabaseProvider.PostgreSql;
 
     public ApiFactory()
         : this(null)
@@ -37,13 +54,31 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         _keepDatabase = keptDatabase is not null;
     }
 
-    public string ConnectionString => new NpgsqlConnectionStringBuilder(_adminConnection) { Database = _databaseName }.ConnectionString;
+    public string ConnectionString => Provider switch
+    {
+        DatabaseProvider.SqlServer => new SqlConnectionStringBuilder(_adminConnection) { InitialCatalog = _databaseName }.ConnectionString,
+        DatabaseProvider.MySql => new MySqlConnectionStringBuilder(_adminConnection) { Database = _databaseName }.ConnectionString,
+        _ => new NpgsqlConnectionStringBuilder(_adminConnection) { Database = _databaseName }.ConnectionString,
+    };
 
     /// <summary>Extra configuration for a test class (e.g. tight rate limits).</summary>
     protected virtual IReadOnlyDictionary<string, string?> ConfigurationOverrides => new Dictionary<string, string?>();
 
     public async Task InitializeAsync()
     {
+        if (Provider == DatabaseProvider.SqlServer)
+        {
+            await SqlServerAsync(_keepDatabase
+                ? $"IF DB_ID(N'{_databaseName}') IS NULL CREATE DATABASE [{_databaseName}]"
+                : $"CREATE DATABASE [{_databaseName}]");
+            return;
+        }
+        if (Provider == DatabaseProvider.MySql)
+        {
+            await MySqlAsync($"CREATE DATABASE {(_keepDatabase ? "IF NOT EXISTS " : "")}`{_databaseName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_bin");
+            await MigrateMySqlAsync();
+            return;
+        }
         await using var connection = new NpgsqlConnection(_adminConnection);
         await connection.OpenAsync();
         if (_keepDatabase)
@@ -60,6 +95,20 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     async Task IAsyncLifetime.DisposeAsync()
     {
         await base.DisposeAsync();
+        if (Provider == DatabaseProvider.SqlServer)
+        {
+            SqlConnection.ClearAllPools();
+            if (!_keepDatabase)
+                await SqlServerAsync($"ALTER DATABASE [{_databaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_databaseName}]");
+            return;
+        }
+        if (Provider == DatabaseProvider.MySql)
+        {
+            MySqlConnection.ClearAllPools();
+            if (!_keepDatabase)
+                await MySqlAsync($"DROP DATABASE IF EXISTS `{_databaseName}`");
+            return;
+        }
         NpgsqlConnection.ClearAllPools();
         if (_keepDatabase)
             return;
@@ -82,7 +131,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             var settings = new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Default"] = ConnectionString,
-                ["Database:MigrateOnStartup"] = "true",
+                ["Database:Provider"] = Provider.ToString(),
+                // MySQL: migrated by InitializeAsync, one test class at a time (MigrateMySqlAsync).
+                ["Database:MigrateOnStartup"] = (Provider != DatabaseProvider.MySql).ToString(),
                 ["Store:Name"] = "Test Shop",
                 // Never call the internet from tests.
                 ["ExchangeRates:Provider"] = "None",
@@ -118,16 +169,55 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Emails the API sent during this test class.</summary>
     public CapturingEmailSender Emails { get; } = new();
 
+    /// <summary>A statement on the SQL Server instance itself (master), with time for a drop on a busy machine.</summary>
+    private async Task SqlServerAsync(string sql)
+    {
+        await using var connection = new SqlConnection(new SqlConnectionStringBuilder(_adminConnection) { InitialCatalog = "master" }.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new SqlCommand(sql, connection) { CommandTimeout = 300 };
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private static readonly SemaphoreSlim MySqlMigrations = new(1, 1);
+
+    /// <summary>
+    /// EF Core's migration lock on MySQL is one named lock for the whole server (GET_LOCK), and the MySQL driver waits
+    /// for it by blocking its thread. Test classes migrating at once then fill xUnit's threads with waiters while the
+    /// holder needs one of them to go on: the run hangs. Here the classes migrate in turn, waiting without a thread.
+    /// A shop's API is its own process and migrates on start as usual.
+    /// </summary>
+    private async Task MigrateMySqlAsync()
+    {
+        await MySqlMigrations.WaitAsync();
+        try
+        {
+            var options = new DbContextOptionsBuilder<AppDbContext>()
+                .UseMySQL(ConnectionString, mysql => mysql.MigrationsAssembly(DatabaseOptions.MigrationsAssemblyFor(DatabaseProvider.MySql)))
+                .UseSnakeCaseNamingConvention()
+                .Options;
+            await using var db = new AppDbContext(options);
+            await db.Database.MigrateAsync();
+        }
+        finally
+        {
+            MySqlMigrations.Release();
+        }
+    }
+
+    /// <summary>A statement on the MySQL server itself (no database selected).</summary>
+    private async Task MySqlAsync(string sql)
+    {
+        await using var connection = new MySqlConnection(new MySqlConnectionStringBuilder(_adminConnection) { Database = "" }.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand(sql, connection) { CommandTimeout = 300 };
+        await command.ExecuteNonQueryAsync();
+    }
+
     private static string ReadAdminConnection()
     {
-        var configuration = new ConfigurationBuilder()
-            .AddUserSecrets<ApiFactory>(optional: true)
-            .AddEnvironmentVariables()
-            .Build();
-
-        return configuration["IntegrationTests:AdminConnection"]
+        return Settings["IntegrationTests:AdminConnection"]
             ?? throw new InvalidOperationException(
-                "Integration tests need a PostgreSQL login with CREATEDB. Set IntegrationTests:AdminConnection with " +
+                "Integration tests need a database login that may create databases (PostgreSQL: CREATEDB). Set IntegrationTests:AdminConnection with " +
                 "'dotnet user-secrets set IntegrationTests:AdminConnection \"Host=...;Username=...;Password=...\" " +
                 "--project tests/OnlineShop.IntegrationTests' or the INTEGRATIONTESTS__ADMINCONNECTION environment variable.");
     }

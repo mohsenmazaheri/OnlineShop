@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using MySql.EntityFrameworkCore.Extensions;
 using OnlineShop.Application.Common;
 using OnlineShop.Domain.Accounting;
 using OnlineShop.Domain.Accounts;
@@ -28,7 +29,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     /// <summary>
     /// Filter for unique indexes so a soft-deleted row does not block reusing its value.
-    /// Column names are snake_case (<c>UseSnakeCaseNamingConvention</c>); the SQL is valid in PostgreSQL and SQLite.
+    /// Column names are snake_case (<c>UseSnakeCaseNamingConvention</c>); the SQL is valid in PostgreSQL and SQLite
+    /// (<see cref="SqlServerModel"/> rewrites it for SQL Server; <see cref="MySqlModel"/> replaces filtered indexes on MySQL).
     /// </summary>
     internal const string NotDeletedFilter = "is_deleted = false";
 
@@ -119,6 +121,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     {
         // Money columns: a fixed precision keeps every database provider consistent (no unbounded numeric).
         configurationBuilder.Properties<decimal>().HavePrecision(18, 2);
+        if (Database.IsSqlServer())
+            SqlServerModel.ConfigureConventions(configurationBuilder);
+        else if (Database.IsMySql())
+            MySqlModel.ConfigureConventions(configurationBuilder);
     }
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -142,6 +148,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         ConfigureSearch(builder);
         ConfigureContent(builder);
         ApplySoftDeleteQueryFilters(builder);
+        if (Database.IsSqlServer())
+            SqlServerModel.Adapt(builder);
+        else if (Database.IsMySql())
+            MySqlModel.Adapt(builder);
     }
 
     /// <summary>The SQL check that keeps the Kind column in sync with every <see cref="StockMovementKind"/> value.</summary>

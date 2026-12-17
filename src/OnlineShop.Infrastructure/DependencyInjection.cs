@@ -36,8 +36,8 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services, IConfiguration configuration, bool persistDataProtectionKeys = true)
     {
-        var databaseOptions = configuration.GetSection(DatabaseOptions.SectionName).Get<DatabaseOptions>()
-                              ?? new DatabaseOptions();
+        // Read when the first context is made, never here: a test host adds its configuration after registration.
+        services.AddOptions<DatabaseOptions>().Bind(configuration.GetSection(DatabaseOptions.SectionName));
 
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<AuditableEntityInterceptor>();
@@ -57,7 +57,7 @@ public static class DependencyInjection
                 ?? throw new InvalidOperationException(
                     $"Connection string '{DatabaseOptions.ConnectionStringName}' is missing. Set it with dotnet " +
                     "user-secrets (development) or the ConnectionStrings__Default environment variable.");
-            ConfigureProvider(options, databaseOptions.Provider, connectionString);
+            ConfigureProvider(options, sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.Provider, connectionString);
             options.UseSnakeCaseNamingConvention()
                 .AddInterceptors(
                     sp.GetRequiredService<AuditableEntityInterceptor>(), sp.GetRequiredService<SearchOutboxInterceptor>(),
@@ -72,8 +72,10 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddSingleton<Application.Feeds.ITorobTokens, Feeds.TorobTokens>();
         // PostgreSQL searches with full-text and trigrams; other databases keep the simple engine.
-        if (databaseOptions.Provider == DatabaseProvider.PostgreSql)
-            services.Replace(ServiceDescriptor.Scoped<Application.Search.IDatabaseProductSearch, Search.PostgresProductSearch>());
+        services.Replace(ServiceDescriptor.Scoped<Application.Search.IDatabaseProductSearch>(sp =>
+            sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.Provider == DatabaseProvider.PostgreSql
+                ? ActivatorUtilities.CreateInstance<Search.PostgresProductSearch>(sp)
+                : ActivatorUtilities.CreateInstance<Application.Search.SimpleProductSearch>(sp)));
 
         AddIdentityAndAuth(services, configuration);
         AddEmail(services, configuration);
@@ -297,6 +299,13 @@ public static class DependencyInjection
         {
             case DatabaseProvider.PostgreSql:
                 options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsAssembly(migrationsAssembly));
+                break;
+            case DatabaseProvider.SqlServer:
+                // No retrying execution strategy: the use cases open their own transactions (InTransactionAsync).
+                options.UseSqlServer(connectionString, sql => sql.MigrationsAssembly(migrationsAssembly));
+                break;
+            case DatabaseProvider.MySql:
+                options.UseMySQL(connectionString, mysql => mysql.MigrationsAssembly(migrationsAssembly));
                 break;
             default:
                 throw new NotSupportedException($"Database provider '{provider}' is not implemented yet.");

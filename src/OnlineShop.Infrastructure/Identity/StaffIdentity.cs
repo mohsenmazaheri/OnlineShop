@@ -77,7 +77,7 @@ public sealed class StaffIdentity(
         user.SuspendedUtc = suspended ? clock.GetUtcNow().UtcDateTime : null;
         user.LockoutEnabled = true;
         // Identity's lockout blocks every sign-in path (password, SMS code, provider, second step).
-        user.LockoutEnd = suspended ? DateTimeOffset.MaxValue : null;
+        user.LockoutEnd = suspended ? AppUser.LockedForGood : null;
         user.AccessFailedCount = 0;
         Ensure(await users.UpdateAsync(user), "update suspension");
         Ensure(await users.UpdateSecurityStampAsync(user), "renew security stamp");

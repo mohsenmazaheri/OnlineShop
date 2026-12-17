@@ -9,6 +9,8 @@ COPY src/OnlineShop.Domain/OnlineShop.Domain.csproj src/OnlineShop.Domain/
 COPY src/OnlineShop.Application/OnlineShop.Application.csproj src/OnlineShop.Application/
 COPY src/OnlineShop.Infrastructure/OnlineShop.Infrastructure.csproj src/OnlineShop.Infrastructure/
 COPY src/OnlineShop.Infrastructure.Migrations.PostgreSql/OnlineShop.Infrastructure.Migrations.PostgreSql.csproj src/OnlineShop.Infrastructure.Migrations.PostgreSql/
+COPY src/OnlineShop.Infrastructure.Migrations.SqlServer/OnlineShop.Infrastructure.Migrations.SqlServer.csproj src/OnlineShop.Infrastructure.Migrations.SqlServer/
+COPY src/OnlineShop.Infrastructure.Migrations.MySql/OnlineShop.Infrastructure.Migrations.MySql.csproj src/OnlineShop.Infrastructure.Migrations.MySql/
 COPY src/OnlineShop.Api/OnlineShop.Api.csproj src/OnlineShop.Api/
 RUN dotnet restore src/OnlineShop.Api/OnlineShop.Api.csproj
 

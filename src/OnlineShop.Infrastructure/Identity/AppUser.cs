@@ -8,6 +8,12 @@ namespace OnlineShop.Infrastructure.Identity;
 /// </summary>
 public class AppUser : IdentityUser
 {
+    /// <summary>
+    /// <see cref="IdentityUser.LockoutEnd"/> of an account locked for good (suspended or erased). Not
+    /// <see cref="DateTimeOffset.MaxValue"/>: its last fraction of a second rounds past the year 9999 in MySQL's datetime(6).
+    /// </summary>
+    public static readonly DateTimeOffset LockedForGood = new(9999, 12, 31, 0, 0, 0, TimeSpan.Zero);
+
     public string? DisplayName { get; set; }
 
     /// <summary>Locale for emails and SMS (one of the store locales).</summary>
