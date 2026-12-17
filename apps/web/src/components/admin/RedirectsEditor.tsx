@@ -9,6 +9,7 @@ import type { ErrorTexts } from "@/lib/account/problems";
 import type { components } from "@/lib/api/schema";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatDate } from "@/lib/i18n/format-date";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type RedirectView = components["schemas"]["RedirectView"];
 type ImportResult = components["schemas"]["ImportRedirectsResult"];
@@ -124,7 +125,7 @@ export function RedirectsEditor({ locale, texts, redirects, initialFrom }: Props
       {redirects.length === 0 ? (
         <p className="text-sm text-muted">{texts.redirectsEmpty}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <TableScroll label={texts.redirectsTitle}>
           <table className="w-full min-w-[36rem] text-sm">
             <thead className="text-xs text-muted">
               <tr>
@@ -158,7 +159,7 @@ export function RedirectsEditor({ locale, texts, redirects, initialFrom }: Props
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       <AddRedirect texts={texts} initialFrom={initialFrom} />
       <ImportRedirects texts={texts} />

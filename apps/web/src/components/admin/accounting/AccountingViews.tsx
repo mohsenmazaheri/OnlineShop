@@ -4,6 +4,7 @@ import type { JournalEntryView, JournalPage, TrialBalanceView } from "@/lib/acco
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatDate } from "@/lib/i18n/format-date";
 import { formatMoney, formatNumber } from "@/lib/i18n/format-money";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type Texts = Dictionary["admin"];
 
@@ -16,7 +17,7 @@ function day(date: string, locale: string): string {
 export function JournalTable({ locale, texts, page, currency }: { locale: string; texts: Texts; page: JournalPage; currency: string }) {
   if (page.items.length === 0) return <p className="text-sm text-muted">{texts.journalEmpty}</p>;
   return (
-    <div className="overflow-x-auto">
+    <TableScroll label={texts.navJournal}>
       <table className="w-full text-sm">
         <thead className="text-xs text-muted">
           <tr>
@@ -51,7 +52,7 @@ export function JournalTable({ locale, texts, page, currency }: { locale: string
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 
@@ -79,7 +80,7 @@ export function EntryDetails({ locale, texts, entry, currency }: { locale: strin
       )}
       {link(entry.reversesId, entry.reversesNumber, texts.entryReverses)}
       {link(entry.reversedById, entry.reversedByNumber, texts.entryReversedBy)}
-      <div className="overflow-x-auto">
+      <TableScroll label={texts.entryLines}>
         <table className="w-full text-sm">
           <caption className="sr-only">{texts.entryLines}</caption>
           <thead className="text-xs text-muted">
@@ -127,7 +128,7 @@ export function EntryDetails({ locale, texts, entry, currency }: { locale: strin
             </tr>
           </tfoot>
         </table>
-      </div>
+      </TableScroll>
     </div>
   );
 }
@@ -137,7 +138,7 @@ export function TrialBalanceTable({ locale, texts, trial }: { locale: string; te
   if (trial.rows.length === 0) return <p className="text-sm text-muted">{texts.trialEmpty}</p>;
   const money = (amount: number) => (amount === 0 ? "" : formatMoney(amount, trial.currency, locale));
   return (
-    <div className="overflow-x-auto">
+    <TableScroll label={texts.navTrialBalance}>
       <table className="w-full text-sm">
         <thead className="text-xs text-muted">
           <tr>
@@ -183,6 +184,6 @@ export function TrialBalanceTable({ locale, texts, trial }: { locale: string; te
           </tr>
         </tfoot>
       </table>
-    </div>
+    </TableScroll>
   );
 }

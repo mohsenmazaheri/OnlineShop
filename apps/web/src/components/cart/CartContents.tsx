@@ -83,7 +83,8 @@ export function CartContents({ cart, locale, money, approximate, texts, errors }
             const href = productPath(locale, line.number, line.slug);
             return (
               <li key={line.id} className="flex gap-3 p-3 sm:gap-4 sm:p-4">
-                <Link href={href} className="relative block h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-surface-muted sm:h-24 sm:w-24">
+                {/* The same address as the name beside it: for the mouse only, so keyboards and screen readers meet it once. */}
+                <Link href={href} tabIndex={-1} aria-hidden="true" className="relative block h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-surface-muted sm:h-24 sm:w-24">
                   {line.imageUrl && <Image src={imageVariant(line.imageUrl, 300)} alt="" width={96} height={96} unoptimized className="h-full w-full object-cover" />}
                 </Link>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">

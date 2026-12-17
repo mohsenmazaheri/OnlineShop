@@ -11,6 +11,7 @@ import type { ErrorTexts } from "@/lib/account/problems";
 import type { LedgerAccount } from "@/lib/account/session";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney } from "@/lib/i18n/format-money";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type Texts = Dictionary["admin"];
 type AccountType = LedgerAccount["type"];
@@ -121,7 +122,7 @@ export function AccountsEditor({ locale, texts, accounts, currency, canManage }:
   return (
     <div className="flex flex-col gap-3">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
-      <div className="overflow-x-auto">
+      <TableScroll label={texts.accountsTitle}>
         <table className="w-full text-sm">
           <thead className="text-start text-xs text-muted">
             <tr>
@@ -175,7 +176,7 @@ export function AccountsEditor({ locale, texts, accounts, currency, canManage }:
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       {canManage &&
         (editing === "new" ? (
           <AccountForm texts={texts} accounts={accounts} onDone={() => setEditing(null)} />

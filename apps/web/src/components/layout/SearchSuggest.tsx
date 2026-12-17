@@ -187,7 +187,7 @@ export function SearchSuggest({ locale, texts, money, defaultValue = "", classNa
               href={all.href}
               role="option"
               aria-selected={all.id === activeId}
-              className="mt-1 block rounded-lg border-t border-border px-2 py-2 font-medium text-primary hover:bg-surface-muted aria-selected:bg-primary/10"
+              className="mt-1 block rounded-lg border-t border-border px-2 py-2 font-medium text-primary hover:bg-surface-muted aria-selected:bg-primary/10 aria-selected:text-foreground"
             >
               {texts.suggestAll.replace("{query}", query.trim())}
             </a>

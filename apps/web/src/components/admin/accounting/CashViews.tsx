@@ -4,6 +4,7 @@ import type { CashPage, LedgerAccount } from "@/lib/account/session";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatDate } from "@/lib/i18n/format-date";
 import { formatMoney, formatNumber } from "@/lib/i18n/format-money";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type Texts = Dictionary["admin"];
 
@@ -40,7 +41,7 @@ export function CashTable({ locale, texts, page, currency }: { locale: string; t
   if (page.items.length === 0) return <p className="text-sm text-muted">{texts.cashEmpty}</p>;
   const money = (amount: number) => formatMoney(amount, currency, locale);
   return (
-    <div className="overflow-x-auto">
+    <TableScroll label={texts.navCash}>
       <table className="w-full min-w-[44rem] text-sm">
         <thead className="text-xs text-muted">
           <tr>
@@ -84,6 +85,6 @@ export function CashTable({ locale, texts, page, currency }: { locale: string; t
           })}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }

@@ -234,13 +234,16 @@ export function OrderDetails({ order, locale, texts, staff = false, invoiceHref,
                 <dd>{money(order.tax)}</dd>
               </div>
             )}
-            <div className="flex justify-between border-t border-border pt-2 text-base font-bold">
+            {/* The included-tax note belongs to the total (a <dl> holds only dt/dd groups). */}
+            <div className="flex flex-wrap justify-between gap-y-1.5 border-t border-border pt-2 text-base font-bold">
               <dt>{texts.total}</dt>
               <dd>{money(order.total)}</dd>
+              {order.taxRate > 0 && order.pricesIncludeTax && (
+                <dd className="w-full text-xs font-normal text-muted">
+                  {texts.taxIncluded.replace("{amount}", money(order.tax)).replace("{rate}", formatNumber(order.taxRate, locale))}
+                </dd>
+              )}
             </div>
-            {order.taxRate > 0 && order.pricesIncludeTax && (
-              <p className="text-xs text-muted">{texts.taxIncluded.replace("{amount}", money(order.tax)).replace("{rate}", formatNumber(order.taxRate, locale))}</p>
-            )}
             {order.refundedTotal > 0 && (
               <div className="flex justify-between text-sm">
                 <dt className="text-muted">{texts.refunded}</dt>

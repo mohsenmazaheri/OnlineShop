@@ -10,6 +10,7 @@ import type { JournalEntryView, LedgerAccount } from "@/lib/account/session";
 import { draftTotals, linesBody, todayIso, type DraftLine } from "@/lib/accounting/entry";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney } from "@/lib/i18n/format-money";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type Texts = Dictionary["admin"];
 
@@ -76,7 +77,7 @@ export function EntryEditor({ locale, texts, accounts, currency, entry }: Props)
         <FormField label={texts.entryDate} name="date" id="entry-date" type="date" dir="ltr" required defaultValue={entry?.date ?? todayIso()} onChange={() => setDirty(true)} />
         <FormField label={texts.entryDescription} name="description" id="entry-description" required maxLength={500} defaultValue={entry?.description} onChange={() => setDirty(true)} />
       </div>
-      <div className="overflow-x-auto">
+      <TableScroll label={texts.entryLines}>
         <table className="w-full min-w-[40rem] text-sm">
           <caption className="sr-only">{texts.entryLines}</caption>
           <thead className="text-xs text-muted">
@@ -139,7 +140,7 @@ export function EntryEditor({ locale, texts, accounts, currency, entry }: Props)
             </tr>
           </tfoot>
         </table>
-      </div>
+      </TableScroll>
       <div>
         <Button variant="secondary" size="sm" onClick={() => setLines((all) => [...all, empty()])}>
           {texts.entryAddLine}

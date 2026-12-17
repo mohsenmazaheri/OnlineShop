@@ -9,6 +9,7 @@ import type { components } from "@/lib/api/schema";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatDate } from "@/lib/i18n/format-date";
 import { formatNumber } from "@/lib/i18n/format-money";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type ActiveReservation = components["schemas"]["ActiveReservationView"];
 type Texts = Dictionary["admin"];
@@ -31,7 +32,7 @@ export function ReservationsList({ locale, texts, reservations, canManage }: Pro
   return (
     <div className="flex flex-col gap-3">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
-      <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+      <TableScroll label={texts.navReservations} className="rounded-2xl border border-border bg-surface">
         <table className="w-full min-w-[36rem] text-sm">
           <thead className="bg-surface-muted text-xs text-muted">
             <tr>
@@ -72,7 +73,7 @@ export function ReservationsList({ locale, texts, reservations, canManage }: Pro
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   );
 }

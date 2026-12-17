@@ -11,6 +11,7 @@ import type { DisplayCurrency } from "@/lib/currency/display";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { imageVariant } from "@/lib/media/image";
 import { CompareRemove } from "./CompareRemove";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type Props = {
   comparison: ProductComparison;
@@ -64,7 +65,7 @@ export function CompareTable({ comparison, locale, money, onlyDifferences, texts
         </p>
       )}
 
-      <div className="-mx-4 overflow-x-auto px-4">
+      <TableScroll label={texts.compare.title} className="-mx-4 px-4">
         <table className="w-max border-separate border-spacing-0 text-sm">
           <thead>
             <tr>
@@ -162,7 +163,7 @@ export function CompareTable({ comparison, locale, money, onlyDifferences, texts
             </tr>
           </tfoot>
         </table>
-      </div>
+      </TableScroll>
     </div>
   );
 }

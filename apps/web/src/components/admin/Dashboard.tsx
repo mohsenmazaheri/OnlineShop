@@ -147,7 +147,7 @@ export function DashboardPanel({ locale, texts, orderTexts, data }: Props) {
                 const body = (
                   <>
                     <span>{t.label}</span>
-                    <span className={`min-w-8 rounded-full px-2 py-0.5 text-center text-sm font-bold ${t.count > 0 ? "bg-primary/10 text-primary" : "text-muted"}`}>
+                    <span className={`min-w-8 rounded-full px-2 py-0.5 text-center text-sm font-bold ${t.count > 0 ? "bg-primary/10 text-foreground" : "text-muted"}`}>
                       {formatNumber(t.count, locale)}
                     </span>
                   </>

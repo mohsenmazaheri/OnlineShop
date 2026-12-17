@@ -19,7 +19,7 @@ export type BadgeTone = "neutral" | "primary" | "success" | "warning" | "danger"
 
 const tones: Record<BadgeTone, string> = {
   neutral: "bg-surface-muted text-muted",
-  primary: "bg-primary/10 text-primary",
+  primary: "bg-primary/10 text-foreground", // never primary text on its own tint (below 4.5:1 for some brand colours)
   success: "bg-success/10 text-success",
   warning: "bg-warning/10 text-warning",
   danger: "bg-danger/10 text-danger",

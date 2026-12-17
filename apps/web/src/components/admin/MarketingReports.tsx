@@ -5,6 +5,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatDate } from "@/lib/i18n/format-date";
 import { formatMoney, formatNumber, formatPercent } from "@/lib/i18n/format-money";
 import { nativeLanguageName } from "@/lib/i18n/display-names";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type Texts = Dictionary["admin"];
 
@@ -26,9 +27,9 @@ export function Panel({ title, children }: { title: string; children: ReactNode 
   );
 }
 
-function Table({ headers, children }: { headers: string[]; children: ReactNode }) {
+function Table({ label, headers, children }: { label: string; headers: string[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto">
+    <TableScroll label={label}>
       <table className="w-full text-sm">
         <thead>
           <tr className="text-xs text-muted">
@@ -41,7 +42,7 @@ function Table({ headers, children }: { headers: string[]; children: ReactNode }
         </thead>
         <tbody>{children}</tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 
@@ -69,7 +70,7 @@ export function ChannelReportView({ locale, texts, report }: { locale: string; t
         {report.channels.length === 0 ? (
           <p className="text-sm text-muted">{texts.analyticsEmpty}</p>
         ) : (
-          <Table headers={[texts.channelsChannel, texts.channelsOrders, texts.channelsPaid, texts.channelsSales, texts.channelsShare]}>
+          <Table label={report.firstTouch ? texts.channelsByFirst : texts.channelsByLast} headers={[texts.channelsChannel, texts.channelsOrders, texts.channelsPaid, texts.channelsSales, texts.channelsShare]}>
             {report.channels.map((c) => {
               const part = share(c.sales, report.sales);
               return (
@@ -99,7 +100,7 @@ export function ChannelReportView({ locale, texts, report }: { locale: string; t
         {report.campaigns.length === 0 ? (
           <p className="text-sm text-muted">{texts.channelsNoCampaigns}</p>
         ) : (
-          <Table headers={[texts.channelsSource, texts.channelsMedium, texts.channelsCampaign, texts.channelsOrders, texts.channelsPaid, texts.channelsSales]}>
+          <Table label={texts.channelsCampaigns} headers={[texts.channelsSource, texts.channelsMedium, texts.channelsCampaign, texts.channelsOrders, texts.channelsPaid, texts.channelsSales]}>
             {report.campaigns.map((c) => (
               <tr key={`${c.source}|${c.medium}|${c.campaign}|${c.channel}`} className="border-t border-border">
                 <td className={firstLabel}>
@@ -150,7 +151,7 @@ export function SearchTermsView({ locale, texts, report }: { locale: string; tex
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title={texts.searchNotFound}>
-          {report.notFound.length === 0 ? <p className="text-sm text-muted">{texts.analyticsEmpty}</p> : <Table headers={headers}>{rows(report.notFound)}</Table>}
+          {report.notFound.length === 0 ? <p className="text-sm text-muted">{texts.analyticsEmpty}</p> : <Table label={texts.searchNotFound} headers={headers}>{rows(report.notFound)}</Table>}
           <p className="text-xs text-muted">
             {texts.searchHint}{" "}
             <Link href={`/${locale}/admin/seo#synonyms`} className="text-primary underline">
@@ -159,7 +160,7 @@ export function SearchTermsView({ locale, texts, report }: { locale: string; tex
           </p>
         </Panel>
         <Panel title={texts.searchTop}>
-          {report.top.length === 0 ? <p className="text-sm text-muted">{texts.analyticsEmpty}</p> : <Table headers={headers}>{rows(report.top)}</Table>}
+          {report.top.length === 0 ? <p className="text-sm text-muted">{texts.analyticsEmpty}</p> : <Table label={texts.searchTop} headers={headers}>{rows(report.top)}</Table>}
         </Panel>
       </div>
     </div>

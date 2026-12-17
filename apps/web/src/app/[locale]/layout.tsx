@@ -6,6 +6,7 @@ import { CompareBar } from "@/components/compare/CompareBar";
 import { BottomNav, BottomNavBar } from "@/components/layout/BottomNav";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SkipLink } from "@/components/layout/SkipLink";
 import { getDictionary, type Dictionary } from "@/lib/i18n/dictionaries";
 import { directionOf, isLocale, supportedLocales, type Locale } from "@/lib/i18n/config";
 import { formatYear } from "@/lib/i18n/format-date";
@@ -121,12 +122,16 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         <Suspense fallback={null}>
           <StoreBrandingStyle />
         </Suspense>
+        <SkipLink label={dict.header.skipToContent} />
         <SiteHeader locale={locale} texts={dict.header} />
         {/*
           At least a screen tall (less the header): the footer streams in below the fold, so pages whose content arrives
           after it do not push it down in view (a layout shift).
         */}
-        <div className="flex min-h-[calc(100svh-6rem)] flex-1 flex-col">{children}</div>
+        {/* The skip link's target (it takes focus, without an outline: the content itself is what follows). */}
+        <div id="main" tabIndex={-1} className="flex min-h-[calc(100svh-6rem)] flex-1 flex-col focus:outline-none">
+          {children}
+        </div>
         <Suspense fallback={null}>
           <StoreFooter locale={locale} dict={dict} />
         </Suspense>

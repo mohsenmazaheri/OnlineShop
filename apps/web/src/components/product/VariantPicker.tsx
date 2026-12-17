@@ -58,7 +58,7 @@ export function VariantPicker({ axes, variants, money, locale, texts, number, ca
                     title={state === "soldOut" ? texts.soldOutOption : undefined}
                     onClick={() => setCurrent(selectVariant(variants, current, axis.code, option.code))}
                     className={`min-h-10 min-w-11 rounded-xl border px-3 text-sm font-medium ${
-                      state === "selected" ? "border-primary bg-primary/10 text-primary" : "border-border hover:border-primary"
+                      state === "selected" ? "border-primary bg-primary/10 text-foreground" : "border-border hover:border-primary"
                     } ${state === "soldOut" ? "text-muted line-through" : ""}`}
                   >
                     {option.value}

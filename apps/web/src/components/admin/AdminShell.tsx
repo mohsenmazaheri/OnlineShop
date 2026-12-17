@@ -22,7 +22,7 @@ function NavLink({ href, label, icon, active, compact }: { href: string; label: 
       href={href}
       aria-current={active ? "page" : undefined}
       className={`flex items-center gap-2 rounded-lg font-medium whitespace-nowrap ${compact ? "px-3 py-2" : "px-3 py-2.5"} ${
-        active ? "bg-primary/10 text-primary" : "text-muted hover:bg-background hover:text-foreground"
+        active ? "bg-primary/10 text-foreground ring-1 ring-primary" : "text-muted hover:bg-background hover:text-foreground"
       }`}
     >
       <Icon name={icon} size={18} />

@@ -10,6 +10,7 @@ import { redirectHref, type NotFoundRow } from "@/lib/admin/analytics";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatDate } from "@/lib/i18n/format-date";
 import { formatNumber } from "@/lib/i18n/format-money";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type Texts = Dictionary["admin"];
 
@@ -29,7 +30,7 @@ export function NotFoundList({ locale, texts, rows, canManage }: { locale: strin
   return (
     <div className="flex flex-col gap-3">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
-      <div className="overflow-x-auto">
+      <TableScroll label={texts.notFoundTitle}>
         <table className="w-full text-sm">
           <thead>
             <tr className="text-xs text-muted">
@@ -70,7 +71,7 @@ export function NotFoundList({ locale, texts, rows, canManage }: { locale: strin
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   );
 }

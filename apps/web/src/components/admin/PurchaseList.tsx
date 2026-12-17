@@ -5,6 +5,7 @@ import type { components } from "@/lib/api/schema";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatDate } from "@/lib/i18n/format-date";
 import { formatMoney, formatNumber } from "@/lib/i18n/format-money";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type ReceiptSummary = components["schemas"]["ReceiptSummary"];
 type ReceiptView = components["schemas"]["ReceiptView"];
@@ -53,7 +54,7 @@ export function PurchaseList({ locale, texts, receipts }: { locale: string; text
 export function ReceiptLines({ locale, texts, receipt }: { locale: string; texts: Texts; receipt: ReceiptView }) {
   const money = (amount: number) => formatMoney(amount, receipt.summary.currency, locale);
   return (
-    <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+    <TableScroll label={texts.purchaseLines} className="rounded-2xl border border-border bg-surface">
       <table className="w-full min-w-[32rem] text-sm">
         <thead className="bg-surface-muted text-xs text-muted">
           <tr>
@@ -80,6 +81,6 @@ export function ReceiptLines({ locale, texts, receipt }: { locale: string; texts
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }

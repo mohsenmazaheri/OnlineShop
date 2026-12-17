@@ -183,6 +183,13 @@ jobs:
         env:
           SEO_AUDIT_URL: http://localhost:3000
         run: npx vitest run src/lib/seo/audit/site-audit.test.ts --silent=false
+      - name: Accessibility audit (axe, WCAG 2.2 AA; storefront and admin, both themes and a phone; keyboard)
+        working-directory: apps/web
+        # The runner's installed Chrome (playwright-core downloads no browser); the demo admin of the Development API.
+        env:
+          A11Y_AUDIT_URL: http://localhost:3000
+          A11Y_DETAILS: "1"
+        run: npx vitest run src/lib/a11y/site-a11y.test.ts --silent=false
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@v4

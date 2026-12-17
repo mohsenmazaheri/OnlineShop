@@ -4,6 +4,7 @@ import type { components } from "@/lib/api/schema";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatDate } from "@/lib/i18n/format-date";
 import { formatNumber } from "@/lib/i18n/format-money";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type MovementPage = components["schemas"]["MovementPage"];
 type WarehouseView = components["schemas"]["WarehouseView"];
@@ -52,7 +53,7 @@ export function MovementList({ locale, texts, page, warehouses, filters }: Props
 
       <p className="text-sm text-muted">{texts.movementsCount.replace("{count}", formatNumber(page.total, locale))}</p>
 
-      <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+      <TableScroll label={texts.navMovements} className="rounded-2xl border border-border bg-surface">
         <table className="w-full min-w-[48rem] text-sm">
           <thead className="bg-surface-muted text-xs text-muted">
             <tr>
@@ -99,7 +100,7 @@ export function MovementList({ locale, texts, page, warehouses, filters }: Props
             )}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       {pages > 1 && (
         <nav aria-label={texts.pages} className="flex flex-wrap gap-1">

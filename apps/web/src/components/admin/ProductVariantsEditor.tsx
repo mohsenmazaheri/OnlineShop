@@ -10,6 +10,7 @@ import { refreshStorefront } from "@/lib/admin/refresh";
 import type { components } from "@/lib/api/schema";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { parseNumber } from "./ProductEditor";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type SpecChoice = components["schemas"]["SpecChoice"];
 type VariantsView = components["schemas"]["ProductVariantsView"];
@@ -185,7 +186,7 @@ export function ProductVariantsEditor({ locale, number, productSku, specs, produ
       )}
 
       {rows.length > 0 && (
-        <div className="overflow-x-auto">
+        <TableScroll label={texts.variantsTitle}>
           <table className="w-full min-w-[40rem] text-sm">
             <thead className="text-start text-xs text-muted">
               <tr>
@@ -226,7 +227,7 @@ export function ProductVariantsEditor({ locale, number, productSku, specs, produ
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       <div>

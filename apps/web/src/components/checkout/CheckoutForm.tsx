@@ -378,15 +378,16 @@ export function CheckoutForm({ locale, view, money, preferredCurrency: preferred
                 <dd>{format(quote.totals.tax)}</dd>
               </div>
             )}
-            <div className="flex justify-between border-t border-border pt-2 text-base font-bold">
+            {/* The included-tax note belongs to the total (a <dl> holds only dt/dd groups). */}
+            <div className="flex flex-wrap justify-between gap-y-1.5 border-t border-border pt-2 text-base font-bold">
               <dt>{texts.total}</dt>
               <dd>{format(quote.totals.total)}</dd>
+              {quote.totals.taxRate > 0 && quote.totals.pricesIncludeTax && (
+                <dd className="w-full text-xs font-normal text-muted">
+                  {texts.taxIncluded.replace("{rate}", new Intl.NumberFormat(locale).format(quote.totals.taxRate)).replace("{amount}", format(quote.totals.tax))}
+                </dd>
+              )}
             </div>
-            {quote.totals.taxRate > 0 && quote.totals.pricesIncludeTax && (
-              <p className="text-xs text-muted">
-                {texts.taxIncluded.replace("{rate}", new Intl.NumberFormat(locale).format(quote.totals.taxRate)).replace("{amount}", format(quote.totals.tax))}
-              </p>
-            )}
           </dl>
         )}
         <p className="text-xs text-muted">{texts.currencyNote.replace("{currency}", shown.code)}</p>

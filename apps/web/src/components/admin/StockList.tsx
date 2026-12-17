@@ -4,6 +4,7 @@ import { movementsHref, pageWindow } from "@/lib/admin/inventory";
 import type { components } from "@/lib/api/schema";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney, formatNumber } from "@/lib/i18n/format-money";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type StockPage = components["schemas"]["StockPage"];
 type Texts = Dictionary["admin"];
@@ -56,7 +57,7 @@ export function StockList({ locale, texts, page, search, onlyOut, onlyLow = fals
 
       <p className="text-sm text-muted">{texts.stockCount.replace("{count}", formatNumber(page.total, locale))}</p>
 
-      <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+      <TableScroll label={texts.navInventory} className="rounded-2xl border border-border bg-surface">
         <table className="w-full min-w-[36rem] text-sm">
           <thead className="bg-surface-muted text-start text-xs text-muted">
             <tr>
@@ -109,12 +110,12 @@ export function StockList({ locale, texts, page, search, onlyOut, onlyLow = fals
                   <td className="p-3 text-end tabular-nums">{row.averageCost === null ? "—" : money(row.averageCost)}</td>
                   <td className="p-3 text-end tabular-nums">{row.value === null ? "—" : money(row.value)}</td>
                   <td className="p-3 text-end">
-                    <span className="flex flex-col items-end gap-1 text-xs">
-                      <Link href={movementsHref(locale, { sku: row.sku })} className="text-primary underline-offset-2 hover:underline">
+                    <span className="flex flex-col items-end text-xs">
+                      <Link href={movementsHref(locale, { sku: row.sku })} className="inline-flex min-h-6 items-center text-primary underline-offset-2 hover:underline">
                         {texts.stockHistory}
                       </Link>
                       {canManage && (
-                        <Link href={`${base}?${new URLSearchParams({ sku: row.sku }).toString()}#move`} className="text-primary underline-offset-2 hover:underline">
+                        <Link href={`${base}?${new URLSearchParams({ sku: row.sku }).toString()}#move`} className="inline-flex min-h-6 items-center text-primary underline-offset-2 hover:underline">
                           {texts.stockMove}
                         </Link>
                       )}
@@ -132,7 +133,7 @@ export function StockList({ locale, texts, page, search, onlyOut, onlyLow = fals
             )}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       {pages > 1 && (
         <nav aria-label={texts.pages} className="flex flex-wrap gap-1">
