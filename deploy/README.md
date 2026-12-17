@@ -23,6 +23,63 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 | `SEO_ALLOW_INDEXING` | `false` (noindex, robots `Disallow: /`) | `true` |
 | `SITE_URL` | may be `http://` | `https://…` (enables HSTS) |
 
+## Backups
+
+The `backup` service makes a backup set every day at `BACKUP_TIME` (UTC, default 01:30), and at start when the last
+good one is more than a day old. A set is a folder in `BACKUP_DIR` (default `deploy/backups/`):
+
+| File | Holds |
+|---|---|
+| `database.dump` | the whole database (`pg_dump` custom format; Data Protection keys too, so sign-ins and signed links survive) |
+| `media.tar.gz` | the uploaded images and videos |
+| `manifest.txt` | last migration, number of tables and media files; for a pre-update set the images that were running |
+| `SHA256SUMS` | checksums of the two files |
+
+- **Every set is proven before it is kept** (the restore drill): it is restored into a scratch database
+  `<db>_verify`, compared with the manifest, and the scratch database is dropped. A set that fails is not kept.
+- Sets older than `BACKUP_KEEP_DAYS` (default 14) are removed; the newest three always stay.
+- `docker compose ps` shows the backup container **unhealthy** when the last good backup is more than 26 hours old;
+  `docker compose logs backup` says why.
+- **Copy the folder off the server** (rsync, rclone, the host's backup tool). Sets contain personal data: keep the
+  copies private and encrypted. The sets are readable by root only. Keep `deploy/.env` safe separately: it is
+  not in the sets.
+- More commands (from the repository root; `-p` / `--env-file` as for the shop):
+
+```bash
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env run --rm backup sh /scripts/backup.sh manual
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env run --rm backup sh /scripts/verify.sh <set>
+bash deploy/restore.sh --list
+```
+
+## Updates
+
+```bash
+bash deploy/update.sh                          # deploy/.env: pull REGISTRY/IMAGE_TAG
+bash deploy/update.sh --build                  # build from this checkout (after git pull)
+bash deploy/update.sh shops/a.env shops/b.env  # several shops, one after the other
+```
+
+For each shop: a verified backup set `…-pre-update` (with the running images), then the new images, `up -d` (the
+API applies its migrations on start), then a wait until the API answers `/health/ready` (`UPDATE_WAIT_SECONDS`,
+default 300). A failure stops the run, leaves the other shops alone and prints the command that puts the shop back.
+For a newer version set `IMAGE_TAG` in the env file first. Several shops on one host need their own
+`COMPOSE_PROJECT_NAME`, `WEB_PORT` and `BACKUP_DIR` in their env files.
+
+## Restoring
+
+```bash
+bash deploy/restore.sh --list
+bash deploy/restore.sh [--env-file deploy/.env] 20261217-013000-scheduled
+```
+
+It asks for the set name again, stops the API and web, replaces the database and media, and starts the shop. For a
+`…-pre-update` set it also starts the images that ran before that update (the new code may not run on the old
+database); the next `update.sh` pulls the new ones again. To move a shop to a new server: copy `deploy/.env` and a
+set into `BACKUP_DIR`, start the stack, then restore the set.
+
+The scripts need bash and Docker Compose (Linux; on Windows Git Bash or WSL). The plain `docker compose` commands
+above work in any shell.
+
 ## SQL Server or MySQL instead of PostgreSQL (optional)
 
 The same image runs on SQL Server 2019 or later (an existing server; the stack bundles only PostgreSQL). Create an
@@ -47,7 +104,8 @@ docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.override.ym
 - Searching uses a simpler database search on SQL Server: "did you mean" works, but a misspelt word finds nothing.
   For typo-tolerant results and large catalogues, add OpenSearch or Elasticsearch (below).
 - The bundled `db` container is then unused; it still starts, because the stack requires `POSTGRES_PASSWORD`.
-- Back up the SQL Server database with the server's own tools, together with the `media` volume.
+- The `backup` service is PostgreSQL only: back up the SQL Server database with the server's own tools, together with
+  the `media` volume.
 
 MySQL 8.4 or later (9.7 LTS is tested) works the same way with `Database__Provider: MySql` and
 `ConnectionStrings__Default: Server=mysql.example.com;Database=onlineshop;User ID=onlineshop;Password=...;SslMode=Required`.

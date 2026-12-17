@@ -61,6 +61,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         _ => new NpgsqlConnectionStringBuilder(_adminConnection) { Database = _databaseName }.ConnectionString,
     };
 
+    /// <summary>PostgreSQL: the database the admin login connects to for CREATE/DROP DATABASE.</summary>
+    public string MaintenanceDatabase => new NpgsqlConnectionStringBuilder(_adminConnection).Database ?? "postgres";
+
     /// <summary>Extra configuration for a test class (e.g. tight rate limits).</summary>
     protected virtual IReadOnlyDictionary<string, string?> ConfigurationOverrides => new Dictionary<string, string?>();
 

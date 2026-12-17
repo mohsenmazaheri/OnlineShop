@@ -81,3 +81,5 @@ docker-compose.override.yml
 
 # graphify knowledge graph: generated locally (graphify extract/update), rebuilt by local git hooks
 graphify-out/
+# Backup sets of a local compose stack (personal data)
+deploy/backups/
