@@ -17,7 +17,11 @@ public sealed class ZarinPalOptions
     public const string SandboxUrl = "https://sandbox.zarinpal.com";
 
     /// <summary>The merchant id (36 characters) from the ZarinPal panel; empty: ZarinPal is off.</summary>
-    [StringLength(36, MinimumLength = 36, ErrorMessage = "Payments:ZarinPal:MerchantId must be the 36-character merchant id.")]
+    /// <remarks>
+    /// A regular expression, not <c>StringLength</c>: it lets an empty value through, which is how the Docker stack passes
+    /// an unset merchant id (<c>${ZARINPAL_MERCHANT_ID:-}</c>); a length rule refused it and the API never started.
+    /// </remarks>
+    [RegularExpression("^.{36}$", ErrorMessage = "Payments:ZarinPal:MerchantId must be the 36-character merchant id.")]
     public string? MerchantId { get; set; }
 
     /// <summary>Use ZarinPal's sandbox (no money moves).</summary>

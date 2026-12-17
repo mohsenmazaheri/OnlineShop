@@ -47,17 +47,41 @@ the same images serve every shop.
 - Shipping methods and tax, discount codes, currencies and rates, branding (logo, colours, layout), staff and
   invitations with an audit log.
 
-Next: order management, PDF invoices and returns, then payment gateways (Stripe, PayPal, ZarinPal and others) and
-accounting. The full plan and every recorded decision are in [docs/ROADMAP.md](docs/ROADMAP.md) (Persian).
+**Orders, payments and accounting**
+- Order lifecycle with emails, SMS and browser notifications, messages with the customer, printable invoices with
+  gapless numbers, returns and refunds.
+- Payment gateways: ZarinPal, Mellat and Sadad (Iran), Stripe and PayPal; payments are confirmed on the server only.
+- Double-entry accounting: automatic entries for sales, refunds and stock, cash and bank, trial balance, profit and
+  loss, balance sheet and tax reports (Excel export).
+
+**Marketing**
+- The shop's own visit and sales statistics without cookies, sales by channel, search phrases, pages not found;
+  optional Google, Meta and Matomo tags after cookie consent; product feeds for Google, Meta, Torob and Emalls;
+  newsletter sign-up, wishlist price and stock alerts.
+
+**Operations**
+- Daily verified backups, one-command updates with an automatic backup and rollback, health checks.
+- Tested for performance (Lighthouse), accessibility (WCAG 2.2 AA) and security (OWASP Top 10, ZAP).
+
+The full plan and every recorded decision are in [docs/ROADMAP.md](docs/ROADMAP.md) (Persian); releases and their
+upgrade notes in [CHANGELOG.md](CHANGELOG.md).
+
+## Guides
+
+| For | English | فارسی |
+|---|---|---|
+| Customers | [Shopping guide](docs/user-guide/en.md) | [راهنمای خرید](docs/user-guide/fa.md) |
+| Shop staff | [Shop admin guide](docs/admin-guide/en.md) · [Legal guide](docs/admin-guide/legal.en.md) | [راهنمای مدیر فروشگاه](docs/admin-guide/fa.md) · [راهنمای قانونی](docs/admin-guide/legal.fa.md) |
+| Server administrators | [System administrator's guide](docs/sysadmin-guide/en.md) · [Email delivery](docs/sysadmin-guide/email.en.md) | [راهنمای مدیر سیستم](docs/sysadmin-guide/fa.md) · [ارسال ایمیل](docs/sysadmin-guide/email.fa.md) |
 
 ## Architecture
 
 ```
-src/       .NET Clean Architecture: Domain, Application, Infrastructure, Infrastructure.Migrations.{PostgreSql,SqlServer}, Api
+src/       .NET Clean Architecture: Domain, Application, Infrastructure, Infrastructure.Migrations.{PostgreSql,SqlServer,MySql}, Api
 apps/web/  Next.js storefront and admin panel (PWA)
 tests/     .NET unit (xUnit, SQLite) and integration tests (real PostgreSQL, SQL Server or MySQL)
-deploy/    Dockerfiles, docker-compose, nginx example
-docs/      roadmap, SEO/marketing design, screenshots
+deploy/    Dockerfiles, docker-compose, nginx example, backup, update and restore scripts
+docs/      guides, roadmap, SEO/marketing design, security checklist, screenshots
 ```
 
 - **Backend:** minimal APIs under `/api/v1`, business rules in Application services, EF Core code-first with one

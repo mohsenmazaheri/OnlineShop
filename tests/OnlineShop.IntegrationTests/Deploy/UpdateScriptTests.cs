@@ -28,8 +28,30 @@ public sealed class UpdateScriptTests : IDisposable
           *"cat /backups/"*) exit 1 ;;
           *" pull api web") exit "${STUB_PULL_EXIT:-0}" ;;
           *" exec -T web wget "*) exit "${STUB_READY_EXIT:-0}" ;;
-          *"config --images api") echo registry/api:1.1 ;;
-          *"config --images web") echo registry/web:1.1 ;;
+          # Like "docker compose config": services sorted, nested keys deeper; db's image must never be picked.
+          *" config")
+            cat <<'YAML'
+        name: shop-a
+        services:
+          api:
+            depends_on:
+              db:
+                condition: service_healthy
+            image: registry/onlineshop-api:1.1
+          backup:
+            image: postgres:18-alpine
+          db:
+            image: postgres:18-alpine
+          web:
+            depends_on:
+              api:
+                condition: service_started
+            image: registry/onlineshop-web:1.1
+        volumes:
+          db-data:
+            name: shop-a_db-data
+        YAML
+            ;;
         esac
         exit 0
         """;
@@ -137,8 +159,8 @@ public sealed class UpdateScriptTests : IDisposable
         [
             $"run --rm -T backup cat /backups/{PreUpdate}/manifest.txt", "stop api web",
             $"run --rm -T backup sh /scripts/restore.sh --replace {PreUpdate}",
-            "image inspect sha256:old-api", "config --images api", "image tag sha256:old-api registry/api:1.1",
-            "image inspect sha256:old-web", "config --images web", "image tag sha256:old-web registry/web:1.1",
+            "image inspect sha256:old-api", "config", "image tag sha256:old-api registry/onlineshop-api:1.1",
+            "image inspect sha256:old-web", "config", "image tag sha256:old-web registry/onlineshop-web:1.1",
             "up -d", "exec -T web wget -q -O /dev/null http://api:8080/health/ready",
         ], (await CallsAsync()).Select(Step));
     }

@@ -2,7 +2,8 @@
 
 Each shop is one copy of the stack in `docker-compose.yml`: PostgreSQL 18, the API and the web app.
 The same two images serve every shop; everything shop-specific lives in `deploy/.env`. Works on Linux and Windows
-hosts with Docker. (systemd / IIS guides without Docker follow in roadmap phase 12.)
+hosts with Docker. A step-by-step guide for operators (also without Docker, monitoring, email delivery):
+[docs/sysadmin-guide](../docs/sysadmin-guide/en.md) ([فارسی](../docs/sysadmin-guide/fa.md)).
 
 ## First start
 
@@ -12,8 +13,8 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 ```
 
 - The API applies database migrations and creates the roles and the first admin account on start.
-- Only the web container is published (`WEB_PORT`, default 3000). Put a TLS reverse proxy in front of it;
-  `nginx.conf` is an example (one canonical host, HTTP → HTTPS).
+- Only the web container is published (`WEB_PORT`, default 3000), on 127.0.0.1 (`WEB_BIND`). Put a TLS reverse proxy
+  in front of it; `nginx.conf` is an example (one canonical host, HTTP → HTTPS). Container logs are rotated (5 × 10 MB).
 - Health: `docker compose ps` (web has a healthcheck); the API answers `/health/live` and `/health/ready` inside the network.
 
 ## Test vs production instances
@@ -136,7 +137,12 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env --profile sea
 
 ## Images and Iran
 
-CI builds `onlineshop-api` and `onlineshop-web` and publishes them to GitHub Container Registry on every push to `main`.
+Releases are published to GitHub Container Registry as `ghcr.io/mohsenmazaheri/onlineshop-api` and `onlineshop-web`,
+tagged with the version (`1.0.0`), its minor line (`1.0`) and `latest` (the newest release). Every push to `main` is
+published as `main`, for testing only. Pin `IMAGE_TAG` to a version and raise it to update; what changed and what an
+operator must do is in [CHANGELOG.md](../CHANGELOG.md), how releases are made in [docs/RELEASING.md](../docs/RELEASING.md).
+
 Docker Hub and some registries are restricted from Iran: for an Iran-hosted shop, mirror the images to a registry that
-is reachable there and set `REGISTRY` / `IMAGE_TAG` in `.env` instead of building on the server. The same goes for the
-optional search engine (`SEARCH_IMAGE`); Elastic blocks downloads from Iran, so use OpenSearch there.
+is reachable there (keeping the names `onlineshop-api` and `onlineshop-web`) and set `REGISTRY` to it, instead of building
+on the server. The same goes for PostgreSQL (`POSTGRES_IMAGE`) and the optional search engine (`SEARCH_IMAGE`); Elastic
+blocks downloads from Iran, so use OpenSearch there.

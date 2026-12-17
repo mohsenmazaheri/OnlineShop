@@ -52,6 +52,11 @@ public sealed class ZarinPalGatewayTests
         Assert.False(Validator.TryValidateObject(wrong, new ValidationContext(wrong), [], validateAllProperties: true));
         var right = new ZarinPalOptions { MerchantId = Merchant };
         Assert.True(Validator.TryValidateObject(right, new ValidationContext(right), [], validateAllProperties: true));
+
+        // An unset merchant id arrives from docker compose as an empty string: ZarinPal is off, the API still starts.
+        var off = new ZarinPalOptions { MerchantId = "" };
+        Assert.True(Validator.TryValidateObject(off, new ValidationContext(off), [], validateAllProperties: true));
+        Assert.False(Gateway(merchant: "").Gateway.IsEnabled);
     }
 
     [Fact]
