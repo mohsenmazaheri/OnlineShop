@@ -9,11 +9,11 @@ images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
 one step at a time, mark the status there when a step is done. Done: phases 0, 2–11: 11a (page performance, Lighthouse CI), 11b (large catalogue), 11c (engine facets), 11d (SEO audit, real 404s) 11d2 (audit warnings: shipping/returns JSON-LD, page 404s), 11e (WCAG 2.2 AA, axe audit) and 11f (OWASP Top 10, ZAP
-baseline); phase 1 has a "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md)
+baseline); 12a (SQL Server). Phase 1 has a "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md)
 (acceptance checklist at its end). Security: [docs/SECURITY.md](docs/SECURITY.md) (OWASP Top 10 checklist; keep it current).
 
 Key decisions (details in the roadmap):
-- EF Core code-first, **one migrations project per provider** (PostgreSQL now, `snake_case`; SQL Server/MySQL later).
+- EF Core code-first, **one migrations project per provider** (PostgreSQL and SQL Server, `snake_case`; MySQL next).
   Provider-specific SQL stays in that provider's migrations/config.
 - Roles: one-person shop (`Admin` = everything) or staff roles `Manager`, `Warehouse`, `Accountant`. No multi-vendor.
 - Single-tenant (no `tenant_id`). B2C physical goods only (no POS, digital, B2B).
@@ -53,8 +53,8 @@ Key decisions (details in the roadmap):
 ## Layout and commands
 
 ```
-src/OnlineShop.{Domain,Application,Infrastructure,Api}, src/OnlineShop.Infrastructure.Migrations.PostgreSql
-tests/OnlineShop.UnitTests (xUnit, SQLite in-memory, TestHost) and .IntegrationTests (real PostgreSQL, db per class)
+src/OnlineShop.{Domain,Application,Infrastructure,Api}, src/OnlineShop.Infrastructure.Migrations.{PostgreSql,SqlServer}
+tests/OnlineShop.UnitTests (xUnit, SQLite in-memory, TestHost) and .IntegrationTests (real PostgreSQL or SQL Server, db per class)
 apps/web (Next.js: src/app/[locale], src/proxy.ts, src/lib, openapi/OnlineShop.Api.json → src/lib/api/schema.d.ts)
 deploy/ (Dockerfiles, docker-compose.yml, .env.example, nginx.conf)   docs/ (ROADMAP.md, SEO-MARKETING.md, images/ = README screenshots)
 Directory.Build.props (net10.0, warnings = errors), Directory.Packages.props (central versions), dotnet-tools.json
@@ -66,12 +66,14 @@ dotnet test OnlineShop.sln [--filter "FullyQualifiedName~X"]
 dotnet run --project src/OnlineShop.Api [--launch-profile "API + web"]   # :5087, migrates the dev DB
 dotnet tool run dotnet-ef migrations add <Name> --project src/OnlineShop.Infrastructure.Migrations.PostgreSql --startup-project src/OnlineShop.Api
 dotnet tool run dotnet-ef migrations has-pending-model-changes --project src/OnlineShop.Infrastructure.Migrations.PostgreSql --startup-project src/OnlineShop.Api
+# SQL Server: the same two commands with ...Migrations.SqlServer, after (Git Bash; `--` arguments do not reach the app)
+export Database__Provider=SqlServer ConnectionStrings__Default="Server=localhost;Database=onlineshop_design;Integrated Security=true;TrustServerCertificate=true"
 # apps/web (Node at C:\Program Files\nodejs; add to PATH in Git Bash)
 npm run dev | test | lint | typecheck | build | gen:api
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 ```
 
-After a model change: migration + `has-pending-model-changes` reports none. After an API contract change: build,
+After a model change: a migration **for each provider** + `has-pending-model-changes` reports none for each. After an API contract change: build,
 `npm run gen:api`, commit `openapi/*.json` and `schema.d.ts` (CI checks both).
 
 ## Local environment (this machine)
@@ -93,6 +95,9 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   `API_INTERNAL_URL=http://localhost:5300` (or move the web port with `Store__PublicUrl` set to it).
 - Browser pane: no service workers (test PWA in a real browser); while hidden, `<Suspense>` content stays unrevealed
   (use `curl`). `.claude/launch.json`: `api` (5087), `web` (3000).
+- SQL Server 2019 Enterprise runs here (`MSSQLSERVER`, Windows authentication, no password). Integration tests on it:
+  `INTEGRATIONTESTS__PROVIDER=SqlServer INTEGRATIONTESTS__ADMINCONNECTION="Server=localhost;Integrated Security=true;
+  TrustServerCertificate=true"` (creates and drops `onlineshop_it_*`). No MySQL installed.
 - No OpenSearch/Elasticsearch installed. To test against them, run the official Windows zips (security off, 127.0.0.1,
   9200/9201 as in CI) with `-Djdk.net.unixdomain.tmpdir=` a folder **outside AppData**: MSIX virtualizes AppData, so
   AF_UNIX connects there fail ("Invalid argument") and the JVM cannot start.
@@ -104,6 +109,15 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
 
 - `UseSnakeCaseNamingConvention()`; Identity tables `users`, `roles`, … Raw SQL fragments are snake_case and valid in
   PostgreSQL **and** SQLite (`is_deleted = false`).
+- **SQL Server** (12a, `Database:Provider=SqlServer`): `SqlServerModel` adapts the model only on SQL Server (the PostgreSQL
+  model never changes): every text column `Latin1_General_100_BIN2` (exact comparison like PostgreSQL; the usual
+  collations ignore case and the Persian half-space), `= false/true` in index filters and checks → `= 0/1`, and unique
+  filtered indexes get `col IS NOT NULL` for nullable columns (SQL Server treats NULLs as equal). Statements written
+  by hand need a SQL Server form where the syntax differs (`VisitCounter`: MERGE … WITH (HOLDLOCK) instead of ON
+  CONFLICT; branch on `db.Database.IsSqlServer()`). Search on SQL Server is `SimpleProductSearch` (no typo tolerance)
+  unless an external engine is set. The provider is read through `IOptions<DatabaseOptions>` when the first context is
+  made (a test host adds its configuration after registration). Integration tests: `IntegrationTests:Provider`
+  (PostgreSql default, SqlServer); PostgreSQL-only assertions sit under `ApiFactory.OnPostgreSql`.
 - `BaseEntity`: Guid v7 `Id`, `CreatedUtc`, `ModifiedUtc?`, `IsDeleted` (`AuditableEntityInterceptor`). `Remove()` =
   soft delete + global filter (`IgnoreQueryFilters()`); unique indexes `.HasFilter(NotDeletedFilter)`. Ids exist before
   saving, so **add new children to their DbSet explicitly** or EF treats them as existing rows (FK error).

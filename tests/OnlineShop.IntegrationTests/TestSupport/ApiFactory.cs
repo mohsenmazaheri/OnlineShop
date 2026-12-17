@@ -4,21 +4,36 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OnlineShop.Application.Notifications;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
+using OnlineShop.Infrastructure.Persistence;
 
 namespace OnlineShop.IntegrationTests.TestSupport;
 
 /// <summary>
-/// Runs the real API against a fresh PostgreSQL database that is created for the test class and dropped afterwards.
+/// Runs the real API against a fresh database that is created for the test class and dropped afterwards.
 /// The server comes from <c>IntegrationTests:AdminConnection</c> (user-secrets locally) or the
-/// <c>INTEGRATIONTESTS__ADMINCONNECTION</c> environment variable (CI); that login needs CREATEDB.
+/// <c>INTEGRATIONTESTS__ADMINCONNECTION</c> environment variable (CI); that login may create databases.
+/// <c>IntegrationTests:Provider</c> picks the database (PostgreSql by default, or SqlServer); the same tests run on each.
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly string _databaseName;
     private readonly bool _keepDatabase;
+    private static readonly IConfiguration Settings = new ConfigurationBuilder()
+        .AddUserSecrets<ApiFactory>(optional: true)
+        .AddEnvironmentVariables()
+        .Build();
+
     private readonly string _adminConnection = ReadAdminConnection();
+
+    /// <summary>The database these tests run on (<c>IntegrationTests:Provider</c>).</summary>
+    public static DatabaseProvider Provider { get; } =
+        Enum.Parse<DatabaseProvider>(Settings["IntegrationTests:Provider"] ?? nameof(DatabaseProvider.PostgreSql), ignoreCase: true);
+
+    /// <summary>Tests of PostgreSQL-only features (full-text and trigram search) return at once on other databases.</summary>
+    public static bool OnPostgreSql => Provider == DatabaseProvider.PostgreSql;
 
     public ApiFactory()
         : this(null)
@@ -37,13 +52,22 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         _keepDatabase = keptDatabase is not null;
     }
 
-    public string ConnectionString => new NpgsqlConnectionStringBuilder(_adminConnection) { Database = _databaseName }.ConnectionString;
+    public string ConnectionString => Provider == DatabaseProvider.SqlServer
+        ? new SqlConnectionStringBuilder(_adminConnection) { InitialCatalog = _databaseName }.ConnectionString
+        : new NpgsqlConnectionStringBuilder(_adminConnection) { Database = _databaseName }.ConnectionString;
 
     /// <summary>Extra configuration for a test class (e.g. tight rate limits).</summary>
     protected virtual IReadOnlyDictionary<string, string?> ConfigurationOverrides => new Dictionary<string, string?>();
 
     public async Task InitializeAsync()
     {
+        if (Provider == DatabaseProvider.SqlServer)
+        {
+            await SqlServerAsync(_keepDatabase
+                ? $"IF DB_ID(N'{_databaseName}') IS NULL CREATE DATABASE [{_databaseName}]"
+                : $"CREATE DATABASE [{_databaseName}]");
+            return;
+        }
         await using var connection = new NpgsqlConnection(_adminConnection);
         await connection.OpenAsync();
         if (_keepDatabase)
@@ -60,6 +84,13 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     async Task IAsyncLifetime.DisposeAsync()
     {
         await base.DisposeAsync();
+        if (Provider == DatabaseProvider.SqlServer)
+        {
+            SqlConnection.ClearAllPools();
+            if (!_keepDatabase)
+                await SqlServerAsync($"ALTER DATABASE [{_databaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_databaseName}]");
+            return;
+        }
         NpgsqlConnection.ClearAllPools();
         if (_keepDatabase)
             return;
@@ -82,6 +113,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             var settings = new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Default"] = ConnectionString,
+                ["Database:Provider"] = Provider.ToString(),
                 ["Database:MigrateOnStartup"] = "true",
                 ["Store:Name"] = "Test Shop",
                 // Never call the internet from tests.
@@ -118,16 +150,20 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Emails the API sent during this test class.</summary>
     public CapturingEmailSender Emails { get; } = new();
 
+    /// <summary>A statement on the SQL Server instance itself (master), with time for a drop on a busy machine.</summary>
+    private async Task SqlServerAsync(string sql)
+    {
+        await using var connection = new SqlConnection(new SqlConnectionStringBuilder(_adminConnection) { InitialCatalog = "master" }.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new SqlCommand(sql, connection) { CommandTimeout = 300 };
+        await command.ExecuteNonQueryAsync();
+    }
+
     private static string ReadAdminConnection()
     {
-        var configuration = new ConfigurationBuilder()
-            .AddUserSecrets<ApiFactory>(optional: true)
-            .AddEnvironmentVariables()
-            .Build();
-
-        return configuration["IntegrationTests:AdminConnection"]
+        return Settings["IntegrationTests:AdminConnection"]
             ?? throw new InvalidOperationException(
-                "Integration tests need a PostgreSQL login with CREATEDB. Set IntegrationTests:AdminConnection with " +
+                "Integration tests need a database login that may create databases (PostgreSQL: CREATEDB). Set IntegrationTests:AdminConnection with " +
                 "'dotnet user-secrets set IntegrationTests:AdminConnection \"Host=...;Username=...;Password=...\" " +
                 "--project tests/OnlineShop.IntegrationTests' or the INTEGRATIONTESTS__ADMINCONNECTION environment variable.");
     }

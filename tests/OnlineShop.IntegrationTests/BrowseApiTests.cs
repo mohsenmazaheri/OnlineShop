@@ -7,6 +7,7 @@ using OnlineShop.Application.Accounts;
 using OnlineShop.Application.Catalog.Admin;
 using OnlineShop.Application.Catalog.Browse;
 using OnlineShop.Application.Search;
+using OnlineShop.IntegrationTests.TestSupport;
 
 namespace OnlineShop.IntegrationTests;
 
@@ -102,15 +103,19 @@ public sealed class BrowseApiTests(CatalogAdminApiTests.AdminFactory factory) : 
         var prefix = await ReadAsync<BrowseResult>(await visitor.GetAsync($"/api/v1/catalog/browse?q={word[..7]}&locale=en"));
         Assert.Equal(2, prefix.Total);
 
-        var typo = word[..3] + word[4] + word[3] + word[5..];
-        var tolerant = await ReadAsync<BrowseResult>(await visitor.GetAsync($"/api/v1/catalog/browse?q={typo}&locale=en"));
-        Assert.Contains(tolerant.Items, i => i.Name == $"{word} lamp");
+        // Typos and "did you mean" come from PostgreSQL's trigram indexes; other databases search exact words.
+        if (ApiFactory.OnPostgreSql)
+        {
+            var typo = word[..3] + word[4] + word[3] + word[5..];
+            var tolerant = await ReadAsync<BrowseResult>(await visitor.GetAsync($"/api/v1/catalog/browse?q={typo}&locale=en"));
+            Assert.Contains(tolerant.Items, i => i.Name == $"{word} lamp");
 
-        // A misspelt word that only the keywords know finds nothing; the closest known word is offered (without the comma).
-        var misspelt = place[..4] + place[5] + place[4] + place[6..];
-        var offered = await ReadAsync<BrowseResult>(await visitor.GetAsync($"/api/v1/catalog/browse?q={misspelt}&locale=en"));
-        Assert.Equal(0, offered.Total);
-        Assert.Equal(place, offered.Search?.DidYouMean);
+            // A misspelt word that only the keywords know finds nothing; the closest known word is offered (without the comma).
+            var misspelt = place[..4] + place[5] + place[4] + place[6..];
+            var offered = await ReadAsync<BrowseResult>(await visitor.GetAsync($"/api/v1/catalog/browse?q={misspelt}&locale=en"));
+            Assert.Equal(0, offered.Total);
+            Assert.Equal(place, offered.Search?.DidYouMean);
+        }
 
         var suggestions = await ReadAsync<SearchSuggestions>(await visitor.GetAsync($"/api/v1/catalog/suggest?q={word[..6]}&locale=en"));
         Assert.Contains(suggestions.Products, p => p.Name == $"{word} lamp");

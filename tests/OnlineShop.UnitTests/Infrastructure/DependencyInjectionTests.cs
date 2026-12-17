@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Common;
 using OnlineShop.Infrastructure;
@@ -56,21 +57,39 @@ public sealed class DependencyInjectionTests
             DatabaseOptions.MigrationsAssemblyFor(DatabaseProvider.PostgreSql));
     }
 
-    [Theory]
-    [InlineData(DatabaseProvider.SqlServer)]
-    [InlineData(DatabaseProvider.MySql)]
-    public void Planned_providers_fail_clearly_until_implemented(DatabaseProvider provider)
+    [Fact]
+    public void SqlServer_migrations_live_in_their_own_assembly()
     {
-        var ex = Assert.Throws<NotSupportedException>(() => DatabaseOptions.MigrationsAssemblyFor(provider));
-
-        Assert.Contains("PostgreSql", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(typeof(OnlineShop.Infrastructure.Migrations.SqlServer.Migrations.InitialCreate).Assembly.GetName().Name,
+            DatabaseOptions.MigrationsAssemblyFor(DatabaseProvider.SqlServer));
     }
 
-    private static ServiceProvider Build(bool withConnectionString)
+    [Fact]
+    public void The_planned_provider_fails_clearly_until_implemented()
     {
-        var settings = new Dictionary<string, string?> { ["Database:Provider"] = "PostgreSql" };
+        var ex = Assert.Throws<NotSupportedException>(() => DatabaseOptions.MigrationsAssemblyFor(DatabaseProvider.MySql));
+
+        Assert.Contains("SqlServer", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SqlServer_is_configured_from_the_provider_setting()
+    {
+        using var services = Build(withConnectionString: true, DatabaseProvider.SqlServer);
+        using var scope = services.CreateScope();
+
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        Assert.True(db.Database.IsSqlServer());
+    }
+
+    private static ServiceProvider Build(bool withConnectionString, DatabaseProvider provider = DatabaseProvider.PostgreSql)
+    {
+        var settings = new Dictionary<string, string?> { ["Database:Provider"] = provider.ToString() };
         if (withConnectionString)
-            settings["ConnectionStrings:Default"] = "Host=localhost;Database=never_opened;Username=test";
+            settings["ConnectionStrings:Default"] = provider == DatabaseProvider.SqlServer
+                ? "Server=localhost;Database=never_opened;Integrated Security=true"
+                : "Host=localhost;Database=never_opened;Username=test";
 
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         return new ServiceCollection()

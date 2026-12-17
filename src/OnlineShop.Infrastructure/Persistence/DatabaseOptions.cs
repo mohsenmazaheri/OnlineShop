@@ -19,7 +19,8 @@ public sealed class DatabaseOptions
     public static string MigrationsAssemblyFor(DatabaseProvider provider) => provider switch
     {
         DatabaseProvider.PostgreSql => "OnlineShop.Infrastructure.Migrations.PostgreSql",
+        DatabaseProvider.SqlServer => "OnlineShop.Infrastructure.Migrations.SqlServer",
         _ => throw new NotSupportedException(
-            $"Database provider '{provider}' is planned (roadmap phase 12) but not implemented yet. Use PostgreSql.")
+            $"Database provider '{provider}' is planned (roadmap phase 12) but not implemented yet. Use PostgreSql or SqlServer.")
     };
 }
