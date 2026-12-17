@@ -19,7 +19,15 @@ case $BACKUP_KEEP_MIN in '' | *[!0-9]*) fail "BACKUP_KEEP_MIN must be a number" 
 # Backup set names: the UTC time it was made and a label, e.g. 20261217-013000-scheduled.
 is_set_name() { echo "$1" | grep -Eq '^[0-9]{8}-[0-9]{6}-[a-z-]+$'; }
 
-set_names() { [ -d "$BACKUP_DIR" ] && ls -1 "$BACKUP_DIR" | grep -E '^[0-9]{8}-[0-9]{6}-[a-z-]+$' || true; }
+# The set names in BACKUP_DIR, oldest first (a glob sorts them; names sort as time).
+set_names() {
+    for _set_path in "$BACKUP_DIR"/*; do
+        _set_name=${_set_path##*/}
+        if [ -d "$_set_path" ] && is_set_name "$_set_name"; then
+            echo "$_set_name"
+        fi
+    done
+}
 
 # A set's folder from its name (sets live in BACKUP_DIR; names are made by backup.sh).
 set_dir() {
