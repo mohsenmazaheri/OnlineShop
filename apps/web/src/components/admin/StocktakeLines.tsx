@@ -3,6 +3,7 @@ import { pageWindow, signedQuantity, stocktakeFilters, stocktakeHref, type Stock
 import type { components } from "@/lib/api/schema";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatNumber } from "@/lib/i18n/format-money";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type StocktakeView = components["schemas"]["StocktakeView"];
 type Texts = Dictionary["admin"];
@@ -43,7 +44,7 @@ export function StocktakeLines({ locale, texts, stocktake, filter, search }: Pro
         </button>
       </form>
 
-      <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+      <TableScroll label={texts.stocktakeLinesTitle} className="rounded-2xl border border-border bg-surface">
         <table className="w-full min-w-[36rem] text-sm">
           <thead className="bg-surface-muted text-xs text-muted">
             <tr>
@@ -84,7 +85,7 @@ export function StocktakeLines({ locale, texts, stocktake, filter, search }: Pro
             )}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       {pages > 1 && (
         <nav aria-label={texts.pages} className="flex flex-wrap gap-1">

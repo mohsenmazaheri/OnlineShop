@@ -7,6 +7,7 @@ import { formatNumber } from "@/lib/i18n/format-money";
 import { listSearch, type ListFilters } from "@/lib/messages/messages";
 import { formatOrderNumber } from "@/lib/orders/format";
 import { ContactReplyForm, ContactStatusButton, SubscriberDeleteButton } from "./MessageActions";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type Texts = Dictionary["messages"];
 
@@ -171,7 +172,7 @@ export function SubscriberList({ locale, texts, page, filters, canManage, langua
       {page.items.length === 0 ? (
         <p className="text-sm text-muted">{t.newsletterEmpty}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <TableScroll label={t.newsletterTitle}>
           <table className="w-full text-sm">
             <thead className="text-start text-xs text-muted">
               <tr>
@@ -202,7 +203,7 @@ export function SubscriberList({ locale, texts, page, filters, canManage, langua
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       <Pager texts={t} locale={locale} path={`/${locale}/admin/newsletter`} filters={filters} page={page.page} total={page.total} pageSize={page.pageSize} />
     </div>

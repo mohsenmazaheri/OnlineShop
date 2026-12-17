@@ -8,7 +8,7 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–10, 11a (page performance, Lighthouse CI), 11b (large catalogue), 11c (engine facets), 11d (SEO audit, real 404s) and 11d2 (audit warnings: shipping/returns JSON-LD, page 404s); phase 1 has a
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–10, 11a (page performance, Lighthouse CI), 11b (large catalogue), 11c (engine facets), 11d (SEO audit, real 404s) 11d2 (audit warnings: shipping/returns JSON-LD, page 404s) and 11e (WCAG 2.2 AA, axe audit); phase 1 has a
 "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
 
 Key decisions (details in the roadmap):
@@ -449,6 +449,16 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   non-pickup methods for the shop's shipping countries, `SalesSettings.ReturnDays`; web `lib/seo/offer-terms.ts`, cost per
   item = `CheckoutPricing.ShippingCost` rule, converted like the price; cache tag `store`, cleared by the shipping page).
   `/admin/seo` lists long product titles (`TitleReportService`, > 60 characters with the shop name, indexed languages).
+- **Accessibility** (11e, WCAG 2.2 AA): `lib/a11y/site-a11y.test.ts` runs axe (`@axe-core/playwright`, `playwright-core` with
+  the installed Chrome, `A11Y_BROWSER`) on every kind of storefront page, the account pages and every admin section
+  (signed in as the demo admin) in light, dark and a phone view, plus opened states (header menus, search suggestions,
+  cart/checkout with an item) and keyboard checks (skip link first, visible focus, no trap); only with `A11Y_AUDIT_URL`
+  (`A11Y_DETAILS=1` lists every element), in the CI `lighthouse` job. Pages lists in `lib/a11y/audit.ts` (admin = every
+  `adminSections` entry). Rules: `SkipLink` → layout `#main`; a wide table goes in `TableScroll` (named focusable
+  region); `<dl>` holds only dt/dd groups (a note is another `<dd>`); a link that repeats the one beside it (card image)
+  is `tabIndex={-1} aria-hidden`; targets ≥ 24px; heading levels never skip (`sr-only` headings where needed); tabs
+  follow the WAI-ARIA pattern (one Tab stop, arrows in reading order: `LoginTabs`). `.tint` text contrast is tested
+  from `globals.css` (`lib/a11y/contrast.ts`).
 
 ## Commits
 

@@ -73,6 +73,9 @@ describe("ProductListing", () => {
   it("offers facets as nofollow links with counts, disables empty ones and keeps other filters in range forms", () => {
     render_(result());
     const aside = screen.getByRole("complementary", { name: en.listing.filters });
+    // Heading outline: the page h1, then a filters h2, then one h3 per filter (no skipped level).
+    expect(within(aside).getByRole("heading", { level: 2, name: en.listing.filters })).toBeTruthy();
+    expect(within(aside).getAllByRole("heading", { level: 3 }).length).toBeGreaterThan(0);
 
     const orvia = within(aside).getByRole("link", { name: /Orvia/ });
     expect(orvia.getAttribute("rel")).toBe("nofollow");

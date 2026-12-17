@@ -14,6 +14,7 @@ import { periodLabel } from "@/lib/accounting/reports";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatDate } from "@/lib/i18n/format-date";
 import { formatMoney, formatNumber } from "@/lib/i18n/format-money";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type Texts = Dictionary["admin"];
 
@@ -63,13 +64,13 @@ function StatementRows({ locale, lines, money, ledgerSearch }: { locale: string;
 
 function Table({ caption, head, children }: { caption: string; head: ReactNode; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto">
+    <TableScroll label={caption}>
       <table className="w-full text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="text-xs text-muted">{head}</thead>
         <tbody>{children}</tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 

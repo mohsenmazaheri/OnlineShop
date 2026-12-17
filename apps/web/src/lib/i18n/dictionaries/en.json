@@ -36,6 +36,7 @@
     "home": "Back to the home page"
   },
   "header": {
+    "skipToContent": "Skip to main content",
     "signIn": "Sign in | Register",
     "myAccount": "My account",
     "theme": "Theme",

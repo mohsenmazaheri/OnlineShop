@@ -4,6 +4,7 @@ import { auditActions, auditSearch, entityName, type AuditFilters } from "@/lib/
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatDate } from "@/lib/i18n/format-date";
 import { formatNumber } from "@/lib/i18n/format-money";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 type Texts = Dictionary["admin"];
 
@@ -117,7 +118,7 @@ export function ChangeLog({ locale, texts, filters, page, path }: { locale: stri
                   {[e.request, e.request?.includes(e.entityId) ? null : e.entityId].filter(Boolean).join(" · ")}
                 </p>
                 {e.changes.length > 0 && (
-                  <div className="overflow-x-auto">
+                  <TableScroll label={texts.navChangeLog}>
                     <table className="w-full">
                       <thead className="text-muted">
                         <tr>
@@ -142,7 +143,7 @@ export function ChangeLog({ locale, texts, filters, page, path }: { locale: stri
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </TableScroll>
                 )}
               </div>
             </details>

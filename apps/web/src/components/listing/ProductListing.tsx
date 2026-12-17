@@ -36,12 +36,17 @@ export function ProductListing({ locale, dict, result, basePath, params, money }
 
   return (
     <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
+      {/* A heading between the page title (h1) and each filter (h3), for screen-reader heading navigation. */}
       <aside className="hidden lg:block" aria-label={texts.filters}>
+        <h2 className="sr-only">{texts.filters}</h2>
         {facets}
       </aside>
       <details className="rounded-2xl border border-border bg-surface lg:hidden">
         <summary className="cursor-pointer p-3 font-medium">{texts.filters}</summary>
-        <div className="border-t border-border p-3">{facets}</div>
+        <div className="border-t border-border p-3">
+          <h2 className="sr-only">{texts.filters}</h2>
+          {facets}
+        </div>
       </details>
 
       <div className="flex min-w-0 flex-col gap-4">

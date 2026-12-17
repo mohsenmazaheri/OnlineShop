@@ -145,7 +145,7 @@ body {
  */
 .tint {
   background: color-mix(in srgb, var(--tint) 13%, var(--surface));
-  color: color-mix(in srgb, var(--tint) 75%, var(--foreground));
+  color: color-mix(in srgb, var(--tint) 60%, var(--foreground)); /* ≥ 4.5:1 on its background in both themes (tested) */
 }
 .tint-0 { --tint: #0f766e; }
 .tint-1 { --tint: #d97706; }
