@@ -56,7 +56,8 @@ for pair in "${pairs[@]}"; do
     service=${pair%%=*}
     id=${pair#*=}
     if docker image inspect "$id" >/dev/null 2>&1; then
-        ref=$(compose config --images "$service" | head -n 1 | tr -d '\r')
+        ref=$(service_image "$service")
+        [[ -n $ref ]] || die "no image for $service in $compose_file"
         say "$service: back to the image of $set"
         docker image tag "$id" "$ref"
     else

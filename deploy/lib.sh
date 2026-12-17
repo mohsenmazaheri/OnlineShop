@@ -37,6 +37,16 @@ running_images() {
     echo "$images"
 }
 
+# The image reference compose starts for one service, read from the resolved compose file. Never
+# "compose config --images <service>": that also lists the images of the services it depends on (api → db), and
+# tagging an old API image as the PostgreSQL image breaks the database container.
+service_image() {
+    compose config | tr -d '\r' | awk -v service="$1" '
+        /^[^ ]/ { in_services = ($0 == "services:"); next }
+        in_services && /^  [^ ]/ { current = $1; sub(/:$/, "", current); next }
+        in_services && current == service && /^    image: / { sub(/^    image: /, ""); gsub(/"/, ""); print; exit }'
+}
+
 # A backup set made in the backup container; prints its name.
 backup_now() {
     local label=$1 images=${2:-} name
