@@ -127,7 +127,9 @@ public sealed class PersonalDataService(
         // Real deletes (not soft deletes): the point is that the data is gone. Each step is idempotent, and the
         // account row is erased last, so a failure half-way can simply be retried by the still signed-in user.
         await db.CustomerAddresses.IgnoreQueryFilters().Where(a => a.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);
-        await db.CartItems.IgnoreQueryFilters().Where(i => i.Cart.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);
+        // By cart id, not through the navigation: a join becomes a subquery on cart_items itself, which MySQL refuses.
+        var carts = db.Carts.IgnoreQueryFilters().Where(c => c.CustomerId == userId).Select(c => c.Id);
+        await db.CartItems.IgnoreQueryFilters().Where(i => carts.Contains(i.CartId)).ExecuteDeleteAsync(cancellationToken);
         await db.Carts.IgnoreQueryFilters().Where(c => c.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.CompareItems.Where(c => c.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.WishlistItems.Where(w => w.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);

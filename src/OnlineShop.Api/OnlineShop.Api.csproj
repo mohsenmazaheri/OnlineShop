@@ -11,6 +11,7 @@
     <ProjectReference Include="..\OnlineShop.Infrastructure\OnlineShop.Infrastructure.csproj" />
     <ProjectReference Include="..\OnlineShop.Infrastructure.Migrations.PostgreSql\OnlineShop.Infrastructure.Migrations.PostgreSql.csproj" />
     <ProjectReference Include="..\OnlineShop.Infrastructure.Migrations.SqlServer\OnlineShop.Infrastructure.Migrations.SqlServer.csproj" />
+    <ProjectReference Include="..\OnlineShop.Infrastructure.Migrations.MySql\OnlineShop.Infrastructure.Migrations.MySql.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />

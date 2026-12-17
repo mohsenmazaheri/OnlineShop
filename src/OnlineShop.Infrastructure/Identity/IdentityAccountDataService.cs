@@ -76,7 +76,7 @@ public sealed class IdentityAccountDataService(
         user.PasswordHash = null;
         user.TwoFactorEnabled = false;
         user.LockoutEnabled = true;
-        user.LockoutEnd = DateTimeOffset.MaxValue;
+        user.LockoutEnd = AppUser.LockedForGood;
         user.AccessFailedCount = 0;
         user.ErasedUtc = clock.GetUtcNow().UtcDateTime;
         // A new stamp invalidates every session cookie at the next check.

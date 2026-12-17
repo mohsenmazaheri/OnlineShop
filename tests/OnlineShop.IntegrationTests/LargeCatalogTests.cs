@@ -297,7 +297,14 @@ public sealed class LargeCatalogTests(LargeCatalogFactory factory, ITestOutputHe
     private async Task AnalyzeAsync()
     {
         using var scope = factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.ExecuteSqlRawAsync("ANALYZE");
+        // Fresh statistics, as the database would have them after a while.
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database
+            .ExecuteSqlRawAsync(ApiFactory.Provider switch
+            {
+                DatabaseProvider.PostgreSql => "ANALYZE",
+                DatabaseProvider.SqlServer => "EXEC sp_updatestats",
+                _ => "SELECT 1", // MySQL: InnoDB keeps its statistics current itself (innodb_stats_auto_recalc).
+            });
     }
 
     private static async Task<JsonDocument> JsonAsync(HttpClient client, string path)

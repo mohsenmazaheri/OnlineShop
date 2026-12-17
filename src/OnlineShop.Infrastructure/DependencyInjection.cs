@@ -304,6 +304,9 @@ public static class DependencyInjection
                 // No retrying execution strategy: the use cases open their own transactions (InTransactionAsync).
                 options.UseSqlServer(connectionString, sql => sql.MigrationsAssembly(migrationsAssembly));
                 break;
+            case DatabaseProvider.MySql:
+                options.UseMySQL(connectionString, mysql => mysql.MigrationsAssembly(migrationsAssembly));
+                break;
             default:
                 throw new NotSupportedException($"Database provider '{provider}' is not implemented yet.");
         }

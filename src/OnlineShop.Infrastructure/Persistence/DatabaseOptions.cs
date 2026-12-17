@@ -20,7 +20,7 @@ public sealed class DatabaseOptions
     {
         DatabaseProvider.PostgreSql => "OnlineShop.Infrastructure.Migrations.PostgreSql",
         DatabaseProvider.SqlServer => "OnlineShop.Infrastructure.Migrations.SqlServer",
-        _ => throw new NotSupportedException(
-            $"Database provider '{provider}' is planned (roadmap phase 12) but not implemented yet. Use PostgreSql or SqlServer.")
+        DatabaseProvider.MySql => "OnlineShop.Infrastructure.Migrations.MySql",
+        _ => throw new NotSupportedException($"Unknown database provider '{provider}'. Use PostgreSql, SqlServer or MySql.")
     };
 }

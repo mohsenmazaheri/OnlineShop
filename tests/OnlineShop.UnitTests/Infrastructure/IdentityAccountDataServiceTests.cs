@@ -85,7 +85,7 @@ public sealed class IdentityAccountDataServiceTests : IDisposable
         Assert.Null(row.DisplayName);
         Assert.Null(row.PasswordHash);
         Assert.Equal("erased-" + user.Id, row.UserName);
-        Assert.Equal(DateTimeOffset.MaxValue, row.LockoutEnd);
+        Assert.Equal(AppUser.LockedForGood, row.LockoutEnd);
         Assert.NotEqual(stamp, row.SecurityStamp);
         Assert.False(await db.UserLogins.AnyAsync());
         Assert.False(await db.UserTokens.AnyAsync());
