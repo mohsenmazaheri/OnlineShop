@@ -2,7 +2,8 @@
 
 Each shop is one copy of the stack in `docker-compose.yml`: PostgreSQL 18, the API and the web app.
 The same two images serve every shop; everything shop-specific lives in `deploy/.env`. Works on Linux and Windows
-hosts with Docker. (systemd / IIS guides without Docker follow in roadmap phase 12.)
+hosts with Docker. A step-by-step guide for operators (also without Docker, monitoring, email delivery):
+[docs/sysadmin-guide](../docs/sysadmin-guide/en.md) ([فارسی](../docs/sysadmin-guide/fa.md)).
 
 ## First start
 
@@ -12,8 +13,8 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 ```
 
 - The API applies database migrations and creates the roles and the first admin account on start.
-- Only the web container is published (`WEB_PORT`, default 3000). Put a TLS reverse proxy in front of it;
-  `nginx.conf` is an example (one canonical host, HTTP → HTTPS).
+- Only the web container is published (`WEB_PORT`, default 3000), on 127.0.0.1 (`WEB_BIND`). Put a TLS reverse proxy
+  in front of it; `nginx.conf` is an example (one canonical host, HTTP → HTTPS). Container logs are rotated (5 × 10 MB).
 - Health: `docker compose ps` (web has a healthcheck); the API answers `/health/live` and `/health/ready` inside the network.
 
 ## Test vs production instances
