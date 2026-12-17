@@ -63,7 +63,8 @@ the same images serve every shop.
 - Daily verified backups, one-command updates with an automatic backup and rollback, health checks.
 - Tested for performance (Lighthouse), accessibility (WCAG 2.2 AA) and security (OWASP Top 10, ZAP).
 
-The full plan and every recorded decision are in [docs/ROADMAP.md](docs/ROADMAP.md) (Persian).
+The full plan and every recorded decision are in [docs/ROADMAP.md](docs/ROADMAP.md) (Persian); releases and their
+upgrade notes in [CHANGELOG.md](CHANGELOG.md).
 
 ## Guides
 

@@ -74,6 +74,7 @@ backups). After a change: `docker compose ... up -d` (only the changed container
 | Search | `SEARCH_*` | Optional; see [deploy/README.md](../../deploy/README.md#search-engine-optional). |
 | Backups | `BACKUP_TIME`, `BACKUP_KEEP_DAYS`, `BACKUP_DIR` | Section 5. |
 | Web | `WEB_PORT`, `WEB_BIND`, `REVALIDATE_SECRET` | `REVALIDATE_SECRET`: a long random value. |
+| Images | `REGISTRY`, `IMAGE_TAG`, `POSTGRES_IMAGE` | `IMAGE_TAG` pins the release (e.g. `1.0.0`); section 6. |
 
 The shop staff can later turn **off** (never on) in the admin panel what the configuration offers: sign-up methods,
 guest checkout, each gateway, each external sign-in, SMS. Keys and passwords never appear in the panel.
@@ -146,8 +147,9 @@ ready. If any step fails it stops and prints the exact `deploy/restore.sh` comma
 state before the update, including the old images. With several shops it updates them one after the other and stops
 at the first failure.
 
-Update regularly: security fixes reach you only through updates. Read the release notes first; they say when an
-update needs a change in `.env`.
+Update regularly: security fixes reach you only through updates. Each version and what it needs from you (a change in
+`.env`, a manual step) is in [CHANGELOG.md](../../CHANGELOG.md): read it before raising `IMAGE_TAG`. A patch or minor
+release (1.0.1, 1.1.0) never needs one.
 
 ## 7. Monitoring
 
@@ -232,7 +234,8 @@ The `backup` service is for PostgreSQL only; back those databases up with their 
 ## 12. Hosting in Iran
 
 - Host in Iran: Iranian gateways accept only Iranian servers, and international services may be blocked.
-- Pull the images from a registry reachable from Iran (`REGISTRY`, `IMAGE_TAG`) or build them on the server.
+- Pull the images from a registry reachable from Iran (`REGISTRY`; the same for `POSTGRES_IMAGE`) or build them on
+  the server.
   Use OpenSearch rather than Elasticsearch.
 - Leave external sign-in and Web Push off (they depend on services outside the country). SMS: Kavenegar or SMS.ir.
 - The shop loads no fonts, scripts or images from outside services, so pages work when international traffic is cut.

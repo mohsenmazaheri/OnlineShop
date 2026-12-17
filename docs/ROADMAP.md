@@ -109,10 +109,12 @@ deploy/                                     Dockerfileها، docker-compose، ن
 - Docker (API، web، PostgreSQL)، `.env.example`، نمونهٔ nginx، workflow CI (build، تست با PostgreSQL، اسکن آسیب‌پذیری، بررسی هم‌خوانی Migration و OpenAPI، ساخت image).
 - تست‌ها: ۶۹ واحد + ۱۰ یکپارچه‌سازی (.NET) و ۵۴ تست Next.js.
 
-باقی‌مانده ⬜
-- اجرای واقعی `docker compose up` روی لینوکس و ویندوز (Docker روی سیستم توسعه نصب نیست) و اولین اجرای سبز CI در GitHub.
-- ثبت Service Worker در یک مرورگر واقعی (مرورگر داخلی محیط توسعه اجازهٔ Service Worker نمی‌دهد).
-- Prettier؛ OpenTelemetry؛ رجیستری image قابل دسترس از ایران. (Lighthouse CI در ۱۱الف اضافه شد؛ اولین اجرای آن در GitHub مانده است.)
+باقی‌مانده (وضعیت در ۱۲ه)
+- ✅ CI در GitHub سبز است (همهٔ کارها، از جمله Lighthouse، روی `main`).
+- ✅ اجرای واقعی `docker compose up` روی لینوکس: کار `compose` در CI (۱۲ه). ⬜ روی ویندوز (Docker Desktop) هنوز اجرا نشده است.
+- ⬜ ثبت Service Worker در یک مرورگر واقعی (مرورگر داخلی محیط توسعه اجازهٔ Service Worker نمی‌دهد).
+- رجیستری قابل دسترس از ایران: راهنما دارد (آینه کردن imageها، `REGISTRY` و `POSTGRES_IMAGE`)؛ انتخاب رجیستری با گردانندهٔ فروشگاه است.
+- Prettier و OpenTelemetry: پس از ۱.۰ (بخشی از انتشار نیستند).
 - به فاز مصرف‌کننده منتقل شد: FluentValidation و Antiforgery (فاز ۲، اولین فرم‌ها)، صف کارهای پس‌زمینه (فاز ۵/۷).
 
 **معیار پایان:** `docker compose up` روی لینوکس و ویندوز صفحهٔ اصلی Next.js را با داده از API نشان دهد؛ CI سبز.
@@ -1435,7 +1437,24 @@ deploy/                                     Dockerfileها، docker-compose، ن
   - **۱۲ب ✅** MySQL: همان کار با `MySql.EntityFrameworkCore` (Oracle؛ Pomelo فقط تا EF Core 9 است)، آزموده روی MySQL 9.7 (LTS).
   - **۱۲ج ✅** پشتیبان‌گیری و به‌روزرسانی هر نصب: `pg_dump` زمان‌بندی‌شده و پشتیبان رسانه، تمرین بازیابی، پشتیبان خودکار پیش از هر به‌روزرسانی، اسکریپت به‌روزرسانی.
   - **۱۲د ✅** راهنماها به فارسی و انگلیسی: کاربر، مدیر فروشگاه، مدیر سیستم (نصب، تنظیمات، پشتیبان، به‌روزرسانی، مانیتورینگ)؛ راهنمای ایمیل (SPF/DKIM) و راهنمای قانونی فروشنده.
-  - **۱۲ه ⬜** انتشار نسخهٔ ۱.۰ (همراه مانده‌های فاز ۱: اجرای واقعی `docker compose`، نخستین اجرای سبز CI).
+  - **۱۲ه 🔄** انتشار نسخهٔ ۱.۰ (همراه مانده‌های فاز ۱: اجرای واقعی `docker compose`، نخستین اجرای سبز CI). آماده است؛ برچسب `v1.0.0` پس از سبز شدن کار `compose` و merge زده می‌شود.
+- **۱۲ه 🔄:** انتشار ۱.۰.
+  - **نام imageها یکی شد:** CI آن‌ها را با نام `ghcr.io/<owner>/onlineshop-api` و `onlineshop-web` منتشر می‌کرد، ولی compose و `update.sh` نام `${REGISTRY}/api` و `${REGISTRY}/web` را می‌کشیدند. پس هیچ سروری نمی‌توانست imageهای منتشرشده را بگیرد. حالا compose همان نام‌ها را دارد (`REGISTRY=ghcr.io/mohsenmazaheri`) و بستهٔ GHCR بدون ورود در دسترس است (آزموده).
+  - **نسخه‌ها:** برچسب `v1.2.3` imageها را با `1.2.3`، `1.2` و `latest` منتشر می‌کند؛ پیش‌انتشار (`1.3.0-rc.1`) فقط برچسب خودش را می‌گیرد. هر push به `main` با نام `main` منتشر می‌شود، پس `latest` همیشه آخرین نسخهٔ منتشرشده است. CI برچسبی را که با `<Version>` در `Directory.Build.props` و `package.json` یکی نباشد رد می‌کند. imageها برچسب‌های OCI (نسخه، commit، منبع) دارند. `.env.example` نسخه را ثابت می‌کند (`IMAGE_TAG=1.0.0`).
+  - **نسخهٔ 1.0.0** در `Directory.Build.props` و `apps/web/package.json`؛ `CHANGELOG.md` (همراه نکته‌های ارتقا) و `docs/RELEASING.md` (گام‌های انتشار؛ برچسب منتشرشده هرگز جابه‌جا نمی‌شود).
+  - **کار تازهٔ CI `compose`** (اجرای واقعی روی لینوکس، همان‌طور که گرداننده اجرا می‌کند): imageها در یک رجیستری محلی ساخته و push می‌شوند. سپس:
+    1. `docker compose up`؛
+    2. صفحهٔ اول نام فروشگاه و کالاهای نمایشی را از API نشان می‌دهد؛
+    3. پورت وب فقط روی loopback باز است و گزارش‌ها چرخشی‌اند؛
+    4. نخستین مدیر وارد می‌شود و داشبورد را باز می‌کند؛
+    5. سرویس `backup` نخستین مجموعه را می‌سازد؛
+    6. `deploy/update.sh` (پشتیبان و pull واقعی)؛
+    7. `deploy/restore.sh` پایگاه داده را به مجموعهٔ پیش از به‌روزرسانی برمی‌گرداند (جدول آزمایشی حذف می‌شود).
+  - **`POSTGRES_IMAGE`** برای پایگاه داده و پشتیبان (یک image برای هر دو؛ آینه برای ایران، ECR Public در CI).
+  - ⚠️ مانده‌ها:
+    - **برچسب `v1.0.0`** را صاحب مخزن پس از merge و سبز شدن کار `compose` می‌زند (`docs/RELEASING.md`).
+    - **مجوز:** مخزن پروندهٔ LICENSE ندارد. کتابخانهٔ MySQL (Oracle) GPL-2.0 با استثنای FOSS است. پیش از انتشار عمومی، مجوز پروژه باید انتخاب شود.
+    - ویندوز با Docker Desktop و Service Worker در مرورگر واقعی (مانده‌های فاز ۱) هنوز آزموده نشده‌اند.
 - **۱۲الف ✅:** SQL Server.
   - **راه‌اندازی:** `Database:Provider=SqlServer` و رشتهٔ اتصال SQL Server (2019 به بالا)؛ Migrationها در پروژهٔ جدای `OnlineShop.Infrastructure.Migrations.SqlServer` (یک `InitialCreate` از مدل فعلی). همان image برای هر دو پایگاه داده است. راهنمای استقرار در `deploy/README.md`.
   - **تفاوت‌ها** (`SqlServerModel`، فقط روی SQL Server؛ مدل PostgreSQL و Migrationهایش دست نخوردند):

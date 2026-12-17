@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # A release: v1.2.3 publishes the images as 1.2.3, 1.2 and latest (docs/RELEASING.md).
+    tags: ['v*']
   pull_request:
 
 permissions:
@@ -341,11 +343,36 @@ jobs:
     permissions:
       contents: read
       packages: write
+    env:
+      PUBLISH: ${{ github.event_name == 'push' }}
     steps:
       - uses: actions/checkout@v5
+      - name: Image tags
+        id: tags
+        run: |
+          set -euo pipefail
+          base="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag="${GITHUB_REF#refs/tags/v}"
+            web=$(node -p 'require("./apps/web/package.json").version')
+            # The tag, Directory.Build.props and package.json must name the same version.
+            [[ "$tag" == "$version" && "$tag" == "$web" ]] || { echo "::error::tag v$tag, Version $version, package.json $web"; exit 1; }
+            # A pre-release (1.1.0-rc.1) gets only its own tag; a release also moves 1.1 and latest.
+            if [[ "$tag" == *-* ]]; then names="$tag"; else names="$tag ${tag%.*} latest"; fi
+          else
+            names="main"
+            version="$version-main"
+          fi
+          for app in api web; do
+            list="$base/onlineshop-$app:$GITHUB_SHA"
+            for name in $names; do list="$list,$base/onlineshop-$app:$name"; done
+            echo "$app=$list" >> "$GITHUB_OUTPUT"
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
       - name: Log in to GitHub Container Registry
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: env.PUBLISH == 'true'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -356,8 +383,12 @@ jobs:
         with:
           context: .
           file: deploy/api.Dockerfile
-          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-          tags: ghcr.io/${{ github.repository_owner }}/onlineshop-api:${{ github.sha }},ghcr.io/${{ github.repository_owner }}/onlineshop-api:latest
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.tags.outputs.api }}
+          labels: |
+            org.opencontainers.image.version=${{ steps.tags.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
       - name: Web image
@@ -365,7 +396,136 @@ jobs:
         with:
           context: .
           file: deploy/web.Dockerfile
-          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-          tags: ghcr.io/${{ github.repository_owner }}/onlineshop-web:${{ github.sha }},ghcr.io/${{ github.repository_owner }}/onlineshop-web:latest
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.tags.outputs.web }}
+          labels: |
+            org.opencontainers.image.version=${{ steps.tags.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
+
+  # The real stack on Linux, as an operator runs it: images pulled from a registry, docker compose up, the storefront
+  # with data from the API, an admin sign-in, then deploy/update.sh and deploy/restore.sh against real Docker.
+  compose:
+    name: Docker stack, update and restore
+    runs-on: ubuntu-latest
+    services:
+      registry:
+        image: public.ecr.aws/docker/library/registry:2
+        ports: ["5000:5000"]
+    env:
+      COMPOSE: docker compose -f deploy/docker-compose.yml --env-file deploy/.env
+      SHOP: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+        with:
+          # BuildKit pushes to the registry service on the runner's localhost.
+          driver-opts: network=host
+      - name: API image to the local registry
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/api.Dockerfile
+          push: true
+          tags: localhost:5000/ci/onlineshop-api:ci
+          cache-from: type=gha,scope=api
+      - name: Web image to the local registry
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/web.Dockerfile
+          push: true
+          tags: localhost:5000/ci/onlineshop-web:ci
+          cache-from: type=gha,scope=web
+      - name: Shop configuration
+        run: |
+          set -euo pipefail
+          admin_password="Ci-$(openssl rand -hex 16)"
+          echo "::add-mask::$admin_password"
+          echo "ADMIN_PASSWORD=$admin_password" >> "$GITHUB_ENV"
+          cat > deploy/.env <<EOF
+          STORE_NAME=CI Shop
+          STORE_LOCALES=en,fa
+          DEFAULT_LOCALE=en
+          SITE_URL=$SHOP
+          SEO_ALLOW_INDEXING=false
+          STORE_CURRENCY=EUR
+          PHONE_REGION=DE
+          DEMO_CATALOG=true
+          AUTH_SECURE_COOKIES=false
+          EMAIL_DELIVERY=Pickup
+          ADMIN_EMAIL=admin@ci.example
+          ADMIN_PASSWORD=$admin_password
+          POSTGRES_PASSWORD=$(openssl rand -hex 24)
+          REVALIDATE_SECRET=$(openssl rand -hex 32)
+          REGISTRY=localhost:5000/ci
+          IMAGE_TAG=ci
+          POSTGRES_IMAGE=public.ecr.aws/docker/library/postgres:18-alpine
+          EOF
+          sed -i 's/^ *//' deploy/.env
+      - name: docker compose up
+        run: |
+          set -euo pipefail
+          $COMPOSE up -d
+          for _ in $(seq 60); do
+            $COMPOSE exec -T web wget -q -O /dev/null http://api:8080/health/ready && break
+            sleep 5
+          done
+          $COMPOSE exec -T web wget -q -O /dev/null http://api:8080/health/ready
+          $COMPOSE ps
+      - name: The storefront shows the shop and its products from the API
+        run: |
+          set -euo pipefail
+          for _ in $(seq 30); do
+            curl -fsS "$SHOP/en" -o home.html && grep -q '/en/p/' home.html && break
+            sleep 5
+          done
+          grep -q 'CI Shop' home.html
+          grep -q '/en/p/' home.html
+          curl -fsS "$SHOP/api/v1/store" | grep -q '"name":"CI Shop"'
+          curl -fsS "$SHOP/robots.txt" | grep -q 'Disallow: /'
+          # Only the loopback address is published (WEB_BIND).
+          ip=$(hostname -I | awk '{print $1}')
+          if curl -s -m 5 -o /dev/null "http://$ip:3000/"; then echo "::error::port 3000 is reachable on $ip"; exit 1; fi
+          # Logs are rotated.
+          docker inspect --format '{{json .HostConfig.LogConfig}}' "$($COMPOSE ps -q api)" | grep -q '"max-size":"10m"'
+      - name: The first admin signs in and opens the dashboard
+        run: |
+          set -euo pipefail
+          jq -n --arg p "$ADMIN_PASSWORD" '{identifier: "admin@ci.example", password: $p, rememberMe: false}' > login.json
+          curl -fsS -c cookies.txt -H "Origin: $SHOP" -H 'Content-Type: application/json' --data @login.json \
+            "$SHOP/api/v1/account/login" -o /dev/null
+          curl -fsS -b cookies.txt "$SHOP/api/v1/admin/dashboard" -o /dev/null
+          rm -f login.json cookies.txt
+      - name: The backup service makes and verifies its first set
+        run: |
+          set -euo pipefail
+          for _ in $(seq 36); do
+            $COMPOSE run --rm -T backup sh /scripts/list.sh | grep -q -- '-scheduled' && break
+            sleep 5
+          done
+          $COMPOSE run --rm -T backup sh /scripts/list.sh | tee sets.txt
+          grep -q -- '-scheduled' sets.txt
+      - name: deploy/update.sh
+        run: |
+          set -euo pipefail
+          bash deploy/update.sh | tee update.log
+          set_name=$(grep -oE '[0-9]{8}-[0-9]{6}-pre-update' update.log | tail -n 1)
+          test -n "$set_name"
+          echo "SET=$set_name" >> "$GITHUB_ENV"
+      - name: deploy/restore.sh brings the database back to the pre-update set
+        run: |
+          set -euo pipefail
+          psql="$COMPOSE exec -T db psql -v ON_ERROR_STOP=1 -A -t -U onlineshop onlineshop"
+          $psql -c 'CREATE TABLE restore_probe (id int)'
+          bash deploy/restore.sh --yes "$SET"
+          test "$($psql -c "SELECT count(*) FROM pg_tables WHERE tablename = 'restore_probe'")" = 0
+          curl -fsS "$SHOP/en" | grep -q 'CI Shop'
+      - name: Logs of a failed run
+        if: failure()
+        run: $COMPOSE logs --no-color --tail 200
+      - name: Stop the stack
+        if: always()
+        run: $COMPOSE down -v

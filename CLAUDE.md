@@ -9,7 +9,7 @@ images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
 one step at a time, mark the status there when a step is done. Done: phases 0, 2–11: 11a (page performance, Lighthouse CI), 11b (large catalogue), 11c (engine facets), 11d (SEO audit, real 404s) 11d2 (audit warnings: shipping/returns JSON-LD, page 404s), 11e (WCAG 2.2 AA, axe audit) and 11f (OWASP Top 10, ZAP
-baseline); 12a (SQL Server), 12b (MySQL), 12c (backups, updates), 12d (guides). Phase 1 has a "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md)
+baseline); 12a (SQL Server), 12b (MySQL), 12c (backups, updates), 12d (guides); 12e (release 1.0) is ready, the tag is pending. Phase 1 has a "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md)
 (acceptance checklist at its end). Security: [docs/SECURITY.md](docs/SECURITY.md) (OWASP Top 10 checklist; keep it current).
 
 Key decisions (details in the roadmap):
@@ -526,6 +526,15 @@ After a model change: a migration **for each provider** + `has-pending-model-cha
   wrapped in `<div dir="rtl">`). **A change users, staff or operators notice updates both languages** (a new `.env` value:
   `.env.example`, the sysadmin table; a new admin section: the admin guide). Name buttons and pages as the dictionaries
   do (Persian UI says «رمز عبور», «آدرس»). Relative links and `#anchors` must resolve.
+
+## Releases (12e)
+
+- Version in `Directory.Build.props` (`<Version>`) and `apps/web/package.json` (`npm version X --no-git-tag-version`), equal
+  to the tag `vX` (CI refuses otherwise). Tags publish `ghcr.io/<owner>/onlineshop-{api,web}` as `X`, `major.minor` and
+  `latest`; `main` pushes publish `main`. Every release gets a `CHANGELOG.md` section with upgrade notes. Steps:
+  [docs/RELEASING.md](docs/RELEASING.md). The user tags and pushes releases; never move a published tag.
+- CI job `compose` runs the real stack (local registry, `docker compose up`, sign-in, backup, `update.sh`, `restore.sh`).
+  A change to the compose file, `.env` handling or the deploy scripts must keep it green.
 
 ## Commits
 

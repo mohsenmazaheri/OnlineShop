@@ -14,7 +14,7 @@ x-logging: &logging
 
 services:
   db:
-    image: postgres:18-alpine
+    image: ${POSTGRES_IMAGE:-postgres:18-alpine}
     restart: unless-stopped
     logging: *logging
     environment:
@@ -34,7 +34,7 @@ services:
     build:
       context: ..
       dockerfile: deploy/api.Dockerfile
-    image: ${REGISTRY:-onlineshop}/api:${IMAGE_TAG:-latest}
+    image: ${REGISTRY:-ghcr.io/mohsenmazaheri}/onlineshop-api:${IMAGE_TAG:-latest}
     restart: unless-stopped
     logging: *logging
     depends_on:
@@ -135,7 +135,7 @@ services:
     build:
       context: ..
       dockerfile: deploy/web.Dockerfile
-    image: ${REGISTRY:-onlineshop}/web:${IMAGE_TAG:-latest}
+    image: ${REGISTRY:-ghcr.io/mohsenmazaheri}/onlineshop-web:${IMAGE_TAG:-latest}
     restart: unless-stopped
     logging: *logging
     depends_on: [api]
@@ -153,7 +153,7 @@ services:
   # into a scratch database. Same image as db, so pg_dump always matches the server. Healthy while the last good
   # backup is less than 26 hours old. Copy BACKUP_DIR off the server too (it holds personal data: keep it private).
   backup:
-    image: postgres:18-alpine
+    image: ${POSTGRES_IMAGE:-postgres:18-alpine}
     restart: unless-stopped
     logging: *logging
     depends_on:

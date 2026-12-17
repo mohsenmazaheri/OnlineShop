@@ -137,7 +137,12 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env --profile sea
 
 ## Images and Iran
 
-CI builds `onlineshop-api` and `onlineshop-web` and publishes them to GitHub Container Registry on every push to `main`.
+Releases are published to GitHub Container Registry as `ghcr.io/mohsenmazaheri/onlineshop-api` and `onlineshop-web`,
+tagged with the version (`1.0.0`), its minor line (`1.0`) and `latest` (the newest release). Every push to `main` is
+published as `main`, for testing only. Pin `IMAGE_TAG` to a version and raise it to update; what changed and what an
+operator must do is in [CHANGELOG.md](../CHANGELOG.md), how releases are made in [docs/RELEASING.md](../docs/RELEASING.md).
+
 Docker Hub and some registries are restricted from Iran: for an Iran-hosted shop, mirror the images to a registry that
-is reachable there and set `REGISTRY` / `IMAGE_TAG` in `.env` instead of building on the server. The same goes for the
-optional search engine (`SEARCH_IMAGE`); Elastic blocks downloads from Iran, so use OpenSearch there.
+is reachable there (keeping the names `onlineshop-api` and `onlineshop-web`) and set `REGISTRY` to it, instead of building
+on the server. The same goes for PostgreSQL (`POSTGRES_IMAGE`) and the optional search engine (`SEARCH_IMAGE`); Elastic
+blocks downloads from Iran, so use OpenSearch there.
