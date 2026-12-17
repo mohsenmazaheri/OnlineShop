@@ -57,6 +57,8 @@ jobs:
       INTEGRATIONTESTS__ADMINCONNECTION: Host=localhost;Port=5432;Database=postgres;Username=ci;Password=ci-only-password
       INTEGRATIONTESTS__OPENSEARCHURL: http://localhost:9200
       INTEGRATIONTESTS__ELASTICSEARCHURL: http://localhost:9201
+      # The deploy scripts (deploy/*.sh, deploy/backup) run against this server too.
+      INTEGRATIONTESTS__DEPLOYSCRIPTS: "true"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
@@ -74,6 +76,13 @@ jobs:
           --startup-project src/OnlineShop.Api --no-build --configuration Release
         env:
           ConnectionStrings__Default: Host=localhost;Database=unused;Username=ci;Password=ci-only-password
+      # The backup scripts need the client tools of the server's version (the runner has an older one).
+      - name: PostgreSQL 18 client tools
+        run: |
+          sudo apt-get install -y --no-install-recommends postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-18
+          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
       - run: dotnet test OnlineShop.sln -c Release --no-build --logger "trx" --collect "XPlat Code Coverage"
       - name: No vulnerable NuGet packages
         run: |
@@ -150,6 +159,49 @@ jobs:
           Database__Provider: MySql
           ConnectionStrings__Default: Server=127.0.0.1;Port=3306;Database=unused;User ID=root;Password=ci-only-password
       - run: dotnet test tests/OnlineShop.IntegrationTests -c Release --no-build --logger "trx"
+
+  deploy-scripts:
+    name: Deploy scripts, compose file, backups in the postgres image
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:18-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: ShellCheck
+        run: shellcheck --external-sources --severity=warning deploy/*.sh deploy/backup/*.sh
+      - name: The compose file is valid
+        run: POSTGRES_PASSWORD=ci docker compose -f deploy/docker-compose.yml --env-file deploy/.env.example config --quiet
+      # The same scripts as in the backup container (busybox sh, tar, date), against a throwaway database.
+      - name: Backup, restore drill and restore in postgres:18-alpine
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/backups" "$RUNNER_TEMP/media/0195"
+          echo image > "$RUNNER_TEMP/media/0195/1200.webp"
+          pg() {
+            docker run --rm --network host -e PGHOST=localhost -e PGUSER=ci -e PGPASSWORD=ci-only-password \
+              -e PGDATABASE=backup_ci -v "$PWD/deploy/backup:/scripts:ro" -v "$RUNNER_TEMP/backups:/backups" \
+              -v "$RUNNER_TEMP/media:/media" public.ecr.aws/docker/library/postgres:18-alpine "$@"
+          }
+          pg psql -X -d postgres -c 'CREATE DATABASE backup_ci'
+          pg psql -X -c 'CREATE TABLE probe (id int); INSERT INTO probe VALUES (1)'
+          name=$(pg sh /scripts/backup.sh manual | tail -n 1)
+          pg sh /scripts/verify.sh "$name"
+          pg psql -X -c 'DROP TABLE probe'
+          rm "$RUNNER_TEMP/media/0195/1200.webp"
+          pg sh /scripts/restore.sh --replace "$name"
+          test "$(pg psql -X -A -t -c 'SELECT count(*) FROM probe')" = 1
+          test -f "$RUNNER_TEMP/media/0195/1200.webp"
+          pg sh /scripts/healthy.sh
+          pg sh /scripts/list.sh
 
   frontend:
     name: Next.js lint, types, tests, build

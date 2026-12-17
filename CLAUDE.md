@@ -9,7 +9,7 @@ images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
 one step at a time, mark the status there when a step is done. Done: phases 0, 2–11: 11a (page performance, Lighthouse CI), 11b (large catalogue), 11c (engine facets), 11d (SEO audit, real 404s) 11d2 (audit warnings: shipping/returns JSON-LD, page 404s), 11e (WCAG 2.2 AA, axe audit) and 11f (OWASP Top 10, ZAP
-baseline); 12a (SQL Server), 12b (MySQL). Phase 1 has a "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md)
+baseline); 12a (SQL Server), 12b (MySQL), 12c (backups, updates). Phase 1 has a "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md)
 (acceptance checklist at its end). Security: [docs/SECURITY.md](docs/SECURITY.md) (OWASP Top 10 checklist; keep it current).
 
 Key decisions (details in the roadmap):
@@ -56,7 +56,7 @@ Key decisions (details in the roadmap):
 src/OnlineShop.{Domain,Application,Infrastructure,Api}, src/OnlineShop.Infrastructure.Migrations.{PostgreSql,SqlServer,MySql}
 tests/OnlineShop.UnitTests (xUnit, SQLite in-memory, TestHost) and .IntegrationTests (real PostgreSQL or SQL Server, db per class)
 apps/web (Next.js: src/app/[locale], src/proxy.ts, src/lib, openapi/OnlineShop.Api.json → src/lib/api/schema.d.ts)
-deploy/ (Dockerfiles, docker-compose.yml, .env.example, nginx.conf)   docs/ (ROADMAP.md, SEO-MARKETING.md, images/ = README screenshots)
+deploy/ (Dockerfiles, docker-compose.yml, .env.example, nginx.conf, update.sh, restore.sh, backup/)   docs/ (ROADMAP.md, SEO-MARKETING.md, images/ = README screenshots)
 Directory.Build.props (net10.0, warnings = errors), Directory.Packages.props (central versions), dotnet-tools.json
 ```
 
@@ -504,6 +504,20 @@ After a model change: a migration **for each provider** + `has-pending-model-cha
   unless its `alertFilter` entry (placed before the spider) gives the reason. Forms handled by browser code say
   `method="post"` (never typed values in the address; `lib/security/forms.test.ts`); `/_next/*` skips the proxy, so
   `next.config.ts` adds `nosniff` there. Decisions and the OWASP checklist: [docs/SECURITY.md](docs/SECURITY.md).
+
+## Deployment scripts (12c)
+
+- `deploy/backup/*.sh` run in the compose `backup` service (`postgres:18-alpine`, so **POSIX sh + busybox**: no bash-isms,
+  `date -d @epoch`, archives through stdin/stdout because GNU tar on Windows reads `C:` as a host, psql values through
+  `sql_value` which drops CR). `backup.sh` writes a hidden `.{name}.partial`, verifies it (`verify.sh` = restore drill into
+  `<db>_verify`), then renames it; names `YYYYMMDD-HHMMSS-label` sort as time. `restore.sh --replace` only.
+- `deploy/update.sh` / `deploy/restore.sh` (bash, `lib.sh`) drive `docker compose`; every failing step after the backup
+  calls `failed` (never `func || exit`: that turns `set -e` off inside the function). Help = the opening comment.
+- Tests (`tests/OnlineShop.IntegrationTests/Deploy`) run only with `IntegrationTests:DeployScripts=true`:
+  `BackupScriptTests` (real migrated database; needs pg_dump 18 on the PATH) and `UpdateScriptTests` (a stand-in
+  `docker` that logs its arguments). On Windows set `IntegrationTests:Bash` to Git's `usr/bin/bash.exe` (System32's
+  `bash.exe` is WSL) and put `C:\Program Files\PostgreSQL\18\bin` first on the PATH. CI job `deploy-scripts`:
+  ShellCheck (`-x -S warning`; `# shellcheck source=` hints), `compose config`, and the scripts in the real image.
 
 ## Commits
 

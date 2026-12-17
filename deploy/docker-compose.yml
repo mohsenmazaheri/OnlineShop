@@ -2,6 +2,7 @@
 #   cp deploy/.env.example deploy/.env    # then edit the values
 #   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 # Only the web container is published; put a TLS reverse proxy (e.g. deploy/nginx.conf) in front of it.
+# Updates: deploy/update.sh (backup first); restores: deploy/restore.sh. See deploy/README.md.
 name: onlineshop
 
 services:
@@ -31,7 +32,7 @@ services:
       db:
         condition: service_healthy
     volumes:
-      # Uploaded product, category and branding images (keep it in backups).
+      # Uploaded product, category and branding images (in every backup set).
       - media:/app/App_Data/media
     environment:
       ASPNETCORE_ENVIRONMENT: Production
@@ -134,6 +135,35 @@ services:
       REVALIDATE_SECRET: ${REVALIDATE_SECRET:-}
     ports:
       - "${WEB_PORT:-3000}:3000"
+    networks: [backend]
+
+  # Daily backup of the database and media into BACKUP_DIR (default deploy/backups), each set proven by a test restore
+  # into a scratch database. Same image as db, so pg_dump always matches the server. Healthy while the last good
+  # backup is less than 26 hours old. Copy BACKUP_DIR off the server too (it holds personal data: keep it private).
+  backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "/scripts/schedule.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-onlineshop}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      PGDATABASE: ${POSTGRES_DB:-onlineshop}
+      BACKUP_TIME: ${BACKUP_TIME:-01:30}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backup:/scripts:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+      - media:/media
+    healthcheck:
+      test: ["CMD", "sh", "/scripts/healthy.sh"]
+      interval: 10m
+      timeout: 10s
+      retries: 1
+      start_period: 2h
     networks: [backend]
 
   # Optional OpenSearch for large catalogues: `--profile search` and SEARCH_PROVIDER=OpenSearch (about 2 GB of RAM).
