@@ -29,7 +29,7 @@ export function TwoFactorStep({ texts, returnTo }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <h2 className="font-semibold">{texts.twoFactorTitle}</h2>
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       {useRecovery ? (

@@ -58,7 +58,7 @@ export function StoreSettingsForm({ locale, texts, settings, timeZones }: { loca
 
   const off = texts.settingsNotConfigured;
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       {saved && <FormAlert kind="success">{texts.saved}</FormAlert>}
 

@@ -39,7 +39,7 @@ export function PayButton({ locale, endpoint, gateways, texts, errors, order }: 
   }
 
   return (
-    <form onSubmit={onSubmit} aria-labelledby="pay-title" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+    <form method="post" onSubmit={onSubmit} aria-labelledby="pay-title" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
       <h2 id="pay-title" className="font-bold">
         {texts.payTitle}
       </h2>

@@ -56,7 +56,7 @@ export function StockMovementForm({ locale, texts, warehouses, sku }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       {saved && (
         <FormAlert kind="success">{texts.movementSaved.replace("{sku}", saved.sku).replace("{total}", formatNumber(saved.total, locale))}</FormAlert>

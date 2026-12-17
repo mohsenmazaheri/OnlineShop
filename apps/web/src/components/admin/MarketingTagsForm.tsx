@@ -37,7 +37,7 @@ export function MarketingTagsForm({ locale, texts, tags }: { locale: string; tex
   );
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
       <p className="text-sm text-muted">{texts.settingsTagsHint}</p>
       {field("gtmId", texts.settingsTagGtm, "GTM-XXXXXXX")}
       {field("ga4Id", texts.settingsTagGa4, "G-XXXXXXXXXX")}

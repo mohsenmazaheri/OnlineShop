@@ -29,6 +29,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Scripts, styles and images under /_next skip the proxy (its matcher), so it cannot add its security headers
+        // there; at least the browser must never guess their type (ZAP 10021). Nothing shop-specific: a constant.
+        source: "/_next/:path*",
+        headers: [{ key: "X-Content-Type-Options", value: "nosniff" }],
+      },
+      {
         // The service worker must always be revalidated so updates reach users quickly.
         source: "/sw.js",
         headers: [

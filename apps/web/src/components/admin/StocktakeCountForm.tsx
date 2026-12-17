@@ -43,7 +43,7 @@ export function StocktakeCountForm({ locale, texts, number }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       <p className="text-sm text-muted">{texts.stocktakeCountHint}</p>
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       {saved && (

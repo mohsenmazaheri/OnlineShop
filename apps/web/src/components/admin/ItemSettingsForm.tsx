@@ -36,7 +36,7 @@ export function ItemSettingsForm({ texts, currency, sku }: { texts: Texts; curre
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       {saved && <FormAlert kind="success">{texts.itemSettingsSaved}</FormAlert>}
       <div className="grid gap-3 sm:grid-cols-3">

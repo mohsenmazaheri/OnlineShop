@@ -100,7 +100,7 @@ export function ReceiptEditor({ locale, texts, currency, suppliers, warehouses, 
 
   const cell = "h-11 w-full rounded-xl border border-border bg-surface px-3";
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       {saved && <FormAlert kind="success">{texts.saved}</FormAlert>}
       <div className="grid gap-3 sm:grid-cols-2">

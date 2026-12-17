@@ -48,7 +48,7 @@ function AccountForm({ texts, accounts, account, onDone }: FormProps) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-2">
+    <form method="post" onSubmit={onSubmit} noValidate className="grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-2">
       <FormField label={texts.accountCode} name="code" id={`${prefix}code`} dir="ltr" inputMode="numeric" required maxLength={20} defaultValue={account?.code} error={fieldError("code")} />
       <FormField label={texts.accountName} name="name" id={`${prefix}name`} required maxLength={200} defaultValue={account?.name} error={fieldError("name")} />
       <SelectField
@@ -213,7 +213,7 @@ export function AccountingLockForm({ texts, lockedUntil, automaticFrom }: { text
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-wrap items-end gap-3">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-wrap items-end gap-3">
       <FormField label={texts.lockDate} name="lockedUntil" id="accounting-locked-until" type="date" dir="ltr" defaultValue={lockedUntil ?? ""} hint={texts.lockIntro} />
       <FormField
         label={texts.automaticFrom}

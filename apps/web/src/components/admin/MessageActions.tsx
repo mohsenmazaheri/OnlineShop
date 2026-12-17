@@ -24,7 +24,7 @@ export function ContactReplyForm({ id, label, send, errors }: { id: string; labe
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-2" noValidate>
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-2" noValidate>
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       <label htmlFor="reply-body" className="text-sm font-medium">
         {label}

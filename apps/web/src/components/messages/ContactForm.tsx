@@ -46,7 +46,7 @@ export function ContactForm({ locale, texts, name, email }: Props) {
   if (sent) return <FormAlert kind="success">{texts.contactSent}</FormAlert>;
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label={texts.contactName} name="name" autoComplete="name" required maxLength={200} defaultValue={name ?? ""} />

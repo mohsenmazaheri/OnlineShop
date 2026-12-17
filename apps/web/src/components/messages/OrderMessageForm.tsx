@@ -30,7 +30,7 @@ export function OrderMessageForm({ endpoint, label, send, errors }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-2" noValidate>
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-2" noValidate>
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       <label htmlFor="order-message" className="text-sm font-medium">
         {label}

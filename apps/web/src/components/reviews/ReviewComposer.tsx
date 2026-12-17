@@ -93,7 +93,7 @@ export function ReviewComposer({ locale, number, returnPath, texts, errors }: Pr
       )}
       {open && state && !state.canReview && <FormAlert kind="error">{texts.unverified}</FormAlert>}
       {open && state?.canReview && (
-        <form onSubmit={send} className="flex flex-col gap-3 rounded-2xl border border-border p-4" noValidate>
+        <form method="post" onSubmit={send} className="flex flex-col gap-3 rounded-2xl border border-border p-4" noValidate>
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 text-sm font-medium">{texts.yourRating}</legend>
             <div className="flex gap-1" dir="ltr">

@@ -44,7 +44,7 @@ export function ProfileForm({ texts, displayName, preferredLocale, locales, lang
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       {saved && <FormAlert kind="success">{texts.saved}</FormAlert>}
       <FormField label={texts.displayName} name="displayName" autoComplete="name" maxLength={100} defaultValue={displayName ?? ""} error={fieldError("displayName")} />
@@ -81,7 +81,7 @@ export function ChangePasswordForm({ texts }: { texts: Texts }) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       {done && <FormAlert kind="success">{texts.passwordChanged}</FormAlert>}
       <PasswordField label={texts.currentPassword} name="currentPassword" autoComplete="current-password" required error={fieldError("currentPassword")} showLabel={texts.showPassword} hideLabel={texts.hidePassword} />

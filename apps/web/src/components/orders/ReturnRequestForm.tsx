@@ -52,7 +52,7 @@ export function ReturnRequestForm({ order, locale, endpoint, texts, errors }: Pr
           </Button>
         </div>
       ) : (
-        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+        <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
           <ul className="flex flex-col gap-2">
             {lines.map((l) => (
               <li key={l.id} className="flex items-center justify-between gap-3 text-sm">

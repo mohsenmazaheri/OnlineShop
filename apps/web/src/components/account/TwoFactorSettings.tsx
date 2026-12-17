@@ -95,7 +95,7 @@ export function TwoFactorSettings({ texts, status }: { texts: Texts; status: Sta
           </div>
         </div>
       ) : mode.kind === "setup" ? (
-        <form onSubmit={onConfirm} noValidate className="flex flex-col gap-3">
+        <form method="post" onSubmit={onConfirm} noValidate className="flex flex-col gap-3">
           <p className="text-sm">{texts.setupScan}</p>
           {/* eslint-disable-next-line @next/next/no-img-element -- a generated data: URL, nothing to optimize */}
           <img src={mode.qr} alt="QR" width={200} height={200} className="self-center rounded-lg bg-white p-1" />
@@ -107,7 +107,7 @@ export function TwoFactorSettings({ texts, status }: { texts: Texts; status: Sta
           <SubmitButton busy={busy} label={texts.enable} busyLabel={texts.working} />
         </form>
       ) : mode.kind === "confirm" ? (
-        <form onSubmit={onConfirm} noValidate className="flex flex-col gap-3">
+        <form method="post" onSubmit={onConfirm} noValidate className="flex flex-col gap-3">
           <p className="text-sm">{texts.codeToConfirm}</p>
           {codeField}
           <SubmitButton busy={busy} label={mode.action === "disable" ? texts.disableTwoFactor : texts.newRecoveryCodes} busyLabel={texts.working} />

@@ -42,7 +42,7 @@ export function TemplatePicker({ texts, path, specs, selected, inherited = [] }:
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2 rounded-xl border border-border p-3">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-2 rounded-xl border border-border p-3">
       <p className="text-sm font-bold">{texts.templateTitle}</p>
       <p className="text-xs text-muted">{inherited.length > 0 ? texts.templateHintSub : texts.templateHint}</p>
       {formError && <FormAlert kind="error">{formError}</FormAlert>}

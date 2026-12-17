@@ -29,7 +29,7 @@ export function SiteVerificationForm({ locale, texts, codes }: { locale: string;
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
       <p className="text-sm text-muted">{texts.settingsVerificationHint}</p>
       <FormField name="google" label={texts.settingsVerificationGoogle} defaultValue={codes.google ?? ""} dir="ltr" autoComplete="off" error={fieldError("google")} />
       <FormField name="bing" label={texts.settingsVerificationBing} defaultValue={codes.bing ?? ""} dir="ltr" autoComplete="off" error={fieldError("bing")} />

@@ -31,7 +31,7 @@ export function InviteStaffForm({ locale, texts }: { locale: string; texts: Dict
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       {done && <FormAlert kind="success">{texts.invited}</FormAlert>}
       <FormField label={texts.inviteIdentifier} name="identifier" dir="ltr" autoComplete="off" required hint={texts.inviteHint} error={fieldError("identifier")} />
