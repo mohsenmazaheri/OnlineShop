@@ -17,7 +17,7 @@ COPY src/ src/
 RUN dotnet publish src/OnlineShop.Api/OnlineShop.Api.csproj -c Release -o /app --no-restore \
     -p:OpenApiGenerateDocuments=false -p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app
 COPY --from=build /app .
 # Uploaded images live here (a volume in docker-compose); owned by the app user so it can write.
