@@ -124,7 +124,7 @@ function SpecForm({ spec, ...shared }: Shared & { spec?: SpecView }) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       {saved && spec && <FormAlert kind="success">{texts.saved}</FormAlert>}
 

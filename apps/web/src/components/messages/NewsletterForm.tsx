@@ -36,7 +36,7 @@ export function NewsletterForm({ locale, texts, source = "footer" }: Props) {
           {texts.newsletterSent}
         </p>
       ) : (
-        <form onSubmit={onSubmit} className="flex gap-2" noValidate>
+        <form method="post" onSubmit={onSubmit} className="flex gap-2" noValidate>
           <label htmlFor="newsletter-email" className="sr-only">
             {texts.newsletterEmail}
           </label>

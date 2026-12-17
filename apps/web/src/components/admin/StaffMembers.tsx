@@ -95,7 +95,7 @@ function RolesEditor({ texts, member, onDone, onCancel }: { texts: Texts; member
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="mt-3 flex flex-col gap-3 rounded-lg bg-background p-3">
+    <form method="post" onSubmit={onSubmit} noValidate className="mt-3 flex flex-col gap-3 rounded-lg bg-background p-3">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       <RoleCheckboxes texts={texts} name="roles" defaultChecked={member.roles} error={fieldError("roles")} />
       <div className="flex flex-wrap items-center gap-3">

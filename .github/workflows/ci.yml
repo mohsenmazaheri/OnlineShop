@@ -103,8 +103,8 @@ jobs:
       - run: npm test
       # Builds without a running API: nothing shop-specific is baked into the image.
       - run: npm run build
-      - name: No high-severity vulnerabilities in production dependencies
-        run: npm audit --omit=dev --audit-level=high
+      - name: No vulnerable production dependencies (any severity)
+        run: npm audit --omit=dev
 
   lighthouse:
     name: Lighthouse (mobile) and SEO audit
@@ -190,6 +190,15 @@ jobs:
           A11Y_AUDIT_URL: http://localhost:3000
           A11Y_DETAILS: "1"
         run: npx vitest run src/lib/a11y/site-a11y.test.ts --silent=false
+      - name: OWASP ZAP baseline (spider + passive scan; any unexplained alert of Low risk or above fails)
+        # The plan and its decisions: .github/zap/baseline.yaml. The image is pinned and comes from GHCR (no Docker Hub
+        # rate limits); --network host reaches the shop on localhost; -silent = no update checks or telemetry.
+        run: |
+          mkdir -p zap-reports && chmod 777 zap-reports
+          docker run --rm --network host \
+            -v "$PWD/.github/zap:/zap/plan:ro" -v "$PWD/zap-reports:/zap/reports" \
+            -e TARGET=http://localhost:3000 -e ZAP_REPORTS=/zap/reports \
+            ghcr.io/zaproxy/zaproxy:2.17.1 zap.sh -cmd -silent -autorun /zap/plan/baseline.yaml
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -197,6 +206,7 @@ jobs:
           name: lighthouse
           path: |
             apps/web/.lighthouseci
+            zap-reports
             api.log
             web.log
           if-no-files-found: ignore

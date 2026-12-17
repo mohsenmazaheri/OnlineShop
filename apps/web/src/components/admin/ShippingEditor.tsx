@@ -102,7 +102,7 @@ function TaxForm({ texts, tax }: { texts: Texts; tax: TaxSettings }) {
   }
 
   return (
-    <form onSubmit={save} noValidate aria-labelledby="tax-title" className="flex flex-col gap-3 rounded-xl border border-border p-3">
+    <form method="post" onSubmit={save} noValidate aria-labelledby="tax-title" className="flex flex-col gap-3 rounded-xl border border-border p-3">
       <h2 id="tax-title" className="font-bold">
         {texts.taxTitle}
       </h2>
@@ -155,7 +155,7 @@ function SalesForm({ locale, texts, sales }: { locale: string; texts: Texts; sal
   }
 
   return (
-    <form onSubmit={save} noValidate aria-labelledby="sales-title" className="flex flex-col gap-3 rounded-xl border border-border p-3">
+    <form method="post" onSubmit={save} noValidate aria-labelledby="sales-title" className="flex flex-col gap-3 rounded-xl border border-border p-3">
       <h2 id="sales-title" className="font-bold">
         {texts.salesTitle}
       </h2>
@@ -223,7 +223,7 @@ function MethodForm({ texts, locales, defaultLocale, countries, currency, langua
 
   const amount = (label: string) => `${label} (${currency})`;
   return (
-    <form onSubmit={save} noValidate className="flex flex-col gap-3">
+    <form method="post" onSubmit={save} noValidate className="flex flex-col gap-3">
       <LocalizedFields locales={locales} defaultLocale={defaultLocale} values={method?.texts ?? []} languageNames={languageNames} texts={texts} withDescription prefix={prefix} />
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={pickup} onChange={(e) => setPickup(e.target.checked)} className="h-4 w-4" />

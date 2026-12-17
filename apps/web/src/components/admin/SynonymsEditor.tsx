@@ -47,7 +47,7 @@ function SynonymForm({ group, texts, list, languageNames }: Shared & { group?: S
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2 border-t border-border pt-3 first:border-0 first:pt-0">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-2 border-t border-border pt-3 first:border-0 first:pt-0">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       {saved && group && <FormAlert kind="success">{texts.saved}</FormAlert>}
       <div className="grid gap-2 sm:grid-cols-[10rem_1fr_auto_auto] sm:items-end">

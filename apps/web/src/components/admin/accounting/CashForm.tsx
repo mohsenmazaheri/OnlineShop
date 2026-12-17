@@ -65,7 +65,7 @@ export function CashForm({ locale, texts, accounts, currency, kind: initialKind 
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
+    <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
       <fieldset className="sm:col-span-2">
         <legend className="mb-2 text-sm font-medium">{texts.cashKind}</legend>
         <div className="flex flex-wrap gap-2">

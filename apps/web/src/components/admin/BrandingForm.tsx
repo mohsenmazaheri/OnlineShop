@@ -49,7 +49,7 @@ export function BrandingForm({ locale, texts, branding }: { locale: string; text
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       {saved && <FormAlert kind="success">{texts.saved}</FormAlert>}
 

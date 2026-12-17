@@ -41,7 +41,7 @@ export function DeleteAccountForm({ locale, texts, hasPassword }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       <p className="text-sm text-muted">{texts.deleteAccountHelp}</p>
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       {needsSignIn && (

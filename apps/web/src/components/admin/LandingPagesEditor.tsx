@@ -94,7 +94,7 @@ function LandingForm({ locale, texts, list, languageNames, page, onDone }: Omit<
   }
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-3" noValidate>
+    <form method="post" onSubmit={save} className="flex flex-col gap-3" noValidate>
       <LocalizedFields
         locales={list.locales}
         defaultLocale={list.defaultLocale}

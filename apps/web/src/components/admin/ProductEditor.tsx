@@ -193,7 +193,7 @@ export function ProductEditor({ locale, texts, tree, specs, brands, languageName
   }
 
   return (
-    <form
+    <form method="post"
       onSubmit={onSubmit}
       onInput={(e) => {
         const field = e.target as HTMLInputElement;

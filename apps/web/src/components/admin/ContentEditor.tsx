@@ -152,7 +152,7 @@ function ContentForm({ locale, texts, list, languageNames, item, onDone }: Props
   const slugOf = item?.texts.find((t) => t.locale === locale)?.slug || item?.texts[0]?.slug;
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-3" noValidate>
+    <form method="post" onSubmit={save} className="flex flex-col gap-3" noValidate>
       <label className="flex max-w-xs flex-col gap-1 text-sm">
         <span>{texts.contentKind}</span>
         <select value={kind} onChange={(e) => setKind(e.target.value as Kind)} className={input}>

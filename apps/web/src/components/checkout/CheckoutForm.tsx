@@ -156,7 +156,7 @@ export function CheckoutForm({ locale, view, money, preferredCurrency: preferred
 
   const section = "flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4";
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-6 lg:grid-cols-3">
+    <form method="post" onSubmit={onSubmit} noValidate className="grid gap-6 lg:grid-cols-3">
       <div className="flex flex-col gap-4 lg:col-span-2">
         <section className={section} aria-labelledby="checkout-contact">
           <h2 id="checkout-contact" className="font-bold">

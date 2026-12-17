@@ -20,7 +20,8 @@ public sealed class PhoneCodeService(
     ISmsSender sms,
     ISmsCapability smsCapability,
     IOptions<PhoneCodeOptions> options,
-    TimeProvider clock)
+    TimeProvider clock,
+    SecurityEvents securityEvents)
 {
     private readonly PhoneCodeOptions _options = options.Value;
 
@@ -101,7 +102,10 @@ public sealed class PhoneCodeService(
         {
             entry.FailedAttempts++;
             if (entry.FailedAttempts >= _options.MaxAttempts)
+            {
                 entry.ConsumedUtc = now; // burned: no more guesses
+                securityEvents.PhoneCodeBurned(entry.UserId, purpose.ToString());
+            }
             await db.SaveChangesAsync(cancellationToken);
             return entry.ConsumedUtc is null
                 ? AppError.Validation(AccountErrors.CodeInvalid, "The code is not correct.")

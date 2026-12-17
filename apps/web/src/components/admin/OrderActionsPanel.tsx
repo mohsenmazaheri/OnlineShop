@@ -70,7 +70,7 @@ export function OrderActionsPanel({ order, texts, errors, canManage }: Props) {
           ))}
       </div>
       {open && (
-        <form onSubmit={onSubmit(open)} noValidate className="flex flex-col gap-3 rounded-xl border border-border p-3">
+        <form method="post" onSubmit={onSubmit(open)} noValidate className="flex flex-col gap-3 rounded-xl border border-border p-3">
           {open === "ship" ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <FormField label={texts.orderCarrier} name="carrier" required maxLength={100} error={fieldError("carrier")} />

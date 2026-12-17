@@ -38,7 +38,7 @@ function AddRedirect({ texts, initialFrom }: { texts: Texts; initialFrom?: strin
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-2">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       <div className="grid gap-2 sm:grid-cols-[1fr_1fr_10rem_auto] sm:items-end">
         <label className="flex flex-col gap-1 text-sm">
@@ -85,7 +85,7 @@ function ImportRedirects({ texts }: { texts: Texts }) {
   return (
     <details className="rounded-xl border border-dashed border-border p-3">
       <summary className="cursor-pointer text-sm font-medium">{texts.redirectImport}</summary>
-      <form onSubmit={onSubmit} noValidate className="mt-3 flex flex-col gap-2">
+      <form method="post" onSubmit={onSubmit} noValidate className="mt-3 flex flex-col gap-2">
         <p className="text-xs text-muted">{texts.redirectImportHint}</p>
         {formError && <FormAlert kind="error">{formError}</FormAlert>}
         {result && (

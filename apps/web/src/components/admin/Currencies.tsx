@@ -84,7 +84,7 @@ export function CurrencyForm({ locale, texts, base, currency }: { locale: string
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label={currency.code} className="flex flex-col gap-3 border-b border-border pb-4 last:border-0">
+    <form method="post" onSubmit={onSubmit} noValidate aria-label={currency.code} className="flex flex-col gap-3 border-b border-border pb-4 last:border-0">
       <div className="flex flex-wrap items-baseline gap-2">
         <strong dir="ltr" className="text-lg">
           {currency.code}
@@ -126,7 +126,7 @@ export function AddCurrencyForm({ locale, texts, base }: { locale: string; texts
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       <FormField label={texts.currencyCode} name="code" maxLength={3} required dir="ltr" autoComplete="off" error={fieldError("code")} />
       <CurrencyFields texts={texts} base={base} />

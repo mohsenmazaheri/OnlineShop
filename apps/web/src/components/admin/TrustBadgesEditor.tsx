@@ -46,7 +46,7 @@ export function TrustBadgesEditor({ locale, texts, badges }: { locale: string; t
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
       <p className="text-sm text-muted">{texts.settingsBadgesHint}</p>
       {rows.length === 0 && <p className="text-sm text-muted">{texts.settingsBadgesEmpty}</p>}
       <ul className="flex flex-col gap-3">

@@ -17,6 +17,8 @@ namespace OnlineShop.Infrastructure.Identity;
 /// <item>an <see cref="AccountClaims.AuthTime"/> claim on every new session, kept when the session is refreshed, so
 /// sensitive actions can ask "did the user sign in recently?".</item>
 /// </list>
+/// Every password check (sign-in, and the re-check before sensitive changes) logs a wrong password or a lockout as a
+/// <see cref="SecurityEvents"/> warning.
 /// </summary>
 public sealed class AppSignInManager(
     UserManager<AppUser> userManager,
@@ -26,12 +28,24 @@ public sealed class AppSignInManager(
     ILogger<SignInManager<AppUser>> logger,
     IAuthenticationSchemeProvider schemes,
     IUserConfirmation<AppUser> confirmation,
-    TimeProvider clock)
+    TimeProvider clock,
+    SecurityEvents securityEvents)
     : SignInManager<AppUser>(userManager, contextAccessor, claimsFactory, optionsAccessor, logger, schemes, confirmation)
 {
     /// <summary>Signs in, or starts the second step when the account has two-step sign-in on and this device is not remembered.</summary>
     public Task<SignInResult> SignInWithSecondStepAsync(AppUser user, bool isPersistent) =>
         SignInOrTwoFactorAsync(user, isPersistent, loginProvider: null, bypassTwoFactor: false);
+
+    public override async Task<SignInResult> CheckPasswordSignInAsync(AppUser user, string password, bool lockoutOnFailure)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        var result = await base.CheckPasswordSignInAsync(user, password, lockoutOnFailure);
+        if (result.IsLockedOut)
+            securityEvents.LockedOut(user.Id);
+        else if (!result.Succeeded && !result.IsNotAllowed)
+            securityEvents.WrongPassword(user.Id);
+        return result;
+    }
 
     /// <summary>Every sign-in path (password, code, provider, second step) ends here: a new session gets the current time.</summary>
     public override Task SignInWithClaimsAsync(AppUser user, AuthenticationProperties? authenticationProperties, IEnumerable<Claim> additionalClaims)

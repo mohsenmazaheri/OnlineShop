@@ -37,7 +37,7 @@ export function LoginForm({ locale, texts, returnTo, onTwoFactorRequired }: Prop
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       <FormField label={texts.identifier} name="identifier" autoComplete="username" inputMode="email" required error={fieldError("identifier")} />
       <PasswordField label={texts.password} name="password" autoComplete="current-password" required error={fieldError("password")} showLabel={texts.showPassword} hideLabel={texts.hidePassword} />

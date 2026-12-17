@@ -35,7 +35,7 @@ public sealed class ExternalLoginServiceTests : IDisposable
         _contexts.Add(db);
         var normalizer = new PhoneNumberNormalizer();
         var accounts = new AccountService(_identity, new LoginIdentifierParser(normalizer), normalizer,
-            new PhoneCodeService(db, new CapturingSmsSender(), sms, Options.Create(new PhoneCodeOptions()), _database.Clock),
+            new PhoneCodeService(db, new CapturingSmsSender(), sms, Options.Create(new PhoneCodeOptions()), _database.Clock, TestSecurityEvents.None),
             _email, store, authOptions, TestStoreSettings.For(store.Value, authOptions.Value));
         var providers = enabled.Length == 0 ? new FixedProviders(ExternalProviders.All.ToArray()) : new FixedProviders(enabled);
         return new ExternalLoginService(_identity, providers, accounts, sms, TestStoreSettings.For(store.Value, authOptions.Value));

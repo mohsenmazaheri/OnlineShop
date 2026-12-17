@@ -130,6 +130,7 @@ public static class DependencyInjection
         services.AddScoped<LoginIdentifierParser>();
         services.AddScoped<AccountService>();
         services.AddScoped<PhoneCodeService>();
+        services.AddSingleton<SecurityEvents>();
         services.AddScoped<ExternalLoginService>();
         services.AddScoped<TwoFactorService>();
         services.AddScoped<ProfileService>();

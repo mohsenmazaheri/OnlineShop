@@ -63,7 +63,7 @@ export function FeedSettings({ texts, feeds, languages }: { texts: Texts; feeds:
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       {feeds.map((feed) => {
         const state = feedState(feed);
         const hint = isFeedKey(feed.key) ? texts.feedHints[feed.key] : null;

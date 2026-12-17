@@ -16,11 +16,12 @@ public sealed class PhoneCodeServiceTests : IDisposable
     private readonly CapturingSmsSender _sms = new();
     private readonly AppDbContext _db;
     private readonly PhoneCodeService _service;
+    private readonly SecurityEventsTests.ListLogger _log = new();
 
     public PhoneCodeServiceTests()
     {
         _db = _database.CreateContext();
-        _service = new PhoneCodeService(_db, _sms, new FixedSmsCapability(true), Options.Create(new PhoneCodeOptions()), _database.Clock);
+        _service = new PhoneCodeService(_db, _sms, new FixedSmsCapability(true), Options.Create(new PhoneCodeOptions()), _database.Clock, new SecurityEvents(_log));
     }
 
     public void Dispose()
@@ -87,7 +88,9 @@ public sealed class PhoneCodeServiceTests : IDisposable
 
         for (var i = 0; i < 4; i++)
             Assert.Equal(AccountErrors.CodeInvalid, (await VerifyAsync(Wrong())).Error!.Code);
+        Assert.Empty(_log.Entries);
         Assert.Equal(AccountErrors.CodeAttemptsExceeded, (await VerifyAsync(Wrong())).Error!.Code);
+        Assert.Equal(4006, Assert.Single(_log.Entries).Id); // the burn is a security event
 
         Assert.Equal(AccountErrors.CodeInvalid, (await VerifyAsync(right)).Error!.Code);
     }
@@ -148,7 +151,7 @@ public sealed class PhoneCodeServiceTests : IDisposable
     [Fact]
     public async Task Nothing_is_sent_when_SMS_is_off()
     {
-        var off = new PhoneCodeService(_db, _sms, new FixedSmsCapability(false), Options.Create(new PhoneCodeOptions()), _database.Clock);
+        var off = new PhoneCodeService(_db, _sms, new FixedSmsCapability(false), Options.Create(new PhoneCodeOptions()), _database.Clock, TestSecurityEvents.None);
 
         Assert.Equal(AccountErrors.SmsDisabled, (await off.SendAsync(Phone, PhoneCodePurpose.SignIn, null, "fa")).Error!.Code);
         Assert.Empty(_sms.Sent);

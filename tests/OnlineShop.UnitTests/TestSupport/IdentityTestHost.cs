@@ -23,6 +23,7 @@ internal sealed class IdentityTestHost : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<TimeProvider>(Database.Clock);
+        services.AddSingleton<OnlineShop.Application.Accounts.SecurityEvents>();
         services.AddDbContext<AppDbContext>(o => o.UseSqlite(Database.Connection).UseSnakeCaseNamingConvention()
             .AddInterceptors(new AuditableEntityInterceptor(Database.Clock)));
         services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();

@@ -72,7 +72,7 @@ export function EntryEditor({ locale, texts, accounts, currency, entry }: Props)
 
   const cell = "h-11 w-full rounded-xl border border-border bg-surface px-3 outline-none focus:border-primary";
   return (
-    <form onSubmit={save} noValidate className="flex flex-col gap-4">
+    <form method="post" onSubmit={save} noValidate className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
         <FormField label={texts.entryDate} name="date" id="entry-date" type="date" dir="ltr" required defaultValue={entry?.date ?? todayIso()} onChange={() => setDirty(true)} />
         <FormField label={texts.entryDescription} name="description" id="entry-description" required maxLength={500} defaultValue={entry?.description} onChange={() => setDirty(true)} />
@@ -193,7 +193,7 @@ export function ReverseEntryForm({ texts, entryId }: { texts: Texts; entryId: st
       </div>
     );
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-2">
+    <form method="post" onSubmit={onSubmit} noValidate className="grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-2">
       <FormField label={texts.entryReverseDate} name="date" id="reverse-date" type="date" dir="ltr" defaultValue={todayIso()} />
       <FormField label={texts.entryReverseReason} name="reason" id="reverse-reason" maxLength={300} />
       {formError && (

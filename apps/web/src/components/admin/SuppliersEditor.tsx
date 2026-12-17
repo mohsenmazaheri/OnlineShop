@@ -51,7 +51,7 @@ function SupplierForm({ texts, supplier }: { texts: Texts; supplier?: SupplierVi
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       {saved && supplier && <FormAlert kind="success">{texts.saved}</FormAlert>}
       <div className="grid gap-3 sm:grid-cols-2">

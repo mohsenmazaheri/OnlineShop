@@ -9,7 +9,8 @@ namespace OnlineShop.Infrastructure.Identity;
 public sealed class IdentityAccountService(
     UserManager<AppUser> users,
     AppSignInManager signIn,
-    TimeProvider clock) : IAccountIdentity
+    TimeProvider clock,
+    SecurityEvents securityEvents) : IAccountIdentity
 {
     public async Task<bool> EmailInUseAsync(string email, CancellationToken cancellationToken = default) =>
         await users.FindByEmailAsync(email) is not null;
@@ -57,6 +58,7 @@ public sealed class IdentityAccountService(
         {
             // Spend roughly the time of a real password check so response timing does not reveal unknown accounts.
             users.PasswordHasher.HashPassword(new AppUser(), password);
+            securityEvents.UnknownAccount();
             return (SignInStatus.InvalidCredentials, null);
         }
 

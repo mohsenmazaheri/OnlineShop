@@ -118,7 +118,7 @@ function DiscountForm({ texts, currency, code, onDone }: { texts: Texts; currenc
 
   const amount = (label: string) => `${label} (${currency})`;
   return (
-    <form onSubmit={save} noValidate className="flex flex-col gap-3">
+    <form method="post" onSubmit={save} noValidate className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField label={texts.discountCode} name="code" id={`${prefix}code`} dir="ltr" required maxLength={40} defaultValue={code?.code ?? ""} hint={texts.discountCodeHint} error={fieldError("code")} className="uppercase" />
         <SelectField

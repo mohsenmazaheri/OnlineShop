@@ -35,7 +35,7 @@ public sealed class AccountServiceTests : IDisposable
         var db = _database.CreateContext();
         _contexts.Add(db);
         var codes = new PhoneCodeService(db, _sms, new FixedSmsCapability(smsEnabled),
-            Options.Create(new PhoneCodeOptions()), _database.Clock);
+            Options.Create(new PhoneCodeOptions()), _database.Clock, TestSecurityEvents.None);
         var normalizer = new PhoneNumberNormalizer();
         return new AccountService(_identity, new LoginIdentifierParser(normalizer), normalizer, codes, _email,
             Options.Create(store), Options.Create(auth ?? new AuthOptions()), TestStoreSettings.For(store, auth));

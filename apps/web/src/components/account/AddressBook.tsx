@@ -143,7 +143,7 @@ export function AddressForm({ locale, texts, countries, address, onDone, onCance
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3 rounded-xl border border-border p-3">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-3 rounded-xl border border-border p-3">
       <h2 className="font-semibold">{address ? texts.editAddress : texts.addAddress}</h2>
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       <FormField label={texts.recipientName} name="recipientName" autoComplete="shipping name" required maxLength={100} defaultValue={address?.recipientName} error={fieldError("recipientName")} />

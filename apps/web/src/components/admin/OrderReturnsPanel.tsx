@@ -87,7 +87,7 @@ export function OrderReturnsPanel({ order, texts, errors, canManage, gatewayName
               </div>
             )}
             {open !== null && open !== "refund" && open.returnId === r.id && (
-              <form onSubmit={(e) => answer(e, r.id, open.step)} noValidate className="flex flex-col gap-2">
+              <form method="post" onSubmit={(e) => answer(e, r.id, open.step)} noValidate className="flex flex-col gap-2">
                 <label className="flex flex-col gap-1">
                   <span className="font-medium">{open.step === "receive" ? texts.orderOptionalNote : texts.returnAnswer}</span>
                   <textarea name="text" rows={2} maxLength={1000} className="rounded-xl border border-border bg-surface p-3" />
@@ -104,7 +104,7 @@ export function OrderReturnsPanel({ order, texts, errors, canManage, gatewayName
       })}
       {order.actions.canRefund &&
         (open === "refund" ? (
-          <form onSubmit={refund} noValidate className="grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-2">
+          <form method="post" onSubmit={refund} noValidate className="grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-2">
             {online.length > 0 && (
               <label className="flex flex-col gap-1 text-sm sm:col-span-2">
                 <span className="font-medium">{texts.refundHow}</span>

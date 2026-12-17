@@ -27,7 +27,7 @@ export function ForgotPasswordForm({ locale, texts }: { locale: string; texts: T
   if (sent) return <FormAlert kind="success">{texts.forgotSent}</FormAlert>;
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       <FormField label={texts.email} name="email" type="email" autoComplete="email" dir="ltr" required error={fieldError("email")} />
       <SubmitButton busy={busy} label={texts.submitForgot} busyLabel={texts.working} />
@@ -61,7 +61,7 @@ export function ResetPasswordForm({ locale, texts, userId, token }: { locale: st
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+    <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
       <PasswordField
         label={texts.newPassword}

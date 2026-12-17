@@ -8,8 +8,9 @@ Application / Infrastructure / Api) + **Next.js 16** storefront in `apps/web`. O
 images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
-one step at a time, mark the status there when a step is done. Done: phases 0, 2–10, 11a (page performance, Lighthouse CI), 11b (large catalogue), 11c (engine facets), 11d (SEO audit, real 404s) 11d2 (audit warnings: shipping/returns JSON-LD, page 404s) and 11e (WCAG 2.2 AA, axe audit); phase 1 has a
-"remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md) (acceptance checklist at its end).
+one step at a time, mark the status there when a step is done. Done: phases 0, 2–11: 11a (page performance, Lighthouse CI), 11b (large catalogue), 11c (engine facets), 11d (SEO audit, real 404s) 11d2 (audit warnings: shipping/returns JSON-LD, page 404s), 11e (WCAG 2.2 AA, axe audit) and 11f (OWASP Top 10, ZAP
+baseline); phase 1 has a "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md)
+(acceptance checklist at its end). Security: [docs/SECURITY.md](docs/SECURITY.md) (OWASP Top 10 checklist; keep it current).
 
 Key decisions (details in the roadmap):
 - EF Core code-first, **one migrations project per provider** (PostgreSQL now, `snake_case`; SQL Server/MySQL later).
@@ -95,6 +96,9 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
 - No OpenSearch/Elasticsearch installed. To test against them, run the official Windows zips (security off, 127.0.0.1,
   9200/9201 as in CI) with `-Djdk.net.unixdomain.tmpdir=` a folder **outside AppData**: MSIX virtualizes AppData, so
   AF_UNIX connects there fail ("Invalid argument") and the JVM cannot start.
+- OWASP ZAP 2.17.1 + Temurin JRE 21 in `D:\Software\zap` (no Docker here); same JVM flag:
+  `java -Djdk.net.unixdomain.tmpdir=D:/Software/zap/tmp -jar ZAP_2.17.1/zap-2.17.1.jar -cmd -silent -dir D:/Software/zap/home
+  -autorun .github/zap/baseline.yaml` with `TARGET` and `ZAP_REPORTS` set, against a production build.
 
 ## Backend conventions
 
@@ -360,6 +364,9 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
 - Validation: FluentValidation + `.Validate<T>()` → 400 `errors: { field: [codes] }`. No account enumeration
   (same answer for wrong identifier/password; forgot-password always 202). `auth` rate-limit policy; 429 via
   `ErrorKind.TooManyRequests`.
+- Security events (11f): failed sign-ins, lockouts, failed second steps, recovery-code sign-ins and burned SMS codes are
+  logged at Warning by `SecurityEvents` (`Application/Accounts`, event ids 4001–4006, user id only, never the email/phone).
+  **A new sign-in path logs its failures through `SecurityEvents`** (Identity logs them only at Debug).
 - Email `IEmailSender` (`Smtp`, or `Pickup` .eml in dev); links always `Store:PublicUrl/{locale}/…`. SMS `ISmsSender`
   (Kavenegar, SmsIr, Twilio, Pickup, None default), gated by `ISmsCapability.IsEnabled`; keep `HttpClient` logging at
   Warning (Kavenegar's key is in the URL).
@@ -459,6 +466,11 @@ After a model change: migration + `has-pending-model-changes` reports none. Afte
   is `tabIndex={-1} aria-hidden`; targets ≥ 24px; heading levels never skip (`sr-only` headings where needed); tabs
   follow the WAI-ARIA pattern (one Tab stop, arrows in reading order: `LoginTabs`). `.tint` text contrast is tested
   from `globals.css` (`lib/a11y/contrast.ts`).
+- **Security scan** (11f): OWASP ZAP baseline (`.github/zap/baseline.yaml`, Automation Framework; image
+  `ghcr.io/zaproxy/zaproxy:2.17.1` in the CI `lighthouse` job): spider + passive scan, any alert of Low risk or above fails
+  unless its `alertFilter` entry (placed before the spider) gives the reason. Forms handled by browser code say
+  `method="post"` (never typed values in the address; `lib/security/forms.test.ts`); `/_next/*` skips the proxy, so
+  `next.config.ts` adds `nosniff` there. Decisions and the OWASP checklist: [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Commits
 

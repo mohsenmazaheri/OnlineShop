@@ -1,0 +1,87 @@
+# OWASP ZAP baseline scan (phase 11f): spider the running shop, passive-scan every response, write reports, and fail on
+# any alert of Low risk or above that is not turned off below with its reason. TARGET = the shop's address (a production
+# build), ZAP_REPORTS = where the HTML/JSON reports go. CI (the lighthouse job): the ghcr.io/zaproxy/zaproxy image,
+#   zap.sh -cmd -silent -autorun /zap/plan/baseline.yaml
+# Locally (Java 17+; on Windows also -Djdk.net.unixdomain.tmpdir=<a folder outside AppData>):
+#   java -jar zap-<version>.jar -cmd -silent -dir <a ZAP home> -autorun baseline.yaml
+env:
+  contexts:
+    - name: shop
+      urls:
+        - ${TARGET}/fa
+        - ${TARGET}/en
+      includePaths:
+        - "${TARGET}/.*"
+      excludePaths:
+        # The test gateway's bank page and payment returns are not pages a visitor browses.
+        - "${TARGET}/api/v1/payments/.*"
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+    rules: []
+
+  # Decisions, each with its reason. Anything else of Low risk or above fails the scan. A filter changes only the alerts
+  # raised after it, so this job runs before the spider.
+  - type: alertFilter
+    alertFilters:
+      # Accepted risk: inline scripts and styles. Nonces would make every page dynamic (no static shells or ISR, see
+      # apps/web/src/lib/security/headers.ts); every other source stays limited to the shop itself.
+      - ruleId: 10055-5
+        newRisk: Info
+      - ruleId: 10055-6
+        newRisk: Info
+      # False positive: prices in rials (and filter ranges) are 10-digit numbers that look like Unix times.
+      - ruleId: 10096
+        newRisk: False Positive
+      # False positive: forms are sent by the browser code with fetch, never natively; every state-changing API call is
+      # refused unless its Origin is the shop (OriginCheckMiddleware), and the session cookie is SameSite=Lax.
+      - ruleId: 10202
+        newRisk: Info
+
+  - type: spider
+    parameters:
+      context: shop
+      maxDuration: 3
+      # Every kind of page, not every filter combination: a few children per node, and ?page=2 and ?page=3 count as one.
+      maxChildren: 20
+      handleParameters: ignore_value
+      logoutAvoidance: true
+      # Follow links and GET forms (search, filters); never post a form (contact, sign-in, newsletter).
+      postForm: false
+    tests:
+      - name: The spider reached the shop
+        type: stats
+        statistic: automation.spider.urls.added
+        operator: ">="
+        value: 100
+        onFail: error
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 10
+
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: ${ZAP_REPORTS}
+      reportFile: zap-baseline.html
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: ${ZAP_REPORTS}
+      reportFile: zap-baseline.json
+
+  - type: exitStatus
+    parameters:
+      errorLevel: Low
+      warnLevel: Informational
+      okExitValue: 0
+      warnExitValue: 0
+      errorExitValue: 1

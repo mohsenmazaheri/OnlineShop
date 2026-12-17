@@ -97,7 +97,7 @@ export function PhoneCodeForm({ locale, texts, mode, returnTo, onTwoFactorRequir
   if (step === "done") return <FormAlert kind="success">{texts.phoneSaved}</FormAlert>;
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+    <form method="post" ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
 
       {step === "phone" ? (
