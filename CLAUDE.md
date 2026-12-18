@@ -384,6 +384,16 @@ After a model change: a migration **for each provider** + `has-pending-model-cha
   the history. Confirm/unsubscribe pages act only on a button press (mail scanners open links). Web: `components/messages/*`,
   `lib/messages/messages.ts`, `PreferenceSwitch` on `/account` and the wishlist.
 - Redirects (`RedirectService`): decoded paths, no trailing slash, never `/`, `/api`, `/_next`, one hop, no loops.
+  **A service that changes a public slug calls `SlugRedirectService.TrackAsync(before, after)` before saving**
+  (addresses per locale from `PublicAddresses`, untranslated locales use the default slug; done for categories/subs,
+  brands, published landing pages, public posts/pages): 301 per changed address, chains stay one hop, a live address
+  drops its redirect.
+- **Shop alerts** (`Sales/ShopAlerts`): emails `StoreSettings.ContactEmail` (default locale, Reply-To the customer) on
+  Placed, Paid (gateway), ReturnRequested and system "needs attention" notes, while `IStoreSettings.Values.OrderAlerts`.
+  A new event the owner must act on goes through `ShopAlerts.SendAsync`.
+- **Customers admin** (`Customers/CustomerAdminService`, `ICustomerDirectory` = `CustomerDirectory` over Identity,
+  `/api/v1/admin/customers`, customers.view / customers.manage, codes `customer.*` → `admin.customerErrors`): accounts
+  without a staff role and not erased; suspension through `IStaffIdentity.SetSuspendedAsync`. Web `/admin/customers[/id]`.
 
 ## Accounts and authorization
 
@@ -394,6 +404,9 @@ After a model change: a migration **for each provider** + `has-pending-model-cha
   proxy. The API answers 401/403, never redirects. CSRF: `OriginCheckMiddleware` (Origin must equal `Store:PublicUrl`).
   `PublicOriginMiddleware` makes the API see the public scheme/host (integration tests use an `http://` public URL).
 - Endpoints require **permissions** (`Permissions.Policy(...)`), mapped from roles in `RolePermissions` (Admin = all).
+  `orders.fulfil` (Warehouse, Manager) = ship, complete, receive returns; money, cancel and approvals stay orders.manage.
+- Global rate limit per client address (`RateLimitPartitions.GlobalKey`): a private address without `X-Forwarded-For`/
+  `X-Original-For` (the web server rendering) is not limited. Compose: `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_AUTH_PER_MINUTE`.
   User id only via `User.GetUserId()`.
 - Validation: FluentValidation + `.Validate<T>()` → 400 `errors: { field: [codes] }`. No account enumeration
   (same answer for wrong identifier/password; forgot-password always 202). `auth` rate-limit policy; 429 via
@@ -443,7 +456,9 @@ After a model change: a migration **for each provider** + `has-pending-model-cha
   headers, noindex, sign-in redirects for `/account/*` and `/admin`. Static CSP (`'unsafe-inline'` scripts, rest `'self'`).
 - Server-only modules import `"server-only"`; server components call the API with `apiGet`; browser code only posts
   JSON to `/api/v1/*` (`postJson`) or fetches public endpoints such as suggestions.
-- UI strings in `src/lib/i18n/dictionaries/<locale>.json`, same keys as `fa.json` (tested).
+- UI strings in `src/lib/i18n/dictionaries/<locale>.json`, same keys as `fa.json` (tested). Fill placeholders with
+  `fillText(template, values, locale)` (`lib/i18n/fill.ts`: numbers in the locale's digits), never
+  `.replace("{n}", String(n))`; amounts always through `formatMoney`.
 - Design system: CSS tokens in `globals.css` (light, `[data-theme=dark]`, no-JS fallback); token classes
   (`bg-surface`, `text-muted`, `bg-accent`, `bg-inverse`, `tint-0…7`) and `src/components/ui/` (`Button`, `Card`,
   `Badge`, `Skeleton`, `Icon` = our own inline SVGs). No raw palette colours, icon fonts or CDNs.

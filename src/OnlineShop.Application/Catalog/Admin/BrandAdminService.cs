@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Common;
 using OnlineShop.Application.Media;
+using OnlineShop.Application.Seo;
 using OnlineShop.Domain.Catalog;
 
 namespace OnlineShop.Application.Catalog.Admin;
@@ -10,7 +11,7 @@ namespace OnlineShop.Application.Catalog.Admin;
 /// Brands for the admin: list, create, rename (texts per language, unique slug), logo, and delete. A brand that
 /// products still use cannot be deleted, so no product points at a removed brand.
 /// </summary>
-public sealed class BrandAdminService(IApplicationDbContext db, MediaService media, IOptions<StoreOptions> store)
+public sealed class BrandAdminService(IApplicationDbContext db, MediaService media, IOptions<StoreOptions> store, SlugRedirectService redirects)
 {
     /// <summary>Logos are small: the 300 px size is stored.</summary>
     public const int LogoSize = 300;
@@ -110,12 +111,18 @@ public sealed class BrandAdminService(IApplicationDbContext db, MediaService med
         if (await db.Brands.AnyAsync(b => b.Slug == slug && b.Id != brand.Id, cancellationToken))
             return AppError.Conflict(CatalogErrors.SlugTaken, $"A brand with slug {slug} exists.");
 
+        // A new brand has no address yet; a changed slug leaves a 301 from the old ones.
+        var before = brand.Slug.Length == 0 ? [] : Addresses(brand);
         brand.Name = main.Name;
         brand.Slug = slug;
         brand.Description = main.Description;
         LocalizedTexts.ApplyTranslations(request.Texts, Store.DefaultLocale, brand.Translations, withSlug: true, withDescription: true);
+        await redirects.TrackAsync(before, Addresses(brand), cancellationToken);
         return true;
     }
+
+    private Dictionary<string, string> Addresses(Brand brand) =>
+        PublicAddresses.Of(PublicAddresses.Slugs(Store.LocaleList, brand.Slug, brand.Translations.Select(t => (t.Locale, t.Slug))), (l, s) => $"/{l}/b/{s}");
 
     private BrandView View(Brand b, int productCount) =>
         new(b.Id, b.LogoUrl, LocalizedTexts.Read(Store, b.Name, b.Slug, b.Description, b.Translations), productCount);

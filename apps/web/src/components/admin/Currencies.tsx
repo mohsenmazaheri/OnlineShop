@@ -10,6 +10,7 @@ import { refreshStorefront } from "@/lib/admin/refresh";
 import type { components } from "@/lib/api/schema";
 import { formatDate } from "@/lib/i18n/format-date";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { fillText } from "@/lib/i18n/fill";
 
 export type CurrencyView = components["schemas"]["CurrencyView"];
 export type CurrencyAdminOverview = components["schemas"]["CurrencyAdminOverview"];
@@ -204,7 +205,7 @@ export function SyncRatesPanel({ locale, texts, source }: { locale: string; text
     <div className="flex flex-col gap-3 text-sm">
       <p>{off ? texts.syncOff : texts.syncSource.replace("{source}", source)}</p>
       {formError && <FormAlert kind="error">{formError}</FormAlert>}
-      {updated !== null && <FormAlert kind="success">{texts.synced.replace("{count}", String(updated))}</FormAlert>}
+      {updated !== null && <FormAlert kind="success">{fillText(texts.synced, { count: updated }, locale)}</FormAlert>}
       {!off && (
         <div>
           <Button variant="secondary" onClick={sync} disabled={busy}>

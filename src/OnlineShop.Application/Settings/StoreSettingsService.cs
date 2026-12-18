@@ -43,7 +43,8 @@ public sealed record StoreSettingsView(
     MethodSwitch Sms,
     IReadOnlyList<SettingSwitch> Logins,
     IReadOnlyList<SettingSwitch> Gateways,
-    bool CookieConsent);
+    bool CookieConsent,
+    bool OrderAlerts);
 
 /// <summary>Contact details as the storefront shows them (each null when not set).</summary>
 public sealed record StoreContact(string? Email, string? Phone, string? Address);
@@ -61,7 +62,8 @@ public sealed record SaveStoreSettingsRequest(
     bool Sms,
     IReadOnlyList<string>? LoginsOff,
     IReadOnlyList<string>? GatewaysOff,
-    bool CookieConsent = false);
+    bool CookieConsent = false,
+    bool OrderAlerts = true);
 
 public sealed partial class SaveStoreSettingsRequestValidator : AbstractValidator<SaveStoreSettingsRequest>
 {
@@ -141,6 +143,7 @@ public sealed class StoreSettingsService(
         row.DisabledLogins = Join(request.LoginsOff);
         row.DisabledGateways = Join(request.GatewaysOff);
         row.CookieConsent = request.CookieConsent;
+        row.OrderAlerts = request.OrderAlerts;
         await db.SaveChangesAsync(cancellationToken);
 
         settings.Update(Values(row));
@@ -231,14 +234,15 @@ public sealed class StoreSettingsService(
             new MethodSwitch(values.SmsEnabled, sms.IsConfigured),
             configuredLogins.Select(p => new SettingSwitch(p, p, settings.LoginOn(p))).ToList(),
             gateways.Where(g => g.IsEnabled).Select(g => new SettingSwitch(g.Key, g.Name, settings.GatewayOn(g.Key))).ToList(),
-            values.CookieConsent);
+            values.CookieConsent,
+            values.OrderAlerts);
     }
 
     private static StoreSettingsValues Values(StoreSettingsRow row) =>
         new(row.Name, row.ContactEmail, row.ContactPhone, row.Address, row.TimeZone, row.EmailSignUp, row.PhoneSignUp, row.GuestCheckout, row.SmsEnabled,
             Split(row.DisabledLogins), Split(row.DisabledGateways), row.CookieConsent,
             new MarketingTags(row.GtmId, row.Ga4Id, row.MetaPixelId, row.MatomoUrl, row.MatomoSiteId), Split(row.DisabledFeeds),
-            new SiteVerification(row.GoogleSiteVerification, row.BingSiteVerification));
+            new SiteVerification(row.GoogleSiteVerification, row.BingSiteVerification), row.OrderAlerts);
 
     private static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

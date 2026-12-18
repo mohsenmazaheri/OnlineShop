@@ -22,7 +22,7 @@ async function Feeds({ locale, texts }: { locale: Locale; texts: Dictionary["adm
     <AdminShell locale={locale} texts={texts} current="feeds" permissions={user.permissions}>
       <p className="text-sm text-muted">{texts.feedsIntro}</p>
       <AdminCard title={texts.feedsTitle} id="feeds">
-        {feeds ? <FeedSettings texts={texts} feeds={feeds} languages={languageNames([...new Set(feeds.flatMap((f) => f.addresses.map((a) => a.locale ?? "")))].filter(Boolean))} /> : <FormAlert kind="error">{texts.settingsFailed}</FormAlert>}
+        {feeds ? <FeedSettings locale={locale} texts={texts} feeds={feeds} languages={languageNames([...new Set(feeds.flatMap((f) => f.addresses.map((a) => a.locale ?? "")))].filter(Boolean))} /> : <FormAlert kind="error">{texts.settingsFailed}</FormAlert>}
       </AdminCard>
     </AdminShell>
   );

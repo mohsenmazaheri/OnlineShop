@@ -467,6 +467,18 @@ export function getAccountingSettings(fetchImpl: typeof fetch = fetch): Promise<
 }
 
 export type ContactPage = components["schemas"]["ContactPage"];
+export type CustomerListPage = components["schemas"]["CustomerListPage"];
+export type CustomerDetails = components["schemas"]["CustomerDetails"];
+
+/** A page of customer accounts (customers.view) for the search built by listSearch(), or null. */
+export function getCustomers(search: string, fetchImpl: typeof fetch = fetch): Promise<CustomerListPage | null> {
+  return getForUser<CustomerListPage>(`/api/v1/admin/customers${search ? `?${search}` : ""}`, fetchImpl);
+}
+
+/** One customer with their newest orders and addresses (customers.view), or null. */
+export function getCustomer(id: string, fetchImpl: typeof fetch = fetch): Promise<CustomerDetails | null> {
+  return getForUser<CustomerDetails>(`/api/v1/admin/customers/${encodeURIComponent(id)}`, fetchImpl);
+}
 export type ContactDetail = components["schemas"]["ContactDetail"];
 export type SubscriberPage = components["schemas"]["SubscriberPage"];
 export type AccountNewsletterView = components["schemas"]["AccountNewsletterView"];

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Catalog;
 using OnlineShop.Application.Content;
+using OnlineShop.Application.Seo;
 using OnlineShop.Domain.Content;
 using OnlineShop.Infrastructure.Persistence;
 using OnlineShop.UnitTests.TestSupport;
@@ -12,7 +13,7 @@ public sealed class ContentServiceTests : DemoCatalogTestBase
 {
     private readonly InMemoryFileStorage _files = new();
 
-    private ContentService Service(AppDbContext db) => new(db, new ProductQueries(db), _files.Media(), Database.Clock, Options.Create(Store));
+    private ContentService Service(AppDbContext db) => new(db, new ProductQueries(db), _files.Media(), Database.Clock, Options.Create(Store), new SlugRedirectService(db));
 
     private static SaveContentRequest Post(string fa, string en = "", string? tags = "phones, tips", IReadOnlyList<long>? related = null, bool published = true, DateTime? at = null) => new(
         ContentKind.Post,

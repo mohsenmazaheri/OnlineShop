@@ -101,6 +101,10 @@ export function StoreSettingsForm({ locale, texts, settings, timeZones }: { loca
         </div>
       </Section>
 
+      <Section title={texts.settingsAlerts} hint={texts.settingsAlertsHint}>
+        <Switch name="orderAlerts" label={texts.settingsOrderAlerts} on={settings.orderAlerts} note={off} />
+      </Section>
+
       <Section title={texts.settingsTime} hint={texts.settingsTimeHint}>
         <SelectField
           label={texts.settingsTimeZone}

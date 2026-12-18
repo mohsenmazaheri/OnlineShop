@@ -193,7 +193,7 @@ export function CheckoutForm({ locale, view, money, preferredCurrency: preferred
           {methods.length === 0 && <p className="text-sm text-danger">{texts.noMethods}</p>}
           <div className="flex flex-col gap-2" role="radiogroup" aria-labelledby="checkout-method">
             {methods.map((m) => {
-              const days = deliveryDays(m.minDays, m.maxDays, texts);
+              const days = deliveryDays(m.minDays, m.maxDays, texts, locale);
               return (
                 <label key={m.id} className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
                   <input type="radio" name="method" value={m.id} checked={m.id === methodId} onChange={() => setMethodId(m.id)} className="mt-1 h-4 w-4 accent-[var(--primary)]" />

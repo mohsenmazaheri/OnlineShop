@@ -1,6 +1,6 @@
 import type { IconName } from "@/components/ui/Icon";
 
-export type AdminSection = "home" | "orders" | "products" | "import" | "catalog" | "brands" | "specs" | "seo" | "landing" | "content" | "reviews" | "staff" | "currencies" | "branding" | "shipping" | "discounts" | "inventory" | "movements" | "purchases" | "reservations" | "stocktakes" | "suppliers" | "warehouses" | "accounting" | "journal" | "cash" | "trialBalance" | "reports" | "changes" | "settings" | "analytics" | "feeds" | "messages" | "newsletter";
+export type AdminSection = "home" | "orders" | "products" | "import" | "catalog" | "brands" | "specs" | "seo" | "landing" | "content" | "reviews" | "staff" | "currencies" | "branding" | "shipping" | "discounts" | "inventory" | "movements" | "purchases" | "reservations" | "stocktakes" | "suppliers" | "warehouses" | "accounting" | "journal" | "cash" | "trialBalance" | "reports" | "changes" | "settings" | "analytics" | "feeds" | "messages" | "newsletter" | "customers";
 export type AdminGroup = "sales" | "catalog" | "inventory" | "accounting" | "store" | "team";
 
 type SectionDefinition = {
@@ -18,6 +18,7 @@ type SectionDefinition = {
 export const adminSections: readonly SectionDefinition[] = [
   { section: "orders", path: "/orders", label: "navOrders", icon: "receipt", group: "sales", permission: "orders.view" },
   { section: "analytics", path: "/analytics", label: "navAnalytics", icon: "dashboard", group: "sales", permission: "reports.view" },
+  { section: "customers", path: "/customers", label: "navCustomers", icon: "users", group: "sales", permission: "customers.view" },
   { section: "messages", path: "/messages", label: "navMessages", icon: "headset", group: "sales", permission: "customers.view" },
   { section: "newsletter", path: "/newsletter", label: "navNewsletter", icon: "message", group: "sales", permission: "customers.view" },
   { section: "products", path: "/products", label: "navProducts", icon: "box", group: "catalog", permission: "catalog.manage" },

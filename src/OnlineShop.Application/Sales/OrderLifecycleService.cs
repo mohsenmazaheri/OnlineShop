@@ -28,6 +28,7 @@ public sealed class OrderLifecycleService(
     StockLedger ledger,
     SalesSettingsService settings,
     OrderNotifier notifier,
+    ShopAlerts alerts,
     ICurrentUser currentUser,
     IStoreSettings storeSettings,
     TimeProvider clock)
@@ -39,8 +40,14 @@ public sealed class OrderLifecycleService(
         PayAsync(number, request?.Text, bySystem: false, cancellationToken);
 
     /// <summary>A payment gateway confirmed the money (no staff member acts); <paramref name="reference"/> is for staff.</summary>
-    public Task<Result<OrderStatus>> MarkPaidByGatewayAsync(long number, string reference, CancellationToken cancellationToken = default) =>
-        PayAsync(number, reference, bySystem: true, cancellationToken);
+    /// <summary>An online payment arrived: the order is paid and the shop is told it can be sent.</summary>
+    public async Task<Result<OrderStatus>> MarkPaidByGatewayAsync(long number, string reference, CancellationToken cancellationToken = default)
+    {
+        var paid = await PayAsync(number, reference, bySystem: true, cancellationToken);
+        if (paid.IsSuccess)
+            await alerts.SendAsync(number, ShopAlert.Paid, null, cancellationToken);
+        return paid;
+    }
 
     private Task<Result<OrderStatus>> PayAsync(long number, string? text, bool bySystem, CancellationToken cancellationToken) =>
         ChangeAsync(number, OrderStatus.Pending, OrderStatus.Paid, text, OrderNotice.Paid, cancellationToken, async (order, ct) =>
@@ -59,6 +66,7 @@ public sealed class OrderLifecycleService(
             return;
         db.OrderEvents.Add(new OrderEvent { OrderId = id.Value, Kind = OrderEventKind.Note, Text = text.Length > 1000 ? text[..1000] : text, IsInternal = true });
         await db.SaveChangesAsync(cancellationToken);
+        await alerts.SendAsync(number, ShopAlert.NeedsAttention, text, cancellationToken);
     }
 
     public Task<Result<OrderStatus>> CompleteAsync(long number, OrderActionRequest request, CancellationToken cancellationToken = default) =>

@@ -737,7 +737,7 @@ namespace OnlineShop.Infrastructure.Migrations.MySql.Migrations
 
             modelBuilder.Entity("OnlineShop.Domain.Analytics.VisitCount", b =>
                 {
-                    b.Property<DateOnly>("Day")
+                    b.Property<DateTime>("Day")
                         .HasColumnType("date")
                         .HasColumnName("day");
 
@@ -4864,6 +4864,10 @@ namespace OnlineShop.Infrastructure.Migrations.MySql.Migrations
                         .HasColumnType("varchar(100)")
                         .HasColumnName("name")
                         .UseCollation("utf8mb4_bin");
+
+                    b.Property<bool>("OrderAlerts")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("order_alerts");
 
                     b.Property<bool>("PhoneSignUp")
                         .HasColumnType("tinyint(1)")

@@ -4,6 +4,23 @@ Versions follow [Semantic Versioning](https://semver.org/): a patch release only
 (database migrations apply by themselves), a major release needs the operator to act (read its upgrade notes).
 How to make a release: [docs/RELEASING.md](docs/RELEASING.md).
 
+## Unreleased
+
+Fixes from the QA review ([docs/QA-REPORT.md](docs/QA-REPORT.md), Persian):
+
+- **Rate limit:** pages rendered by the web server no longer share one API limit (busy shops showed "shop unavailable").
+  Limits are per visitor address and can now be set in `.env`: `RATE_LIMIT_PER_MINUTE` (default 300) and
+  `RATE_LIMIT_AUTH_PER_MINUTE` (default 10).
+- **Order alerts:** the shop's contact email is told about new orders, online payments, return requests and payments
+  that need a person (Store settings → Order alerts, on by default).
+- **Customers** page in the admin panel: search, orders, addresses, suspend and reactivate.
+- **Automatic 301 redirects** when the slug of a category, sub-category, brand, landing page, post or page changes.
+- **Warehouse** staff can mark orders shipped or delivered and receive returned parcels (new permission
+  `orders.fulfil`).
+- Numbers inside translated texts use the language's digits (Persian, Arabic); refund amounts are formatted as money.
+
+Upgrade notes: a database migration adds the order alerts setting (applied on start); nothing else to do.
+
 ## 1.0.0 — 2026-12-17
 
 The first release: a complete single-store online shop for small businesses.

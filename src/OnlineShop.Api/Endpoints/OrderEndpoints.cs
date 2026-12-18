@@ -99,15 +99,17 @@ public static class OrderEndpoints
             .Produces<InvoiceView>().ProducesProblem(StatusCodes.Status404NotFound);
 
         var manage = admin.MapGroup("/{number:long}").RequireAuthorization(Permissions.Policy(Permissions.OrdersManage));
+        // Sending orders out and taking returned parcels in: warehouse work, its own permission.
+        var fulfil = admin.MapGroup("/{number:long}").RequireAuthorization(Permissions.Policy(Permissions.OrdersFulfil));
         manage.MapPost("/paid", async (long number, OrderActionRequest request, OrderLifecycleService lifecycle, CancellationToken ct) =>
                 (await lifecycle.MarkPaidAsync(number, request, ct)).ToHttpResult())
             .Validate<OrderActionRequest>()
             .WithName("MarkOrderPaid").WithSummary("Record a payment received by hand: the held stock is sold.").Produces<OrderStatus>();
-        manage.MapPost("/ship", async (long number, ShipOrderRequest request, OrderLifecycleService lifecycle, CancellationToken ct) =>
+        fulfil.MapPost("/ship", async (long number, ShipOrderRequest request, OrderLifecycleService lifecycle, CancellationToken ct) =>
                 (await lifecycle.ShipAsync(number, request, ct)).ToHttpResult())
             .Validate<ShipOrderRequest>()
             .WithName("ShipOrder").WithSummary("Mark a paid order shipped with its carrier and tracking code; the customer is told.").Produces<OrderStatus>();
-        manage.MapPost("/complete", async (long number, OrderActionRequest request, OrderLifecycleService lifecycle, CancellationToken ct) =>
+        fulfil.MapPost("/complete", async (long number, OrderActionRequest request, OrderLifecycleService lifecycle, CancellationToken ct) =>
                 (await lifecycle.CompleteAsync(number, request, ct)).ToHttpResult())
             .Validate<OrderActionRequest>()
             .WithName("CompleteOrder").WithSummary("Mark a shipped order delivered (or a paid pickup order handed over).").Produces<OrderStatus>();
@@ -123,7 +125,7 @@ public static class OrderEndpoints
                 (await returns.RejectAsync(number, returnId, request, ct)).ToHttpResult())
             .Validate<ReturnAnswerRequest>()
             .WithName("RejectReturn").WithSummary("Turn a return down; the text (why) goes to the customer.").Produces<ReturnStatus>();
-        manage.MapPost("/returns/{returnId:guid}/receive", async (long number, Guid returnId, ReturnAnswerRequest request, ReturnService returns, CancellationToken ct) =>
+        fulfil.MapPost("/returns/{returnId:guid}/receive", async (long number, Guid returnId, ReturnAnswerRequest request, ReturnService returns, CancellationToken ct) =>
                 (await returns.ReceiveAsync(number, returnId, request, ct)).ToHttpResult())
             .Validate<ReturnAnswerRequest>()
             .WithName("ReceiveReturn").WithSummary("The returned items arrived: they go back into stock.").Produces<ReturnStatus>();

@@ -445,6 +445,7 @@
     "navCurrencies": "Currencies",
     "navFeeds": "Product feeds",
     "navMessages": "Messages",
+    "navCustomers": "Customers",
     "navNewsletter": "Newsletter",
     "currenciesTitle": "Currencies",
     "currenciesIntro": "Product prices are stored in {base}; other currencies are only shown, converted with the rates below.",
@@ -870,6 +871,7 @@
       "trialBalance": "Debits, credits and balances of every account on a date",
       "reports": "Profit and loss, balance sheet, ledgers, sales, tax and stock value; print or Excel.",
       "analytics": "Views and visits, sales by channel and campaign, search phrases and addresses not found.",
+      "customers": "Customer accounts, their orders and addresses",
       "messages": "Contact form messages and answers by email",
       "newsletter": "Newsletter addresses and their export"
     },
@@ -1532,6 +1534,9 @@
       "Imprint": "Imprint (Impressum)",
       "Returns": "Returns policy"
     },
+    "settingsAlerts": "Order alerts",
+    "settingsAlertsHint": "New orders, online payments, return requests and payments that need attention are emailed to the contact email above.",
+    "settingsOrderAlerts": "Email the shop about orders",
     "settingsPrivacy": "Cookies",
     "settingsPrivacyHint": "In Europe, visitors must agree before optional cookies, statistics and marketing tools.",
     "settingsCookieConsent": "Show the cookie consent banner",
@@ -1656,6 +1661,30 @@
       "meta": "The same file for Facebook and Instagram catalogues (Commerce Manager → Data sources → Scheduled feed).",
       "torob": "Torob API v3: register the address in Torob's seller panel. Only requests Torob signed get an answer; prices in tomans.",
       "emalls": "Register the address in the Emalls panel with the token Emalls gives you; prices in tomans."
+    },
+    "customersIntro": "Customer accounts (staff are on the staff page). Search by name, email or mobile number.",
+    "customersSearch": "Name, email or mobile",
+    "customersFind": "Search",
+    "customersEmpty": "No customers found.",
+    "customersOrders": "{count} orders",
+    "customersJoined": "Joined",
+    "customersSuspended": "Suspended",
+    "customersBack": "All customers",
+    "customersContact": "Contact",
+    "customersNotConfirmed": "not confirmed",
+    "customersOrdersTitle": "Orders",
+    "customersOrdersMore": "The newest {shown} of {count} orders.",
+    "customersNoOrders": "No orders yet.",
+    "customersAddresses": "Addresses",
+    "customersNoAddresses": "No saved addresses.",
+    "customersSuspend": "Suspend account",
+    "customersReactivate": "Let them sign in again",
+    "customersConfirmSuspend": "Suspend this account? They can no longer sign in; their orders stay.",
+    "customersSuspendedNote": "This account cannot sign in.",
+    "customerErrors": {
+      "not_found": "This customer was not found.",
+      "already_suspended": "The account is already suspended.",
+      "not_suspended": "The account is not suspended."
     }
   },
   "footer": {

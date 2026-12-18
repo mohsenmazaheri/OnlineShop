@@ -52,15 +52,18 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Each visitor by its own address; the web server rendering pages for everyone is not limited (RateLimitPartitions).
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = builder.Configuration.GetValue("RateLimiting:PermitPerWindow", 300),
-                Window = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:WindowSeconds", 60)),
-                QueueLimit = 0
-            }));
+        RateLimitPartitions.GlobalKey(context) is { } client
+            ? RateLimitPartition.GetFixedWindowLimiter(
+                client,
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = builder.Configuration.GetValue("RateLimiting:PermitPerWindow", 300),
+                    Window = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:WindowSeconds", 60)),
+                    QueueLimit = 0
+                })
+            : RateLimitPartition.GetNoLimiter(RateLimitPartitions.Internal));
 
     // Much tighter limit for sign-in, sign-up and recovery: slows down password guessing and email flooding.
     options.AddPolicy(AccountEndpoints.AuthRateLimitPolicy, context =>
@@ -197,6 +200,7 @@ app.MapTwoFactorEndpoints();
 app.MapProfileEndpoints();
 app.MapAddressEndpoints();
 app.MapStaffEndpoints();
+app.MapCustomerAdminEndpoints();
 app.MapStoreSettingsEndpoints();
 app.MapAnalyticsEndpoints();
 app.MapFeedEndpoints();

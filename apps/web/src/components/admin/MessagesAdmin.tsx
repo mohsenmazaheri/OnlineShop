@@ -51,8 +51,8 @@ export function ListFilterForm({ statuses, labels, filters, all, search, show }:
   );
 }
 
-/** Newer/older links of a paged list. */
-function Pager({ texts, locale, path, filters, page, total, pageSize }: { texts: Texts["admin"]; locale: string; path: string; filters: ListFilters<string>; page: number; total: number; pageSize: number }) {
+/** Newer/older links of a paged list (texts: messages.admin). */
+export function Pager({ texts, locale, path, filters, page, total, pageSize }: { texts: Texts["admin"]; locale: string; path: string; filters: ListFilters<string>; page: number; total: number; pageSize: number }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages <= 1) return null;
   const href = (p: number) => {

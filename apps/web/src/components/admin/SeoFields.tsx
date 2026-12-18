@@ -4,6 +4,7 @@ import { productPath } from "@/lib/catalog/product-path";
 import { cut, descriptionLimit, pageTitle, seoWarnings, titleLimit } from "@/lib/admin/seo-check";
 import type { components } from "@/lib/api/schema";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { fillText } from "@/lib/i18n/fill";
 
 export type SeoText = components["schemas"]["SeoText"];
 type Texts = Dictionary["admin"];
@@ -24,13 +25,15 @@ type Props = {
   imagesWithoutAlt: Record<string, number>;
   languageNames: Record<string, string>;
   texts: Texts;
+  /** The admin page's language (numbers in the warnings); `locale` below is the language being edited. */
+  uiLocale: string;
 };
 
 /**
  * Search texts per language (title, description, extra search words) with a search-result preview and warnings.
  * Fields left empty use the product's name and description.
  */
-export function SeoFields({ locales, defaultLocale, values, names, slugs, descriptions, number, shopName, siteUrl, imageCount, imagesWithoutAlt, languageNames, texts }: Props) {
+export function SeoFields({ locales, defaultLocale, values, names, slugs, descriptions, number, shopName, siteUrl, imageCount, imagesWithoutAlt, languageNames, texts, uiLocale }: Props) {
   const input = "h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm";
   return (
     <div className="flex flex-col gap-3">
@@ -53,6 +56,7 @@ export function SeoFields({ locales, defaultLocale, values, names, slugs, descri
             imagesWithoutAlt={imagesWithoutAlt[locale] ?? 0}
             languageName={languageNames[locale] ?? locale}
             texts={texts}
+            uiLocale={uiLocale}
             input={input}
           />
         );
@@ -74,11 +78,12 @@ type LocaleProps = {
   imageCount: number;
   imagesWithoutAlt: number;
   languageName: string;
+  uiLocale: string;
   texts: Texts;
   input: string;
 };
 
-function SeoLocale({ locale, isDefault, value, name, slug, description, number, shopName, siteUrl, imageCount, imagesWithoutAlt, languageName, texts, input }: LocaleProps) {
+function SeoLocale({ locale, isDefault, value, name, slug, description, number, shopName, siteUrl, imageCount, imagesWithoutAlt, languageName, texts, uiLocale, input }: LocaleProps) {
   // Uncontrolled fields: the preview reads them through the form's input events (the editor passes the values back in).
   const metaTitle = value?.metaTitle ?? "";
   const metaDescription = value?.metaDescription ?? "";
@@ -126,7 +131,7 @@ function SeoLocale({ locale, isDefault, value, name, slug, description, number, 
           {warnings.map((w) => (
             <li key={w} className="flex gap-1.5 text-warning">
               <span aria-hidden>⚠</span>
-              {texts.seoWarnings[w].replace("{count}", String(imagesWithoutAlt))}
+              {fillText(texts.seoWarnings[w], { count: imagesWithoutAlt }, uiLocale)}
             </li>
           ))}
         </ul>

@@ -57,6 +57,45 @@ public sealed class PaymentServiceTests : DemoCatalogTestBase
         Uri.UnescapeDataString(order.Path[(order.Path.IndexOf("key=", StringComparison.Ordinal) + 4)..]);
 
     [Fact]
+    public async Task The_shop_is_told_about_a_new_order_and_its_online_payment_unless_alerts_are_off()
+    {
+        await SeedDemoAsync();
+        var settings = (OnlineShop.Application.Settings.StoreSettingsState)Kit.Settings;
+        settings.Update(OnlineShop.Application.Settings.StoreSettingsValues.Defaults with { ContactEmail = "owner@shop.test" });
+        var (order, id) = await PlaceAsync();
+        await using var db = Database.CreateContext();
+        var payments = Kit.Payments(db);
+        await payments.StartAsync(id, new StartPaymentRequest("fake", "en"));
+        await payments.CompleteAsync((await PaymentAsync()).Id, Back);
+
+        var toShop = Kit.Emails.Sent.Where(m => m.To == "owner@shop.test").ToList();
+        Assert.Equal(2, toShop.Count);
+        // In the shop's default language (fa), with the customer and a link into the back office; replies reach the customer.
+        Assert.StartsWith($"سفارش تازهٔ {order.Number}", toShop[0].Subject, StringComparison.Ordinal);
+        Assert.StartsWith($"سفارش {order.Number} پرداخت شد", toShop[1].Subject, StringComparison.Ordinal);
+        Assert.Contains($"{Store.PublicUrl}/fa/admin/orders/{order.Number}", toShop[1].TextBody, StringComparison.Ordinal);
+        Assert.Contains("sara@example.com", toShop[0].TextBody, StringComparison.Ordinal);
+        Assert.Equal("sara@example.com", toShop[0].ReplyTo);
+
+        settings.Update(OnlineShop.Application.Settings.StoreSettingsValues.Defaults with { ContactEmail = "owner@shop.test", OrderAlerts = false });
+        await PlaceAsync();
+        Assert.Equal(2, Kit.Emails.Sent.Count(m => m.To == "owner@shop.test"));
+    }
+
+    [Fact]
+    public void A_shop_alert_falls_back_to_english_and_says_what_needs_attention()
+    {
+        var message = ShopAlertEmails.Create(ShopAlert.NeedsAttention, "xx", "owner@shop.test", "Shop", 1012, "12 EUR", "",
+            "Payment TX-9 arrived, but the order could not be marked paid: refund it.", new Uri("https://shop.test/en/admin/orders/1012"), null);
+
+        Assert.Equal("Order 1012 needs your attention · Shop", message.Subject);
+        Assert.Contains("refund it.", message.TextBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("Customer:", message.TextBody, StringComparison.Ordinal);
+        Assert.Null(message.ReplyTo);
+        Assert.Contains("dir=\"ltr\"", message.HtmlBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_confirmed_payment_pays_the_order_once()
     {
         await SeedDemoAsync();

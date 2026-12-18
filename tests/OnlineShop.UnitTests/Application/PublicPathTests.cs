@@ -16,9 +16,9 @@ public sealed class PublicPathServiceTests : DemoCatalogTestBase
 {
     private readonly InMemoryFileStorage _files = new();
 
-    private ContentService Content(AppDbContext db) => new(db, new ProductQueries(db), _files.Media(), Database.Clock, Options.Create(Store));
+    private ContentService Content(AppDbContext db) => new(db, new ProductQueries(db), _files.Media(), Database.Clock, Options.Create(Store), new SlugRedirectService(db));
 
-    private LandingPageService Landing(AppDbContext db) => new(db, TestSearch.Browse(db, Store, Database.Clock), Options.Create(Store));
+    private LandingPageService Landing(AppDbContext db) => new(db, TestSearch.Browse(db, Store, Database.Clock), Options.Create(Store), new SlugRedirectService(db));
 
     private PublicPathService Paths(AppDbContext db, IProductBrowse? browse = null) =>
         new(db, Content(db), Landing(db), browse ?? TestSearch.Browse(db, Store, Database.Clock));

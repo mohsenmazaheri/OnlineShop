@@ -4399,6 +4399,10 @@ namespace OnlineShop.Infrastructure.Migrations.PostgreSql.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
+                    b.Property<bool>("OrderAlerts")
+                        .HasColumnType("boolean")
+                        .HasColumnName("order_alerts");
+
                     b.Property<bool>("PhoneSignUp")
                         .HasColumnType("boolean")
                         .HasColumnName("phone_sign_up");

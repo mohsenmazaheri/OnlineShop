@@ -73,6 +73,7 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env ps
 | گروه | مقدارها | نکته |
 |---|---|---|
 | فروشگاه | `STORE_NAME`، `STORE_LOCALES`، `DEFAULT_LOCALE`، `SITE_URL`، `STORE_CURRENCY`، `PHONE_REGION`، `SHIPPING_COUNTRIES` | وقتی کالاها قیمت دارند ارز پایه را عوض نکنید: قیمت‌ها به همان ارز ذخیره شده‌اند و تبدیل نمی‌شوند. |
+| امنیت | `RATE_LIMIT_PER_MINUTE`، `RATE_LIMIT_AUTH_PER_MINUTE` | شمار درخواست‌های API در دقیقه از نشانی یک بازدیدکننده (پیش‌فرض ۳۰۰)، و برای ورود، ثبت‌نام و کد پیامکی (پیش‌فرض ۱۰). صفحه‌هایی که سرور وب می‌سازد شمرده نمی‌شوند. اگر مشتریان زیادی یک نشانی دارند (اینترنت همراه، اداره) و پیام «درخواست‌های زیاد» می‌بینند، بالاتر ببرید. |
 | سفارش | `ORDER_PAYMENT_MINUTES` | مدتی که سفارش پرداخت‌نشده کالاهایش را نگه می‌دارد و پس از آن لغو می‌شود (پیش‌فرض ۱۵). فروشگاهی که کارت‌به‌کارت را دستی تأیید می‌کند: تا ۱۴۴۰ (یک روز). |
 | ایندکس شدن | `SEO_ALLOW_INDEXING` | فقط روی فروشگاه واقعی `true`؛ نسخه‌های آزمایشی `false` می‌مانند (همه‌جا noindex). |
 | حساب‌ها | `AUTH_EMAIL_SIGN_UP`، `AUTH_PHONE_SIGN_UP`، `GUEST_CHECKOUT`، `REQUIRE_STAFF_TWO_FACTOR` | وقتی همهٔ همکاران برنامهٔ احراز هویت دارند، `REQUIRE_STAFF_TWO_FACTOR=true` توصیه می‌شود. |

@@ -13,7 +13,7 @@ namespace OnlineShop.Application.Content;
 /// falls back to the default one and is not indexed there), slugs unique per kind in every language, and page slugs
 /// that never shadow the shop's own addresses. Only published content whose publication time has come is shown.
 /// </summary>
-public sealed class ContentService(IApplicationDbContext db, IProductQueries products, MediaService media, TimeProvider clock, IOptions<StoreOptions> store)
+public sealed class ContentService(IApplicationDbContext db, IProductQueries products, MediaService media, TimeProvider clock, IOptions<StoreOptions> store, SlugRedirectService redirects)
 {
     public const int PageSize = 12;
 
@@ -203,6 +203,7 @@ public sealed class ContentService(IApplicationDbContext db, IProductQueries pro
         if (legal is not null && await db.ContentPages.AnyAsync(p => p.Id != page.Id && p.Legal == legal, cancellationToken))
             return AppError.Conflict(ContentErrors.LegalTaken, "Another page already is this legal page.");
 
+        var before = Addresses(page);
         page.Kind = request.Kind;
         foreach (var (text, slug) in texts)
         {
@@ -241,7 +242,21 @@ public sealed class ContentService(IApplicationDbContext db, IProductQueries pro
         page.Legal = legal;
         page.IsPublished = request.IsPublished;
         page.PublishedUtc = request.PublishedUtc?.ToUniversalTime() ?? page.PublishedUtc ?? (request.IsPublished ? clock.GetUtcNow().UtcDateTime : null);
+        await redirects.TrackAsync(before, Addresses(page), cancellationToken);
         return true;
+    }
+
+    /// <summary>
+    /// The addresses of a published post or page (none while a draft, scheduled or new): a changed slug or kind leaves a
+    /// 301 from the old ones.
+    /// </summary>
+    private Dictionary<string, string> Addresses(ContentPage page)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (!page.IsPublished || page.PublishedUtc > now || page.Slug.Length == 0)
+            return [];
+        var slugs = PublicAddresses.Slugs(Store.LocaleList, page.Slug, page.Translations.Select(t => (t.Locale, (string?)t.Slug)));
+        return PublicAddresses.Of(slugs, (l, s) => page.Kind == ContentKind.Post ? $"/{l}/blog/{s}" : $"/{l}/{s}");
     }
 
     private ContentView View(ContentPage p) => new(

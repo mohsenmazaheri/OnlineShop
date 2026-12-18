@@ -9,6 +9,7 @@ import { messageFor, problemMessage, type ErrorTexts } from "@/lib/account/probl
 import type { components } from "@/lib/api/schema";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatNumber } from "@/lib/i18n/format-money";
+import { fillText } from "@/lib/i18n/fill";
 
 type ImportReport = components["schemas"]["ImportReport"];
 type Texts = Dictionary["admin"];
@@ -82,7 +83,7 @@ export function StocktakeActions({ locale, texts, number }: Props) {
         {report?.applied && <FormAlert kind="success">{texts.stocktakeImportDone.replace("{count}", formatNumber(report.updated, locale))}</FormAlert>}
         {report && report.problems.length > 0 && (
           <>
-            <FormAlert kind="error">{texts.importProblems.replace("{count}", String(report.problems.length))}</FormAlert>
+            <FormAlert kind="error">{fillText(texts.importProblems, { count: report.problems.length }, locale)}</FormAlert>
             <ul className="max-h-60 overflow-auto text-sm">
               {report.problems.map((p, i) => (
                 <li key={i}>

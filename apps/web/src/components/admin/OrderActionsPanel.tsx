@@ -11,7 +11,8 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 
 type Texts = Dictionary["admin"];
 
-type Props = { order: OrderView; texts: Texts; errors: ErrorTexts; canManage: boolean };
+/** canManage: orders.manage (paid, cancel, notes); canFulfil: orders.fulfil (ship, complete), defaults to canManage. */
+type Props = { order: OrderView; texts: Texts; errors: ErrorTexts; canManage: boolean; canFulfil?: boolean };
 
 type Action = "paid" | "ship" | "complete" | "cancel" | "notes";
 
@@ -19,7 +20,7 @@ type Action = "paid" | "ship" | "complete" | "cancel" | "notes";
  * The staff's next steps for one order: only the changes its status allows (the API checks them again), and an
  * internal note. Every change reloads the page, so the history and the buttons follow.
  */
-export function OrderActionsPanel({ order, texts, errors, canManage }: Props) {
+export function OrderActionsPanel({ order, texts, errors, canManage, canFulfil = canManage }: Props) {
   const router = useRouter();
   const { busy, submit, formError, fieldError } = useApiForm(errors);
   const [open, setOpen] = useState<Action | null>(null);
@@ -46,13 +47,13 @@ export function OrderActionsPanel({ order, texts, errors, canManage }: Props) {
     };
   }
 
-  if (!canManage) return null;
+  if (!canManage && !canFulfil) return null;
   const buttons: { action: Action; label: string; show: boolean; variant?: "primary" | "secondary" | "danger" }[] = [
-    { action: "paid", label: texts.orderMarkPaid, show: actions.canMarkPaid },
-    { action: "ship", label: texts.orderShip, show: actions.canShip },
-    { action: "complete", label: texts.orderComplete, show: actions.canComplete },
-    { action: "cancel", label: texts.orderCancel, show: actions.canCancel, variant: "danger" },
-    { action: "notes", label: texts.orderAddNote, show: true, variant: "secondary" },
+    { action: "paid", label: texts.orderMarkPaid, show: canManage && actions.canMarkPaid },
+    { action: "ship", label: texts.orderShip, show: canFulfil && actions.canShip },
+    { action: "complete", label: texts.orderComplete, show: canFulfil && actions.canComplete },
+    { action: "cancel", label: texts.orderCancel, show: canManage && actions.canCancel, variant: "danger" },
+    { action: "notes", label: texts.orderAddNote, show: canManage, variant: "secondary" },
   ];
 
   return (

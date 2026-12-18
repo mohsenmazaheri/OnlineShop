@@ -26,7 +26,7 @@ you see first.
 |---|---|
 | Administrator | everything, including staff and store settings |
 | Shop manager | products and catalogue, orders and customers, reviews, discounts, content, stock (view), statistics |
-| Warehouse | stock, warehouses, purchases, stocktakes; view orders |
+| Warehouse | stock, warehouses, purchases, stocktakes; view orders, mark them shipped or delivered, take returned parcels back |
 | Accountant | accounting and reports; view orders and stock |
 
 A one-person shop simply uses the Administrator. Roles cannot be edited; a person may have several.
@@ -46,6 +46,8 @@ show only that they changed.
 ### Store settings
 
 - **Shop and contact:** the name, contact email, phone and address shown in the footer, emails and SMS.
+- **Order alerts:** the contact email gets an email for every new order, online payment, return request and payment
+  that needs a person (on by default).
 - **Time zone:** decides the shop's days (dashboard chart, report periods, accounting dates).
 - **Sign-in and checkout:** switch off email or mobile sign-up, buying without an account, an external sign-in.
 - **Payment gateways, SMS:** switch off a configured gateway or SMS. A gateway that was switched off still confirms and
@@ -103,6 +105,10 @@ number of uses and "once per customer". Customers type the code at checkout, in 
   those customers may filter by and compare. A category's **spec template** lists the specs its products usually have.
   The kind of a spec in use cannot change.
 - **Brands:** name, slug, description and logo. A brand with products cannot be deleted.
+
+Changing a slug (of a category, sub-category, brand, landing page, post or page) keeps the old address working: it
+leads to the new one with a permanent redirect (301), listed under **SEO → Redirects of old addresses**. Taking an old slug back
+removes its redirect.
 
 ### Products
 
@@ -171,7 +177,8 @@ transfer) that is never changed afterwards; a mistake is corrected with a new mo
 | Canceled | canceled before payment, or after payment before shipping (the stock comes back) | |
 
 - **Record a payment by hand** (bank transfer, cash) with a note; online payments mark the order themselves.
-- The customer gets an email (and an SMS for "placed" and "shipped" when configured) at every step.
+- The customer gets an email (and an SMS for "placed" and "shipped" when configured) at every step. The shop's
+  contact email is told about new orders, online payments and return requests (**Store settings → Order alerts**).
 - **Notes** are internal unless written as a message to the customer; a cancellation reason is shown to the customer.
 - **Messages:** customers can write on their order and you answer there.
 - **Invoice:** a printable page; use the browser's "Save as PDF". Numbers have no gaps; issued invoices never change.
@@ -184,6 +191,9 @@ confirm bank transfers by hand set it longer).
 
 ## 7. Customers and marketing
 
+- **Customers:** find an account by name, email or mobile number (with or without the leading 0); see its orders and
+  saved addresses; **suspend** it (it can no longer sign in, its orders stay) and let it in again. Staff accounts are
+  on the Staff page.
 - **Messages:** the contact form's inbox.
 - **Newsletter:** subscribers confirm their address by email. The shop does not send newsletters: export the confirmed
   addresses (with each one's unsubscribe link) to your newsletter service.

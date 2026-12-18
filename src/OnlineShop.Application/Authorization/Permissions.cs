@@ -9,6 +9,10 @@ public static class Permissions
     public const string CatalogManage = "catalog.manage";
     public const string OrdersView = "orders.view";
     public const string OrdersManage = "orders.manage";
+
+    /// <summary>Send orders out: mark them shipped or completed, and take returned parcels back into stock (warehouse work).</summary>
+    public const string OrdersFulfil = "orders.fulfil";
+
     public const string CustomersView = "customers.view";
     public const string CustomersManage = "customers.manage";
     public const string ReviewsModerate = "reviews.moderate";
@@ -30,7 +34,7 @@ public static class Permissions
 
     public static IReadOnlyList<string> All { get; } =
     [
-        CatalogManage, OrdersView, OrdersManage, CustomersView, CustomersManage, ReviewsModerate, DiscountsManage, ContentManage,
+        CatalogManage, OrdersView, OrdersManage, OrdersFulfil, CustomersView, CustomersManage, ReviewsModerate, DiscountsManage, ContentManage,
         InventoryView, InventoryManage, AccountingView, AccountingManage, ReportsView, StaffManage, SettingsManage
     ];
 
@@ -44,10 +48,10 @@ public static class RolePermissions
     {
         [AppRoles.Admin] = Permissions.All.ToHashSet(StringComparer.Ordinal),
         [AppRoles.Manager] = Set(
-            Permissions.CatalogManage, Permissions.OrdersView, Permissions.OrdersManage, Permissions.CustomersView, Permissions.CustomersManage,
+            Permissions.CatalogManage, Permissions.OrdersView, Permissions.OrdersManage, Permissions.OrdersFulfil, Permissions.CustomersView, Permissions.CustomersManage,
             Permissions.ReviewsModerate, Permissions.DiscountsManage, Permissions.ContentManage,
             Permissions.InventoryView, Permissions.ReportsView),
-        [AppRoles.Warehouse] = Set(Permissions.InventoryView, Permissions.InventoryManage, Permissions.OrdersView),
+        [AppRoles.Warehouse] = Set(Permissions.InventoryView, Permissions.InventoryManage, Permissions.OrdersView, Permissions.OrdersFulfil),
         [AppRoles.Accountant] = Set(Permissions.AccountingView, Permissions.AccountingManage, Permissions.ReportsView,
             Permissions.OrdersView, Permissions.InventoryView),
         [AppRoles.Customer] = Set()

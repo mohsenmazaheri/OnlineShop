@@ -4648,6 +4648,10 @@ namespace OnlineShop.Infrastructure.Migrations.SqlServer.Migrations
                         .HasColumnName("name")
                         .UseCollation("Latin1_General_100_BIN2");
 
+                    b.Property<bool>("OrderAlerts")
+                        .HasColumnType("bit")
+                        .HasColumnName("order_alerts");
+
                     b.Property<bool>("PhoneSignUp")
                         .HasColumnType("bit")
                         .HasColumnName("phone_sign_up");

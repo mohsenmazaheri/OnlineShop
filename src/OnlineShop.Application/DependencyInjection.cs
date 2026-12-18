@@ -68,6 +68,7 @@ public static class DependencyInjection
         services.AddScoped<Sales.DiscountCodeService>();
         services.AddScoped<Sales.CheckoutService>();
         services.AddScoped<Sales.OrderNotifier>();
+        services.AddScoped<Sales.ShopAlerts>();
         services.AddScoped<Sales.OrderQueries>();
         services.AddScoped<Sales.OrderLifecycleService>();
         services.AddScoped<Sales.SalesSettingsService>();
@@ -107,6 +108,7 @@ public static class DependencyInjection
         services.AddScoped<ProductVariantService>();
         services.AddScoped<Seo.SynonymService>();
         services.AddScoped<Seo.RedirectService>();
+        services.AddScoped<Seo.SlugRedirectService>();
         services.AddScoped<Seo.TitleReportService>();
         services.AddSingleton<Catalog.Transfer.ITableFile, Catalog.Transfer.CsvTableFile>();
         services.AddSingleton<Catalog.Transfer.TableFiles>();
@@ -136,6 +138,7 @@ public static class DependencyInjection
         services.AddScoped<ProfileService>();
         services.AddScoped<PersonalDataService>();
         services.AddScoped<AddressService>();
+        services.AddScoped<Customers.CustomerAdminService>();
         services.AddScoped<StaffService>();
         services.AddScoped<CurrencyService>();
         services.AddScoped<BrandingService>();

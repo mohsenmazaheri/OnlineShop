@@ -18,6 +18,7 @@ const view: StoreSettingsAdmin = {
     { key: "mellat", name: "Mellat", on: true },
   ],
   cookieConsent: false,
+  orderAlerts: true,
 };
 
 describe("trust seals", () => {
@@ -57,9 +58,12 @@ describe("store settings form", () => {
       loginsOff: ["google"],
       gatewaysOff: ["zarinpal"],
       cookieConsent: false,
+      orderAlerts: false,
     });
     form.set("cookieConsent", "on");
     expect(settingsRequest(form, view).cookieConsent).toBe(true);
+    form.set("orderAlerts", "on");
+    expect(settingsRequest(form, view).orderAlerts).toBe(true);
     form.set(loginField("google"), "on");
     expect(settingsRequest(form, view).loginsOff).toEqual([]);
   });

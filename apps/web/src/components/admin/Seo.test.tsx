@@ -43,6 +43,7 @@ describe("SeoFields", () => {
     imagesWithoutAlt: { fa: 1, en: 1 },
     languageNames: names,
     texts,
+    uiLocale: "en",
   };
 
   it("previews the result from the product texts and warns about what is missing", () => {

@@ -9,6 +9,7 @@ import { buttonClass } from "@/components/ui/Button";
 import type { ErrorTexts } from "@/lib/account/problems";
 import { addressesByLocale, feedState, feedsRequest, isFeedKey, type FeedView } from "@/lib/admin/feeds";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { fillText } from "@/lib/i18n/fill";
 
 type Texts = Dictionary["admin"];
 
@@ -45,7 +46,7 @@ function Address({ url, label, texts }: { url: string; label: string; texts: Tex
  * The product feeds: one switch each, and the addresses to register with each service (a file per language and
  * currency for Google and Meta, one address that Torob and Emalls call). Saving sends the switches only.
  */
-export function FeedSettings({ texts, feeds, languages }: { texts: Texts; feeds: FeedView[]; languages: Record<string, string> }) {
+export function FeedSettings({ locale, texts, feeds, languages }: { locale: string; texts: Texts; feeds: FeedView[]; languages: Record<string, string> }) {
   // Names come from the server (languageNames): Node's and the browser's ICU data differ, which would break hydration.
   const language = (locale: string) => languages[locale] ?? locale;
   const router = useRouter();
@@ -86,7 +87,7 @@ export function FeedSettings({ texts, feeds, languages }: { texts: Texts; feeds:
             ) : (
               <details>
                 <summary className="cursor-pointer text-sm font-medium">
-                  {texts.feedsAddresses.replace("{count}", String(feed.addresses.length))}
+                  {fillText(texts.feedsAddresses, { count: feed.addresses.length }, locale)}
                 </summary>
                 <div className="mt-2 flex flex-col gap-3">
                   {addressesByLocale(feed.addresses).map((group) => (

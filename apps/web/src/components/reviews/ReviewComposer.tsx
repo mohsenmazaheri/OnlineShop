@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import type { ErrorTexts } from "@/lib/account/problems";
 import type { components } from "@/lib/api/schema";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { fillText } from "@/lib/i18n/fill";
 
 type State = components["schemas"]["MyReviewState"];
 type Mine = components["schemas"]["MyReview"];
@@ -104,7 +105,7 @@ export function ReviewComposer({ locale, number, returnPath, texts, errors }: Pr
                     className={`grid h-10 w-10 place-items-center rounded-lg peer-focus-visible:ring-2 peer-focus-visible:ring-ring ${n <= rating ? "text-accent" : "text-border"}`}
                   >
                     <Icon name="star" size={28} fill="currentColor" strokeWidth={0} />
-                    <span className="sr-only">{texts.stars.replace("{rating}", String(n))}</span>
+                    <span className="sr-only">{fillText(texts.stars, { rating: n }, locale)}</span>
                   </span>
                 </label>
               ))}
