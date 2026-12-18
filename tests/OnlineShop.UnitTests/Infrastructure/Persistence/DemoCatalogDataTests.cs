@@ -94,6 +94,29 @@ public sealed class DemoCatalogDataTests
     }
 
     [Fact]
+    public void Search_titles_leave_room_for_the_shop_name()
+    {
+        // "{title} | {shop}" within the 60 characters search results show, for a shop name of up to 17 characters.
+        Assert.All(DemoCatalogData.MetaTitles.Keys, sku => Assert.Contains(Products, p => p.Sku == sku));
+        Assert.All(Products, p => Assert.All(DemoText.Locales, l =>
+        {
+            var title = DemoCatalogData.MetaTitles.TryGetValue(p.Sku, out var meta) ? meta.For(l) : p.Name.For(l);
+            Assert.True(title.Length <= 40, $"{p.Sku} {l}: {title.Length} characters");
+        }));
+    }
+
+    [Fact]
+    public void Shipping_methods_are_written_in_every_language()
+    {
+        Assert.All(DemoCatalogData.ShippingMethods, m => Assert.All(DemoText.Locales, l =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(m.Name.For(l)));
+            Assert.False(string.IsNullOrWhiteSpace(m.Description.For(l)));
+        }));
+        Assert.Single(DemoCatalogData.ShippingMethods, m => m.Pickup);
+    }
+
+    [Fact]
     public void Every_image_exists_in_the_web_app()
     {
         var publicFolder = Path.Combine(RepositoryRoot(), "apps", "web", "public");

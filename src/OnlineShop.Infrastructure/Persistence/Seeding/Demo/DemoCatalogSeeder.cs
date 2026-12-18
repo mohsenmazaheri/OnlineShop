@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Catalog;
 using OnlineShop.Domain.Catalog;
+using OnlineShop.Domain.Sales;
 using StoreOptions = OnlineShop.Application.Common.StoreOptions;
 
 namespace OnlineShop.Infrastructure.Persistence.Seeding.Demo;
@@ -21,7 +22,8 @@ public sealed class DemoCatalogOptions
 /// with every text in all five languages. The shop's default language goes into the items' own columns, the others into
 /// translation rows; prices are converted to <c>Store:Currency</c>. Runs once: nothing happens when any demo product
 /// (SKU prefix <see cref="SkuPrefix"/>) exists. Existing categories with the same slug or name are reused, so a shop's
-/// own categories get the demo sub-categories instead of duplicates.
+/// own categories get the demo sub-categories instead of duplicates. A shop without shipping methods gets the demo ones.
+/// Later starts give demo products what older versions of the demo did not have (brands, image texts, short titles).
 /// </summary>
 public sealed partial class DemoCatalogSeeder(
     AppDbContext db,
@@ -36,13 +38,14 @@ public sealed partial class DemoCatalogSeeder(
     {
         if (!options.Value.Enabled)
             return;
+        var baseLocale = DemoText.Locales.Contains(store.Value.DefaultLocale) ? store.Value.DefaultLocale : "en";
         if (await db.Products.IgnoreQueryFilters().AnyAsync(p => p.SKU.StartsWith(SkuPrefix), cancellationToken))
         {
             await AddMissingBrandsAsync(cancellationToken);
+            await AddMissingTextsAsync(baseLocale, cancellationToken);
             return;
         }
 
-        var baseLocale = DemoText.Locales.Contains(store.Value.DefaultLocale) ? store.Value.DefaultLocale : "en";
         var currency = store.Value.Currency;
 
         var specs = await EnsureSpecsAsync(baseLocale, cancellationToken);
@@ -107,8 +110,67 @@ public sealed partial class DemoCatalogSeeder(
             }
         }
 
+        if (!await db.ShippingMethods.IgnoreQueryFilters().AnyAsync(cancellationToken))
+            AddShippingMethods(baseLocale, currency);
+
         await db.SaveChangesAsync(cancellationToken);
         LogSeeded(logger, added, baseLocale, currency);
+    }
+
+    private void AddShippingMethods(string baseLocale, string currency)
+    {
+        var sortOrder = 0;
+        foreach (var demo in DemoCatalogData.ShippingMethods)
+        {
+            var method = new ShippingMethod
+            {
+                Name = demo.Name.For(baseLocale),
+                Description = demo.Description.For(baseLocale),
+                IsPickup = demo.Pickup,
+                Cost = demo.CostEur == 0 ? 0 : DemoPrices.Convert(demo.CostEur, currency),
+                FreeOver = demo.FreeOverEur is { } free ? DemoPrices.Convert(free, currency) : null,
+                MinDays = demo.MinDays,
+                MaxDays = demo.MaxDays,
+                SortOrder = sortOrder++,
+            };
+            foreach (var locale in DemoText.Locales.Where(l => l != baseLocale))
+                method.Translations.Add(new CatalogTranslation { Locale = locale, Name = demo.Name.For(locale), Description = demo.Description.For(locale) });
+            db.ShippingMethods.Add(method);
+        }
+    }
+
+    /// <summary>The image's alternative text and the short search title of a demo product, in every language.</summary>
+    private static void ApplyTexts(Product product, DemoProduct demo, string baseLocale)
+    {
+        foreach (var image in product.Images.Where(i => string.IsNullOrWhiteSpace(i.Alt)))
+        {
+            image.Alt = demo.Name.For(baseLocale);
+            foreach (var locale in DemoText.Locales.Where(l => l != baseLocale && image.AltTranslations.All(t => t.Locale != l)))
+                image.AltTranslations.Add(new ImageAltTranslation { Locale = locale, Alt = demo.Name.For(locale) });
+        }
+
+        if (!DemoCatalogData.MetaTitles.TryGetValue(demo.Sku, out var title))
+            return;
+        product.MetaTitle ??= title.For(baseLocale);
+        foreach (var translation in product.Translations.Where(t => t.MetaTitle is null && DemoText.Locales.Contains(t.Locale)))
+            translation.MetaTitle = title.For(translation.Locale);
+    }
+
+    /// <summary>Demo products seeded before they had image texts and short titles get them (only where still empty).</summary>
+    private async Task AddMissingTextsAsync(string baseLocale, CancellationToken cancellationToken)
+    {
+        var demos = DemoCatalogData.AllProducts.ToDictionary(p => p.Sku, StringComparer.Ordinal);
+        var skus = demos.Keys.ToList();
+        var titled = DemoCatalogData.MetaTitles.Keys.ToList();
+        var products = await db.Products.Include(p => p.Images)
+            .Where(p => skus.Contains(p.SKU) && (p.Images.Any(i => i.Alt == null) || (p.MetaTitle == null && titled.Contains(p.SKU))))
+            .ToListAsync(cancellationToken);
+        if (products.Count == 0)
+            return;
+        foreach (var product in products)
+            ApplyTexts(product, demos[product.SKU], baseLocale);
+        await db.SaveChangesAsync(cancellationToken);
+        LogTextsAdded(logger, products.Count);
     }
 
     private Product CreateProduct(DemoProduct demo, long number, string baseLocale, string currency, SpecLookup specs, Dictionary<string, Brand> brands)
@@ -169,6 +231,7 @@ public sealed partial class DemoCatalogSeeder(
         if (product.Variants.Count > 0)
             product.Stock = product.Variants.Sum(v => v.Stock);
 
+        ApplyTexts(product, demo, baseLocale);
         return product;
     }
 
@@ -283,4 +346,7 @@ public sealed partial class DemoCatalogSeeder(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Demo catalog: brands added to {Count} demo products seeded without them.")]
     private static partial void LogBrandsAdded(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Demo catalog: image texts and short titles added to {Count} demo products.")]
+    private static partial void LogTextsAdded(ILogger logger, int count);
 }

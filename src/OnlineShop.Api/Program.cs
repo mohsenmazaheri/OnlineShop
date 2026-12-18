@@ -36,6 +36,10 @@ builder.Services.AddApplication(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Configuration, persistDataProtectionKeys: !isOpenApiGeneration);
 
 builder.Services.AddProblemDetails();
+// A request an endpoint cannot bind answers 400 in Development too (minimal APIs throw there by default: a 500 and an
+// error in the log); other BadHttpRequestExceptions (a body over the size limit) are answered by the handler.
+builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);
+builder.Services.AddExceptionHandler<OnlineShop.Api.Common.BadRequestExceptionHandler>();
 // Enums travel as their names ("Pending", "Suspended"), never as numbers: readable and safe to reorder. Numbers
 // travel only as JSON numbers (never "12" strings), so the generated TypeScript types are plain numbers too.
 builder.Services.ConfigureHttpJsonOptions(o =>
@@ -158,7 +162,7 @@ app.UseMiddleware<SecurityHeadersMiddleware>();
 if (!app.Environment.IsDevelopment())
     app.UseHsts();
 
-app.UseSerilogRequestLogging();
+app.UseSerilogRequestLogging(o => o.GetLevel = OnlineShop.Api.Common.RequestLogLevel.For);
 app.UseMiddleware<OriginCheckMiddleware>();
 // After authentication: the account policy counts a signed-in user by account (RateLimitPartitions.AuthKey).
 app.UseAuthentication();

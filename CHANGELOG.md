@@ -23,6 +23,12 @@ Fixes from the QA review ([docs/QA-REPORT.md](docs/QA-REPORT.md), Persian):
   confirmed email (the right password before that sends the link again); a password reset confirms the email.
 - **Account rate limit:** signed-in customers are counted per account, visitors per address; default 20 a minute
   (`RATE_LIMIT_AUTH_PER_MINUTE`, was 10).
+- A request with a missing or malformed field now answers 400 instead of 500 (some forms with a field left out failed
+  with a server error).
+- Switching language on a product, category or post page goes straight to that language's address.
+- Search, cart, sign-in and sign-up pages have a description; the blog list has structured data (`Blog`).
+- Demo shops: product images have alternative texts, long product names have short search titles, and a demo shop
+  without shipping methods gets three (standard, express, pick-up) in every language.
 
 Upgrade notes: a database migration adds the order alerts setting (applied on start). Customers who signed up with an
 email and never confirmed it get the confirmation link again at their next sign-in (or confirm by resetting the

@@ -41,7 +41,7 @@ public sealed class SaveTrustBadgesRequestValidator : AbstractValidator<SaveTrus
 {
     public SaveTrustBadgesRequestValidator()
     {
-        RuleFor(r => r.Badges).NotNull().Must(b => b.Count <= TrustBadge.MaxCount).WithErrorCode(TrustBadgeErrors.TooMany);
+        RuleFor(r => r.Badges).NotNull().Must(b => b is null || b.Count <= TrustBadge.MaxCount).WithErrorCode(TrustBadgeErrors.TooMany);
         RuleForEach(r => r.Badges).ChildRules(badge =>
         {
             badge.RuleFor(b => b.Name).Must(n => !string.IsNullOrWhiteSpace(n) && n.Trim().Length <= TrustBadge.NameMaxLength)

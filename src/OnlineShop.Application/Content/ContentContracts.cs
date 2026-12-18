@@ -49,7 +49,7 @@ public sealed class SaveContentRequestValidator : AbstractValidator<SaveContentR
             text.RuleFor(t => t.Tags).MaximumLength(500).WithErrorCode(ContentErrors.TooLong);
         });
         RuleFor(r => r.AuthorName).MaximumLength(100).WithErrorCode(ContentErrors.TooLong);
-        RuleFor(r => r.RelatedProducts).NotNull().Must(r => r.Count <= 12).WithErrorCode(ContentErrors.TooLong);
+        RuleFor(r => r.RelatedProducts).NotNull().Must(r => r is null || r.Count <= 12).WithErrorCode(ContentErrors.TooLong);
         RuleFor(r => r.Legal).IsInEnum();
     }
 }

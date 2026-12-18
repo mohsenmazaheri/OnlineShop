@@ -129,7 +129,7 @@ public sealed class RequestReturnRequestValidator : AbstractValidator<RequestRet
 {
     public RequestReturnRequestValidator()
     {
-        RuleFor(r => r.Lines).NotNull().Must(l => l.Count is > 0 and <= 100 && l.All(x => x.Quantity > 0)).WithErrorCode(OrderErrors.ReturnQuantityInvalid);
+        RuleFor(r => r.Lines).NotNull().Must(l => l is null || l.Count is > 0 and <= 100 && l.All(x => x.Quantity > 0)).WithErrorCode(OrderErrors.ReturnQuantityInvalid);
         RuleFor(r => r.Reason).NotEmpty().WithErrorCode(OrderErrors.ReturnReasonRequired).MaximumLength(1000).WithErrorCode(OrderErrors.TextTooLong);
     }
 }

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OnlineShop.Domain.Catalog;
+using OnlineShop.Domain.Sales;
 using OnlineShop.Infrastructure.Persistence.Seeding.Demo;
 using OnlineShop.UnitTests.TestSupport;
 using StoreOptions = OnlineShop.Application.Common.StoreOptions;
@@ -130,6 +131,50 @@ public sealed class DemoCatalogSeederTests : IDisposable
         Assert.Equal(DemoCatalogData.AllProducts.Count(), await check.Products.CountAsync());
         var phone = await check.Products.Include(p => p.Brand).SingleAsync(p => p.SKU == "DEMO-PHN-001");
         Assert.Equal("Orvia", phone.Brand!.Name);
+    }
+
+    [Fact]
+    public async Task Images_have_texts_long_names_short_titles_and_checkout_has_shipping_methods()
+    {
+        await SeedAsync(defaultLocale: "fa", currency: "EUR");
+
+        await using var db = _database.CreateContext();
+        var headphones = await db.Products.Include(p => p.Images).SingleAsync(p => p.SKU == "DEMO-AUD-001");
+        var image = Assert.Single(headphones.Images);
+        Assert.Equal(headphones.Name, image.Alt);
+        Assert.Equal("Orvia Hush kabelloser Kopfhörer mit Geräuschunterdrückung", image.AltTranslations.Single(t => t.Locale == "de").Alt);
+        Assert.Equal("هدفون حذف نویز اورویا هاش", headphones.MetaTitle);
+        Assert.Equal("Orvia Hush ANC-Kopfhörer", headphones.Translations.Single(t => t.Locale == "de").MetaTitle);
+        Assert.Null((await db.Products.SingleAsync(p => p.SKU == "DEMO-PHN-001")).MetaTitle);
+
+        var methods = await db.ShippingMethods.OrderBy(m => m.SortOrder).ToListAsync();
+        Assert.Equal(["پست عادی", "پست سریع", "تحویل حضوری در فروشگاه"], methods.Select(m => m.Name));
+        Assert.Equal((4.90m, 50m), (methods[0].Cost, methods[0].FreeOver));
+        Assert.True(methods[2].IsPickup);
+        Assert.Equal("Standardversand", methods[0].Translations.Single(t => t.Locale == "de").Name);
+    }
+
+    [Fact]
+    public async Task Gives_older_demo_products_their_image_texts_and_titles_but_keeps_the_shops_own_shipping()
+    {
+        await using (var shop = _database.CreateContext())
+        {
+            shop.ShippingMethods.Add(new ShippingMethod { Name = "پیک" });
+            await shop.SaveChangesAsync();
+        }
+        await SeedAsync();
+        await using (var db = _database.CreateContext())
+        {
+            await db.ProductImages.ExecuteUpdateAsync(s => s.SetProperty(i => i.Alt, (string?)null));
+            await db.Products.ExecuteUpdateAsync(s => s.SetProperty(p => p.MetaTitle, (string?)null));
+        }
+
+        await SeedAsync();
+
+        await using var check = _database.CreateContext();
+        Assert.Equal("پیک", Assert.Single(await check.ShippingMethods.ToListAsync()).Name);
+        Assert.All(await check.ProductImages.ToListAsync(), i => Assert.False(string.IsNullOrWhiteSpace(i.Alt)));
+        Assert.Equal(DemoCatalogData.MetaTitles.Count, await check.Products.CountAsync(p => p.MetaTitle != null));
     }
 
     [Fact]

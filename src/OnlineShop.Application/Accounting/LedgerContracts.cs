@@ -104,7 +104,7 @@ public sealed class SaveEntryRequestValidator : AbstractValidator<SaveEntryReque
     public SaveEntryRequestValidator()
     {
         RuleFor(r => r.Description).NotEmpty().WithErrorCode(AccountingErrors.DescriptionRequired).MaximumLength(500).WithErrorCode(AccountingErrors.TextTooLong);
-        RuleFor(r => r.Lines).NotNull().Must(l => l.Count is >= 2 and <= 200).WithErrorCode(AccountingErrors.LinesInvalid);
+        RuleFor(r => r.Lines).NotNull().Must(l => l is null || l.Count is >= 2 and <= 200).WithErrorCode(AccountingErrors.LinesInvalid);
         RuleForEach(r => r.Lines).Must(Ledger.IsValidLine).WithErrorCode(AccountingErrors.LinesInvalid);
         RuleForEach(r => r.Lines).Must(l => l.Memo is null || l.Memo.Length <= 300).WithErrorCode(AccountingErrors.TextTooLong);
     }

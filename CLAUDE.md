@@ -91,7 +91,8 @@ After a model change: a migration **for each provider** + `has-pending-model-cha
 - `DemoUserSeeder` (`customer@`/`admin@shop.localhost`, password in `appsettings.Development.json`) runs only in
   Development **and** with a local `Store:PublicUrl`; keep both guards. `DemoCatalogSeeder` (~22 products, all five
   languages, SVGs in `apps/web/public/demo/`, EUR prices converted) only when `DemoCatalog:Enabled` (dev, or
-  `DEMO_CATALOG=true` demo deployments; never a real shop); runs once (`DEMO-*` SKUs; later starts only give demo products their missing brands); edit `DemoCatalogData`.
+  `DEMO_CATALOG=true` demo deployments; never a real shop); runs once (`DEMO-*` SKUs; later starts only fill what demo products lack: brands, image alt texts, short `MetaTitles`;
+  a shop without shipping methods gets the demo `ShippingMethods`); edit `DemoCatalogData`.
 - No Docker locally (CI builds images). .NET SDK 11.0.100 builds the net10.0 projects; builds fail during VS installs.
 - WinNAT may reserve port ranges (2984–3083 hit port 3000, 5041–5140 hit the API's 5087): check `netsh interface ipv4
   show excludedportrange protocol=tcp`; meanwhile run the API with `-- --urls http://localhost:5300` and the web with
@@ -413,7 +414,9 @@ After a model change: a migration **for each provider** + `has-pending-model-cha
   others by address (`AuthKey`; `UseRateLimiter` after `UseAuthentication`). Compose: `RATE_LIMIT_PER_MINUTE` (300),
   `RATE_LIMIT_AUTH_PER_MINUTE` (20).
   User id only via `User.GetUserId()`.
-- Validation: FluentValidation + `.Validate<T>()` → 400 `errors: { field: [codes] }`. No account enumeration
+- Validation: FluentValidation + `.Validate<T>()` → 400 `errors: { field: [codes] }`. A missing body field arrives as null:
+  every `Must` is null-safe (`ValidatorRobustnessTests` runs each validator on an all-null request). Unbindable
+  requests answer 400 in every environment (`ThrowOnBadRequest = false`, `BadRequestExceptionHandler`). No account enumeration
   (same answer for wrong identifier/password; forgot-password always 202). `auth` rate-limit policy; 429 via
   `ErrorKind.TooManyRequests`.
 - Security events (11f): failed sign-ins, lockouts, failed second steps, recovery-code sign-ins and burned SMS codes are

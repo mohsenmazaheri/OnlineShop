@@ -17,7 +17,7 @@ public sealed record SaveCompareListRequest(IReadOnlyList<long> Numbers);
 public sealed class SaveCompareListRequestValidator : AbstractValidator<SaveCompareListRequest>
 {
     public SaveCompareListRequestValidator() =>
-        RuleFor(r => r.Numbers).NotNull().Must(n => n.Count <= 20).WithErrorCode(CompareListService.TooManyCode);
+        RuleFor(r => r.Numbers).NotNull().Must(n => n is null || n.Count <= 20).WithErrorCode(CompareListService.TooManyCode);
 }
 
 /// <summary>

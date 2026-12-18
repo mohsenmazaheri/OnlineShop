@@ -17,6 +17,31 @@ export function contentSeo(article: ContentArticle, locale: string, defaultLocal
   return { canonical: translated ? `${site}${contentPath(article.kind, locale, article.slug)}` : languages["x-default"], languages, indexable: translated };
 }
 
+/** The blog list as a Blog with the posts the page shows (each a BlogPosting pointing at its own page). */
+export function blogJsonLd(
+  posts: readonly { title: string; slug: string; summary: string | null; coverImageUrl: string | null; publishedUtc: string }[],
+  blog: { name: string; description: string; url: string; locale: string; publisher: string },
+  site: string,
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    name: blog.name,
+    description: blog.description,
+    url: blog.url,
+    inLanguage: blog.locale,
+    publisher: { "@type": "Organization", name: blog.publisher },
+    blogPost: posts.map((post) => ({
+      "@type": "BlogPosting",
+      headline: post.title.slice(0, 110),
+      url: `${site}${contentPath("Post", blog.locale, post.slug)}`,
+      datePublished: post.publishedUtc,
+      ...(post.summary ? { description: post.summary } : {}),
+      ...(post.coverImageUrl ? { image: absoluteUrl(site, post.coverImageUrl) } : {}),
+    })),
+  };
+}
+
 /** BlogPosting (or WebPage) and BreadcrumbList, from what the page shows. */
 export function contentJsonLd(article: ContentArticle, locale: string, site: string, pageUrl: string, crumbs: { name: string; url: string }[], publisher: string) {
   const image = article.coverImageUrl ? [absoluteUrl(site, article.coverImageUrl)] : undefined;

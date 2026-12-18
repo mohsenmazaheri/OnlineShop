@@ -14,7 +14,7 @@ import { loadStore } from "@/lib/store/load";
 // The cart is private to the visitor: never indexed (robots.txt disallows /*/cart as well).
 export async function generateMetadata({ params }: PageProps<"/[locale]/cart">): Promise<Metadata> {
   const dict = await getDictionary(routeLocale((await params).locale));
-  return { title: dict.cart.title, robots: { index: false, follow: false } };
+  return { title: dict.cart.title, description: dict.meta.cart, robots: { index: false, follow: false } };
 }
 
 /** The visitor's cart, read at request time (per visitor, never cached), with current prices and stock. */

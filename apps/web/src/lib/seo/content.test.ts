@@ -1,6 +1,32 @@
 import { describe, expect, it } from "vitest";
 import type { ContentArticle } from "@/lib/api/storefront";
-import { contentJsonLd, contentPath, contentSeo } from "./content";
+import { blogJsonLd, contentJsonLd, contentPath, contentSeo } from "./content";
+
+describe("blogJsonLd", () => {
+  it("describes the list as a Blog of the posts shown, each linking its own page", () => {
+    const ld = blogJsonLd(
+      [
+        { title: "Care tips", slug: "care tips", summary: "How to", coverImageUrl: "/api/v1/media/a/1200.webp", publishedUtc: "2026-12-01T10:00:00Z" },
+        { title: "News", slug: "news", summary: null, coverImageUrl: null, publishedUtc: "2026-11-01T10:00:00Z" },
+      ],
+      { name: "Blog", description: "Stories", url: "https://shop.example/en/blog", locale: "en", publisher: "Garden" },
+      "https://shop.example",
+    );
+
+    expect(ld).toMatchObject({ "@type": "Blog", name: "Blog", url: "https://shop.example/en/blog", inLanguage: "en", publisher: { name: "Garden" } });
+    expect(ld.blogPost).toEqual([
+      {
+        "@type": "BlogPosting",
+        headline: "Care tips",
+        url: "https://shop.example/en/blog/care%20tips",
+        datePublished: "2026-12-01T10:00:00Z",
+        description: "How to",
+        image: "https://shop.example/api/v1/media/a/1200.webp",
+      },
+      { "@type": "BlogPosting", headline: "News", url: "https://shop.example/en/blog/news", datePublished: "2026-11-01T10:00:00Z" },
+    ]);
+  });
+});
 
 const site = "https://shop.example.com";
 
