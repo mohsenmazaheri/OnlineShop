@@ -11,6 +11,7 @@ export type Attribution = { first: Touch | null; last: Touch | null };
 
 type Stored = { first: Touch | null; firstAt: number; last: Touch | null; lastAt: number };
 
+/** localStorage key of the stored first and last touch. */
 export const attributionKey = "os_source";
 
 /** Touches older than this are forgotten (a common attribution window). */
@@ -80,6 +81,7 @@ export function readAttribution(storage: Storage | null | undefined, now = Date.
   return { first, last: stored.last };
 }
 
+/** Drops the stored touches (the visitor withdrew consent); storage errors are ignored. */
 export function forgetAttribution(storage: Storage): void {
   try {
     storage.removeItem(attributionKey);

@@ -96,6 +96,7 @@ public static class KeyboardLayouts
 /// <summary>How far apart two words are (edits needed), for "did you mean" without a database extension.</summary>
 public static class TextDistance
 {
+    /// <summary>The edit distance between two words (insertions, deletions, substitutions).</summary>
     public static int Levenshtein(string a, string b)
     {
         ArgumentNullException.ThrowIfNull(a);

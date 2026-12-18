@@ -2,6 +2,7 @@ using OnlineShop.Domain.Common;
 
 namespace OnlineShop.Domain.Catalog;
 
+/// <summary>A product photo; the first by <see cref="SortOrder"/> is the main image (cards, feeds, structured data).</summary>
 public class ProductImage : BaseEntity
 {
     /// <summary>Address of the largest stored size (/api/v1/media/{key}/1200.webp) or, for demo data, a site path.</summary>

@@ -6,6 +6,7 @@ namespace OnlineShop.Application.Accounts;
 /// <summary>The signed-in customer edits their name and language, and changes their password.</summary>
 public sealed class ProfileService(IAccountIdentity identity, IAccountDataIdentity data, IOptions<StoreOptions> store)
 {
+    /// <summary>Changes the display name and preferred language (one the shop offers).</summary>
     public async Task<Result<CurrentUser>> UpdateAsync(string userId, UpdateProfileRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -21,6 +22,7 @@ public sealed class ProfileService(IAccountIdentity identity, IAccountDataIdenti
         return (await identity.FindAsync(userId))!;
     }
 
+    /// <summary>Changes the password after checking the current one; accounts without a password answer <c>account.no_password</c>.</summary>
     public async Task<Result<bool>> ChangePasswordAsync(string userId, ChangePasswordRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);

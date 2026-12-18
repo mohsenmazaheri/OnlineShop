@@ -26,8 +26,10 @@ using OnlineShop.Application.Media;
 
 namespace OnlineShop.Infrastructure;
 
+/// <summary>Registers everything the Application layer's interfaces need: database, Identity, senders, gateways, search, workers.</summary>
 public static class DependencyInjection
 {
+    /// <summary>Tag of the database health check; <c>/health/ready</c> runs only checks with it.</summary>
     public const string DatabaseHealthCheckTag = "db";
 
     /// <param name="persistDataProtectionKeys">

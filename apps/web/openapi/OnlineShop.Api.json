@@ -2563,7 +2563,7 @@
         "tags": [
           "Checkout"
         ],
-        "summary": "Place the order: reserves the stock, counts the discount code and empties the cart. Payment follows (phase 8).",
+        "summary": "Place the order: reserves the stock, counts the discount code and empties the cart. The order then waits for its payment.",
         "operationId": "PlaceOrder",
         "parameters": [
           {

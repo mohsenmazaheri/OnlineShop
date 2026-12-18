@@ -32,6 +32,7 @@ public sealed class SearchOptions : IValidatableObject
     /// <summary>Whether an external engine matches the text (the database stays the fallback).</summary>
     public bool UsesEngine => Provider != SearchProvider.Postgres;
 
+    /// <summary>With an external engine, its address must be http(s) and its settings valid.</summary>
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (!UsesEngine)

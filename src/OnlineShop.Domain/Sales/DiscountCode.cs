@@ -2,6 +2,7 @@ using OnlineShop.Domain.Common;
 
 namespace OnlineShop.Domain.Sales;
 
+/// <summary>What a discount code takes off.</summary>
 public enum DiscountKind
 {
     /// <summary><see cref="DiscountCode.Value"/> percent of the goods, at most <see cref="DiscountCode.MaxDiscount"/>.</summary>
@@ -41,6 +42,7 @@ public sealed class DiscountCode : BaseEntity
     /// <summary>How many orders may use the code in all; null: no limit.</summary>
     public int? UsageLimit { get; set; }
 
+    /// <summary>Orders that used the code (raised atomically when an order is placed, never above <see cref="UsageLimit"/>).</summary>
     public int UsedCount { get; set; }
 
     /// <summary>One order per customer (account, email or phone number).</summary>

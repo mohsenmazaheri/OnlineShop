@@ -40,6 +40,7 @@ public sealed class ShippingMethod : BaseEntity
 
     public ICollection<CatalogTranslation> Translations { get; set; } = new List<CatalogTranslation>();
 
+    /// <summary><see cref="Countries"/> as a list (empty: every shipping country of the shop).</summary>
     public IReadOnlyList<string> CountryList =>
         Countries.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 

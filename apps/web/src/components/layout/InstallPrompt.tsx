@@ -8,6 +8,7 @@ type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{
 
 type Texts = { installTitle: string; installText: string; installButton: string; installIos: string; installDismiss: string };
 
+/** localStorage key that remembers the visitor closed the install offer, so it is not shown again. */
 export const dismissKey = "os_install_dismissed";
 
 /** Safari on iPhone/iPad has no install event: there the card explains "Share → Add to Home Screen" instead. */

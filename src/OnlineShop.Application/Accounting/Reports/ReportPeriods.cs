@@ -10,6 +10,7 @@ public static class ReportPeriods
 {
     private static readonly PersianCalendar Persian = new();
 
+    /// <summary>Persian pages group and label periods by Solar Hijri months; every other language by Gregorian ones.</summary>
     public static bool UsesPersianCalendar(string? locale) => string.Equals(locale, "fa", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The first day of the month that holds <paramref name="day"/>.</summary>

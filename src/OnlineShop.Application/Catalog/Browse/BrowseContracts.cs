@@ -2,6 +2,7 @@ using System.Globalization;
 
 namespace OnlineShop.Application.Catalog.Browse;
 
+/// <summary>The orders a listing can be sorted in (<c>sort=</c>).</summary>
 public enum BrowseSort
 {
     /// <summary>Best match first (text searches; otherwise the same as newest).</summary>
@@ -18,6 +19,7 @@ public enum BrowseSort
 /// <summary>A closed or open number range: "5-7", "5-", "-7".</summary>
 public sealed record NumberRange(decimal? Min, decimal? Max)
 {
+    /// <summary>Inside the range; a missing end is open.</summary>
     public bool Contains(decimal value) => (Min is null || value >= Min) && (Max is null || value <= Max);
 }
 
@@ -61,6 +63,7 @@ public static class BrowseQueryParser
 {
     public const int MaxValues = 30;
 
+    /// <summary>Reads a listing address's query (unknown keys and unusable values are ignored, never refused).</summary>
     public static BrowseQuery Parse(IEnumerable<KeyValuePair<string, string?>> parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);

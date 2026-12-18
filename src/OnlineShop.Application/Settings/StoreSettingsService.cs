@@ -10,6 +10,7 @@ using StoreSettingsRow = OnlineShop.Domain.Settings.StoreSettings;
 
 namespace OnlineShop.Application.Settings;
 
+/// <summary>Error codes of the store settings page (translated by the web app under <c>admin.settingsErrors</c>).</summary>
 public static class StoreSettingsErrors
 {
     public const string NameTooLong = "settings.name_too_long";
@@ -115,12 +116,14 @@ public sealed class StoreSettingsService(
         settings.Update(row is null ? StoreSettingsValues.Defaults : Values(row));
     }
 
+    /// <summary>The settings as saved, with what the configuration allows (the ceiling of each switch).</summary>
     public async Task<StoreSettingsView> GetAsync(CancellationToken cancellationToken = default)
     {
         await LoadAsync(cancellationToken);
         return View();
     }
 
+    /// <summary>Saves the settings and refreshes the shared <see cref="IStoreSettings"/> at once.</summary>
     public async Task<StoreSettingsView> SaveAsync(SaveStoreSettingsRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

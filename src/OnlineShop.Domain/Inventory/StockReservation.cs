@@ -2,6 +2,7 @@ using OnlineShop.Domain.Common;
 
 namespace OnlineShop.Domain.Inventory;
 
+/// <summary>Where a reservation stands: only active ones count in the item's <c>Reserved</c>.</summary>
 public enum StockReservationStatus
 {
     /// <summary>Holding stock until it is committed, released or runs out of time.</summary>

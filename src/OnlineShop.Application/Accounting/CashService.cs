@@ -14,6 +14,10 @@ public sealed class CashService(IApplicationDbContext db, LedgerService ledger, 
 {
     public const int PageSize = 30;
 
+    /// <summary>
+    /// Books a cash transaction and its posted journal entry together; refuses a money account that is not an active
+    /// cash, bank or gateway account, or a counter account that does not fit the kind (<see cref="CashRules"/>).
+    /// </summary>
     public async Task<Result<CashBooked>> CreateAsync(SaveCashRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -59,6 +63,7 @@ public sealed class CashService(IApplicationDbContext db, LedgerService ledger, 
         return new CashBooked(transaction.Id, posted.Value.Id, posted.Value.Number);
     }
 
+    /// <summary>One page of the cash transactions, newest first, with their accounts and entry numbers.</summary>
     public async Task<CashPage> ListAsync(CashListQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);

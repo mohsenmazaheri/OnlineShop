@@ -27,6 +27,7 @@ public sealed class ReturnService(
     CreditNoteService creditNotes,
     TimeProvider clock)
 {
+    /// <summary>How a return is named to customers and staff ("R-3").</summary>
     public static string ReturnName(long number) => $"R-{number}";
 
     /// <summary>The customer's request (the caller checked that the order is theirs).</summary>
@@ -68,6 +69,7 @@ public sealed class ReturnService(
     public Task<Result<ReturnStatus>> ApproveAsync(long orderNumber, Guid returnId, ReturnAnswerRequest request, CancellationToken cancellationToken = default) =>
         AnswerAsync(orderNumber, returnId, ReturnStatus.Requested, ReturnStatus.Approved, request?.Text, OrderEventKind.ReturnApproved, OrderNotice.ReturnApproved, cancellationToken);
 
+    /// <summary>Turns a requested or approved return down with staff's answer; the customer is told.</summary>
     public async Task<Result<ReturnStatus>> RejectAsync(long orderNumber, Guid returnId, ReturnAnswerRequest request, CancellationToken cancellationToken = default)
     {
         var status = await db.ReturnRequests.AsNoTracking().Where(r => r.Id == returnId).Select(r => (ReturnStatus?)r.Status).FirstOrDefaultAsync(cancellationToken);

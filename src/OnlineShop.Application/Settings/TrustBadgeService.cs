@@ -5,6 +5,7 @@ using OnlineShop.Domain.Settings;
 
 namespace OnlineShop.Application.Settings;
 
+/// <summary>Error codes of the trust seals page (translated by the web app under <c>admin.settingsErrors</c>).</summary>
 public static class TrustBadgeErrors
 {
     public const string TooMany = "settings.badges_too_many";
@@ -61,6 +62,7 @@ public sealed class TrustBadgeService(IApplicationDbContext db)
             .Select(b => new TrustBadgeView(b.Name, b.LinkUrl, b.ImageUrl))
             .ToListAsync(cancellationToken);
 
+    /// <summary>Replaces the whole list of seals, in the given order.</summary>
     public async Task<IReadOnlyList<TrustBadgeView>> SaveAsync(SaveTrustBadgesRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

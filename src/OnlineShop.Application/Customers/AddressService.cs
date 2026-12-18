@@ -21,6 +21,7 @@ public sealed class AddressService(IApplicationDbContext db, IPhoneNumberNormali
                 a.Line1, a.Line2, a.PostalCode, a.IsDefault))
             .ToListAsync(cancellationToken);
 
+    /// <summary>Adds an address to the customer's book (at most <see cref="CustomerAddress.MaxPerCustomer"/>); the first one becomes the default.</summary>
     public async Task<Result<AddressView>> CreateAsync(string userId, AddressInput input, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -46,6 +47,7 @@ public sealed class AddressService(IApplicationDbContext db, IPhoneNumberNormali
         return ToView(address);
     }
 
+    /// <summary>Changes one of the customer's own addresses (anyone else's answers not found).</summary>
     public async Task<Result<AddressView>> UpdateAsync(string userId, Guid id, AddressInput input, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -68,6 +70,7 @@ public sealed class AddressService(IApplicationDbContext db, IPhoneNumberNormali
         return ToView(address);
     }
 
+    /// <summary>Makes the address the customer's only default.</summary>
     public async Task<Result<bool>> SetDefaultAsync(string userId, Guid id, CancellationToken cancellationToken = default)
     {
         var address = await db.CustomerAddresses.SingleOrDefaultAsync(a => a.Id == id && a.CustomerId == userId, cancellationToken);
@@ -82,6 +85,7 @@ public sealed class AddressService(IApplicationDbContext db, IPhoneNumberNormali
         return true;
     }
 
+    /// <summary>Deletes one of the customer's addresses for good (personal data); the newest other one becomes the default.</summary>
     public async Task<Result<bool>> DeleteAsync(string userId, Guid id, CancellationToken cancellationToken = default)
     {
         var address = await db.CustomerAddresses.AsNoTracking()

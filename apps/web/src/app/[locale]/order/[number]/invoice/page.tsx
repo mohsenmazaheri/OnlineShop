@@ -40,6 +40,7 @@ async function GuestInvoice({ params, searchParams }: Props) {
   );
 }
 
+/** The printable invoice of a guest order, shown only with the order's signed key. */
 export default function GuestInvoicePage({ params, searchParams }: Props) {
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 px-4 py-8 print:p-0">

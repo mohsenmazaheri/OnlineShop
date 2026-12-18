@@ -24,6 +24,10 @@ using OnlineShop.Infrastructure.Identity;
 
 namespace OnlineShop.Infrastructure.Persistence;
 
+/// <summary>
+/// The one EF Core context: Identity tables, every Application entity and the Data Protection keys. The model is
+/// written for PostgreSQL; <see cref="SqlServerModel"/> and <see cref="MySqlModel"/> adapt it on the other providers.
+/// </summary>
 public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<AppUser>(options), IApplicationDbContext, IDataProtectionKeyContext
 {

@@ -6,6 +6,7 @@ namespace OnlineShop.Application.Inventory;
 /// <summary>Finds the stock item a SKU names: a variant's SKU, or the SKU of a product without variants.</summary>
 public static class StockItemLookup
 {
+    /// <summary>The item for <paramref name="sku"/>; a product with variants is refused (its stock is per variant).</summary>
     public static async Task<Result<StockItem>> FindAsync(IApplicationDbContext db, string sku, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(db);

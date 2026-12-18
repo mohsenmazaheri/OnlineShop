@@ -15,6 +15,7 @@ async function Reset({ locale, texts, searchParams }: { locale: Locale; texts: D
   return <ResetPasswordForm locale={locale} texts={texts} userId={firstParam(query.userId)} token={firstParam(query.token)} />;
 }
 
+/** Target of the reset email's link: sets a new password with the userId and token from the address (no referrer sent on). */
 export default async function ResetPasswordPage({ params, searchParams }: PageProps<"/[locale]/account/reset-password">) {
   const locale = routeLocale((await params).locale);
   const dict = await getDictionary(locale);

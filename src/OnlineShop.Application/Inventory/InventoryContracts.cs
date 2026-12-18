@@ -150,6 +150,7 @@ public sealed class TransferStockRequestValidator : AbstractValidator<TransferSt
     }
 }
 
+/// <summary>Bounds shared by the inventory validators.</summary>
 public static class InventoryLimits
 {
     /// <summary>The same ceiling as a product's stock in the editor.</summary>

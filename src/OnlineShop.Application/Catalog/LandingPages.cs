@@ -117,12 +117,14 @@ public sealed class LandingPageService(IApplicationDbContext db, IProductBrowse 
 {
     private StoreOptions Store => store.Value;
 
+    /// <summary>Every landing page with all its translations, for the admin.</summary>
     public async Task<LandingPageList> ListAsync(CancellationToken cancellationToken = default)
     {
         var pages = await db.LandingPages.AsNoTracking().OrderBy(p => p.Title).ToListAsync(cancellationToken);
         return new LandingPageList(Store.DefaultLocale, Store.LocaleList, pages.Select(View).ToList());
     }
 
+    /// <summary>Adds a landing page; the pasted listing address is normalized into its fixed query.</summary>
     public async Task<Result<LandingPageView>> CreateAsync(SaveLandingPageRequest request, CancellationToken cancellationToken = default)
     {
         var page = new LandingPage { Title = "", Slug = "", Query = "" };
@@ -134,6 +136,7 @@ public sealed class LandingPageService(IApplicationDbContext db, IProductBrowse 
         return View(page);
     }
 
+    /// <summary>Changes a landing page; while published, its changed addresses get a 301 from the old ones.</summary>
     public async Task<Result<LandingPageView>> UpdateAsync(Guid id, SaveLandingPageRequest request, CancellationToken cancellationToken = default)
     {
         var page = await db.LandingPages.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
@@ -156,11 +159,11 @@ public sealed class LandingPageService(IApplicationDbContext db, IProductBrowse 
         return true;
     }
 
-    /// <summary>A published page by its slug in any language, shown in <paramref name="locale"/>.</summary>
     /// <summary>Whether a published landing page has this slug in any language (what <see cref="GetAsync"/> finds).</summary>
     public Task<bool> ExistsAsync(string slug, CancellationToken cancellationToken = default) =>
         db.LandingPages.AnyAsync(p => p.IsPublished && (p.Slug == slug || p.Translations.Any(t => t.Slug == slug)), cancellationToken);
 
+    /// <summary>A published landing page by any of its slugs, in <paramref name="locale"/>, with its alternates.</summary>
     public async Task<Result<LandingPageContent>> GetAsync(string slug, string locale, CancellationToken cancellationToken = default)
     {
         var page = await db.LandingPages.AsNoTracking()

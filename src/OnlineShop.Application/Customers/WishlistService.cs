@@ -30,6 +30,10 @@ public sealed class WishlistService(IApplicationDbContext db, IProductQueries pr
         return await products.CardsAsync(ids, locale, cancellationToken);
     }
 
+    /// <summary>
+    /// Adds a published product (nothing changes when it is there already or the list is full) and remembers its price
+    /// and availability for the wishlist alerts; answers the list's product numbers.
+    /// </summary>
     public async Task<Result<WishlistIds>> AddAsync(string userId, long number, CancellationToken cancellationToken = default)
     {
         var product = await db.Products.Where(p => p.IsPublished && p.PublicNumber == number)
@@ -58,6 +62,7 @@ public sealed class WishlistService(IApplicationDbContext db, IProductQueries pr
         return await IdsAsync(userId, cancellationToken);
     }
 
+    /// <summary>Removes the product (also one deleted since) and answers the list's product numbers.</summary>
     public async Task<WishlistIds> RemoveAsync(string userId, long number, CancellationToken cancellationToken = default)
     {
         await db.WishlistItems

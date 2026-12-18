@@ -42,6 +42,10 @@ export function lookupHeaders(forwardedFor: string | null): Record<string, strin
   return forwardedFor ? { Accept: "application/json", "X-Forwarded-For": forwardedFor } : { Accept: "application/json" };
 }
 
+/**
+ * The product's current slug in the locale from the API: false when the product does not exist (404), null when the
+ * API did not answer in time or failed (then the page renders and never shows a false 404).
+ */
 export async function fetchProductSlug(
   apiBase: string,
   parts: ProductPathParts,

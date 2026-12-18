@@ -33,6 +33,7 @@ public sealed class SalesSettingsService(IApplicationDbContext db)
             .FirstOrDefaultAsync(cancellationToken)
         ?? Defaults;
 
+    /// <summary>Saves the seller details and return days; issued invoices and credit notes keep their copies.</summary>
     public async Task<SalesSettingsView> SaveAsync(SalesSettingsView request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

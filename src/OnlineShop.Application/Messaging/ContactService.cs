@@ -54,6 +54,10 @@ public sealed partial class ContactService(
     /// <summary>Messages one address may send in an hour.</summary>
     public const int MaxPerHour = 5;
 
+    /// <summary>
+    /// Stores a contact form message for the staff inbox (no receipt is mailed); a filled honeypot field is silently
+    /// accepted and dropped (bots learn nothing).
+    /// </summary>
     public async Task<Result<bool>> SubmitAsync(ContactRequest request, string? userId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -118,6 +122,7 @@ public sealed partial class ContactService(
         return true;
     }
 
+    /// <summary>One page of the inbox, newest first, by status and text, with the number of new messages.</summary>
     public async Task<ContactPage> ListAsync(ContactStatus? status, string? query, int page, CancellationToken cancellationToken = default)
     {
         var rows = db.ContactMessages.AsNoTracking();
@@ -140,6 +145,7 @@ public sealed partial class ContactService(
         return new ContactPage(items, total, page, PageSize, newCount);
     }
 
+    /// <summary>A message with the answers staff sent, each with its author's name.</summary>
     public async Task<Result<ContactDetail>> GetAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var message = await db.ContactMessages.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
@@ -180,6 +186,7 @@ public sealed partial class ContactService(
         return await GetAsync(id, cancellationToken);
     }
 
+    /// <summary>Moves the message in the inbox (new, answered, closed); the sender is not told.</summary>
     public async Task<Result<ContactDetail>> SetStatusAsync(Guid id, ContactStatusRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

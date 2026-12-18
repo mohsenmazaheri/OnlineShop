@@ -17,6 +17,7 @@ public sealed record PushSubscriptionRequest(string Endpoint, string P256dh, str
 
 public sealed record PushUnsubscribeRequest(string Endpoint);
 
+/// <summary>Error codes of push subscriptions (translated by the web app under <c>account.errors</c>).</summary>
 public static class PushErrors
 {
     public const string Disabled = "account.push_disabled";
@@ -83,8 +84,13 @@ public sealed partial class PushSubscriptionService(
     IOptions<StoreOptions> store,
     ILogger<PushSubscriptionService> logger)
 {
+    /// <summary>Whether the shop sends push messages, and the VAPID public key browsers subscribe with.</summary>
     public PushSettingsView Settings() => new(sender.IsEnabled, sender.PublicKey);
 
+    /// <summary>
+    /// Saves the browser's subscription for the customer (one row per endpoint, moved to this account when another one
+    /// had it); only the newest browsers within the per-customer limit are kept.
+    /// </summary>
     public async Task<Result<bool>> SubscribeAsync(string userId, PushSubscriptionRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

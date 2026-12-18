@@ -70,6 +70,7 @@ public sealed record DiscountCustomer(string? UserId, string? Email, string? Pho
 /// <summary>Discount codes: the admin's list, and the checks and usage count of checkout.</summary>
 public sealed class DiscountCodeService(IApplicationDbContext db, TimeProvider clock)
 {
+    /// <summary>The stored spelling of a code: trimmed, upper case (customers may type it in any case).</summary>
     public static string Normalize(string code) => code.Trim().ToUpperInvariant();
 
     public async Task<IReadOnlyList<DiscountCodeView>> ListAsync(CancellationToken cancellationToken = default) =>
@@ -78,6 +79,7 @@ public sealed class DiscountCodeService(IApplicationDbContext db, TimeProvider c
                 d.UsageLimit, d.UsedCount, d.OncePerCustomer, d.IsActive, d.Note))
             .ToListAsync(cancellationToken);
 
+    /// <summary>Adds a discount code; the code must be new.</summary>
     public async Task<Result<DiscountCodeView>> CreateAsync(SaveDiscountCodeRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -90,6 +92,7 @@ public sealed class DiscountCodeService(IApplicationDbContext db, TimeProvider c
         return View(code);
     }
 
+    /// <summary>Changes a code's rules; orders that used it keep what they got.</summary>
     public async Task<Result<DiscountCodeView>> UpdateAsync(Guid id, SaveDiscountCodeRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

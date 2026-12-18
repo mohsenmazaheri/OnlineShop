@@ -43,6 +43,7 @@ public sealed class AuditLogService(IApplicationDbContext db, IStaffIdentity sta
 {
     public const int PageSize = 50;
 
+    /// <summary>One page of the audit log, newest first, filtered by days, staff member, item type, action and text.</summary>
     public async Task<AuditPage> ListAsync(AuditQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);

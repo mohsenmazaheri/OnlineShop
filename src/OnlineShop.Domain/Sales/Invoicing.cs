@@ -56,6 +56,7 @@ public sealed class CreditNote : BaseEntity
     public string? SellerTaxNumber { get; set; }
 }
 
+/// <summary>Where a return request stands (Requested → Approved or Rejected; Approved → Received).</summary>
 public enum ReturnStatus
 {
     /// <summary>The customer asked; staff decide.</summary>
@@ -100,7 +101,7 @@ public sealed class ReturnLine : BaseEntity
 }
 
 /// <summary>
-/// Money paid back to the customer, recorded by staff (by hand until the payment gateways can refund, phase 8):
+/// Money paid back to the customer, recorded by staff (through the payment's gateway when it can refund, else by hand):
 /// for a return, or for a paid order canceled before shipping. All refunds of an order never exceed what was paid.
 /// </summary>
 public sealed class Refund : BaseEntity

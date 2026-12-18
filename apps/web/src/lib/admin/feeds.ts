@@ -7,6 +7,7 @@ export type FeedAddress = components["schemas"]["FeedAddress"];
 export const feedKeys = ["google", "meta", "torob", "emalls"] as const;
 export type FeedKey = (typeof feedKeys)[number];
 
+/** True for a feed key the admin page knows. */
 export function isFeedKey(key: string): key is FeedKey {
   return (feedKeys as readonly string[]).includes(key);
 }

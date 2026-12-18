@@ -2,6 +2,7 @@ using OnlineShop.Domain.Common;
 
 namespace OnlineShop.Domain.Sales;
 
+/// <summary>Where one payment attempt stands; only <see cref="Succeeded"/> marks the order paid.</summary>
 public enum PaymentStatus
 {
     /// <summary>The customer was sent to the gateway; the shop waits for them to come back.</summary>

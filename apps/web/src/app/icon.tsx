@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { iconSizes } from "@/lib/pwa/manifest";
 
+/** One PNG per manifest size (`/icon/192`, `/icon/512`). */
 export function generateImageMetadata() {
   return iconSizes.map((size) => ({
     id: String(size),
@@ -10,8 +11,8 @@ export function generateImageMetadata() {
 }
 
 /**
- * Generic placeholder app icon (a simple shopping-bag shape in our own colors). Phase 3 replaces it with the
- * store's uploaded logo. Drawn inside the maskable safe zone (central 80%).
+ * Generic app icon (a simple shopping-bag shape in the default brand colour), the same for every shop: the uploaded
+ * logo and brand colour are not used here. Drawn inside the maskable safe zone (central 80%).
  */
 export default async function Icon({ id }: { id: Promise<string | number> }) {
   const size = Number(await id);

@@ -30,6 +30,7 @@ export type PathCheck =
   | { kind: "ask"; locale: Locale; path: string }
   | { kind: "product"; locale: Locale; parts: ProductPathParts };
 
+/** Sorts a path without any request (see {@link PathCheck}); malformed escapes count as missing. */
 export function pathCheck(pathname: string): PathCheck {
   const match = /^\/([a-z]{2})(?:\/(.*))?$/.exec(pathname);
   if (!match || !isLocale(match[1])) return { kind: "none" };

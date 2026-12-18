@@ -39,6 +39,7 @@ public sealed record CurrentUser(
 /// <summary>How a login identifier was interpreted.</summary>
 public sealed record LoginIdentifier(string? Email, string? PhoneE164);
 
+/// <summary>The outcome of a sign-in attempt; callers answer wrong credentials and unconfirmed emails alike.</summary>
 public enum SignInStatus
 {
     Succeeded,
@@ -54,8 +55,10 @@ public enum SignInStatus
 /// <summary>Identity operations the application needs; implemented with ASP.NET Core Identity in Infrastructure.</summary>
 public interface IAccountIdentity
 {
+    /// <summary>Whether an account already has this email (compared the way Identity normalizes it).</summary>
     Task<bool> EmailInUseAsync(string email, CancellationToken cancellationToken = default);
 
+    /// <summary>Whether an account already has this phone number (E.164).</summary>
     Task<bool> PhoneInUseAsync(string phoneE164, CancellationToken cancellationToken = default);
 
     /// <summary>Creates a customer account. Returns the new user id, or the password/validation errors.</summary>
@@ -75,11 +78,13 @@ public interface IAccountIdentity
 
     Task SignOutAsync();
 
+    /// <summary>The account as the app shows it; null when it does not exist.</summary>
     Task<CurrentUser?> FindAsync(string userId);
 
     /// <summary>Null when the user does not exist or has no email.</summary>
     Task<string?> CreateEmailConfirmationTokenAsync(string userId);
 
+    /// <summary>False for an unknown user or an invalid or expired token.</summary>
     Task<bool> ConfirmEmailAsync(string userId, string token);
 
     /// <summary>Null when no account has this email (callers must not reveal that).</summary>
@@ -94,6 +99,7 @@ public interface IAccountIdentity
     Task<IdentityCreateResult> CreatePhoneCustomerAsync(string phoneE164, string? displayName, string? locale,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Locked out right now (too many wrong passwords, or a suspension).</summary>
     Task<bool> IsLockedOutAsync(string userId);
 
     /// <summary>Sets a verified phone number on an existing account (fails with DuplicatePhoneNumber when taken).</summary>
@@ -109,10 +115,13 @@ public interface IAccountIdentity
     /// <summary>Links a provider account; fails with LoginAlreadyAssociated when another account owns it.</summary>
     Task<IdentityCreateResult> AddExternalLoginAsync(string userId, string provider, string providerKey, string? displayName);
 
+    /// <summary>The providers linked to the account ("Google").</summary>
     Task<IReadOnlyList<string>> GetExternalLoginsAsync(string userId);
 
+    /// <summary>Unlinks a provider (the caller makes sure it is not the last way to sign in).</summary>
     Task<IdentityCreateResult> RemoveExternalLoginAsync(string userId, string provider);
 
+    /// <summary>False for accounts made by SMS code or an external provider.</summary>
     Task<bool> HasPasswordAsync(string userId);
 }
 

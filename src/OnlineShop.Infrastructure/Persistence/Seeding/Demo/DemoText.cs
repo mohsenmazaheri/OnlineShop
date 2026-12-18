@@ -5,6 +5,7 @@ public sealed record DemoText(string Fa, string En, string Hy, string De, string
 {
     public static IReadOnlyList<string> Locales { get; } = ["fa", "en", "hy", "de", "ar"];
 
+    /// <summary>The text in a locale; English for a locale the demo data does not have.</summary>
     public string For(string locale) => locale switch
     {
         "fa" => Fa,

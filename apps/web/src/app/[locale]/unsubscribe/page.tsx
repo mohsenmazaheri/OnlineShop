@@ -41,6 +41,7 @@ async function Unsubscribe({ locale, dict, searchParams }: { locale: Locale; dic
   );
 }
 
+/** Turns the named emails off only when the visitor presses the button (mail scanners open links). */
 export default async function UnsubscribePage({ params, searchParams }: Props) {
   const locale = routeLocale((await params).locale);
   const dict = await getDictionary(locale);

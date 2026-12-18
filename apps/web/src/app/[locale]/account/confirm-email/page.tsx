@@ -15,6 +15,7 @@ async function Confirm({ locale, texts, searchParams }: { locale: Locale; texts:
   return <ConfirmEmail locale={locale} texts={texts} userId={firstParam(query.userId)} token={firstParam(query.token)} />;
 }
 
+/** Target of the confirmation email's link: confirms with the userId and token from the address (no referrer sent on). */
 export default async function ConfirmEmailPage({ params, searchParams }: PageProps<"/[locale]/account/confirm-email">) {
   const locale = routeLocale((await params).locale);
   const dict = await getDictionary(locale);

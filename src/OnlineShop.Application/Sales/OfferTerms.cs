@@ -19,6 +19,7 @@ public sealed record OfferTerms(IReadOnlyList<ShippingTerms> Shipping, IReadOnly
 /// <summary>Reads the shop's offer terms from the shipping methods and the sales settings.</summary>
 public sealed class OfferTermsService(ShippingMethodService methods, SalesSettingsService sales, IOptions<StoreOptions> store)
 {
+    /// <summary>The non-pickup active methods (limited to the shop's shipping countries) and the return window.</summary>
     public async Task<OfferTerms> GetAsync(CancellationToken cancellationToken = default)
     {
         var countries = store.Value.ShippingCountryList;

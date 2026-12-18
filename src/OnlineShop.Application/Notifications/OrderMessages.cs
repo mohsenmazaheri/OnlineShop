@@ -115,6 +115,7 @@ public static class OrderMessages
     /// <summary>Which notices also go by SMS (when the shop has SMS): the order is in, and it is on its way.</summary>
     public static bool HasSms(OrderNotice notice) => notice is OrderNotice.Placed or OrderNotice.Shipped;
 
+    /// <summary>The order email in <paramref name="locale"/> (English when the notice has no text in it).</summary>
     public static EmailMessage Email(OrderNotice notice, string locale, string to, string storeName, OrderMessageData data)
     {
         ArgumentNullException.ThrowIfNull(data);

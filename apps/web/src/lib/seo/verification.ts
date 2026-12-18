@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 /** Site ownership codes for Google Search Console and Bing Webmaster Tools (store settings, public values). */
 export type SiteVerification = { google: string | null; bing: string | null };
 
+/** No ownership codes (none set, or the API is unreachable). */
 export const noVerification: SiteVerification = { google: null, bing: null };
 
 /** What a code looks like (the API checks the same before saving); anything else is never put into a tag. */

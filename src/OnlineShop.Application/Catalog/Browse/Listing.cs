@@ -127,5 +127,6 @@ public sealed record ListingPresence(
 /// </summary>
 public interface IListingEngine
 {
+    /// <summary>The listing's counts from the engine, or null when the database must count it.</summary>
     Task<ListingCounts?> TryCountAsync(ListingRequest request, string locale, CancellationToken cancellationToken = default);
 }

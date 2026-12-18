@@ -12,6 +12,7 @@ public sealed record MarketingTags(string? GtmId, string? Ga4Id, string? MetaPix
     public static MarketingTags None { get; } = new(null, null, null, null, null);
 }
 
+/// <summary>Error codes of the marketing tags page (translated by the web app under <c>admin.settingsErrors</c>).</summary>
 public static class MarketingTagErrors
 {
     public const string GtmInvalid = "settings.tag_gtm_invalid";
@@ -26,6 +27,7 @@ public static partial class MarketingTagRules
 {
     public const int MatomoUrlMaxLength = 200;
 
+    /// <summary>A Google Tag Manager container id (GTM-…); null counts as valid (no tag).</summary>
     public static bool IsGtm(string? id) => id is null || Gtm().IsMatch(id);
 
     public static bool IsGa4(string? id) => id is null || Ga4().IsMatch(id);

@@ -70,6 +70,10 @@ public sealed class ProductComparisonService(IApplicationDbContext db)
             .Take(MaxProducts)
             .ToList();
 
+    /// <summary>
+    /// The comparison table of up to four products (repeats and extras dropped): comparable specs by group, missing
+    /// values as <see cref="CompareValue.None"/>, the best value marked where the spec says which way is better.
+    /// </summary>
     public async Task<ProductComparison> CompareAsync(IReadOnlyList<long> numbers, string locale, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(numbers);

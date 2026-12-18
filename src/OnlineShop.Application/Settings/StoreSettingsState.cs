@@ -55,18 +55,26 @@ public interface IStoreSettings
     /// <summary>Phone sign-up as allowed by the configuration and the admin; callers still need SMS to be on.</summary>
     bool PhoneSignUp { get; }
 
+    /// <summary>Guest checkout as allowed by the configuration and the admin.</summary>
     bool GuestCheckout { get; }
 
+    /// <summary>The admin has not turned this gateway off (whether it is configured is the gateway's own business).</summary>
     bool GatewayOn(string key);
 
+    /// <summary>The admin has not turned this external login off.</summary>
     bool LoginOn(string provider);
 
     /// <summary>Whether a product feed answers (<c>Feeds.FeedKeys</c>); all are on until the admin turns one off.</summary>
     bool FeedOn(string key);
 
+    /// <summary>Replaces the snapshot after a load or a save.</summary>
     void Update(StoreSettingsValues values);
 }
 
+/// <summary>
+/// The singleton <see cref="IStoreSettings"/>: an immutable snapshot swapped in whole when the settings are loaded or
+/// saved, so readers never see half of a change. The configuration is the ceiling of every switch.
+/// </summary>
 public sealed class StoreSettingsState(IOptions<StoreOptions> store, IOptions<AuthOptions> auth) : IStoreSettings
 {
     private sealed record Snapshot(StoreSettingsValues Values, TimeZoneInfo Zone);
@@ -119,6 +127,7 @@ public sealed class StoreTime(TimeProvider clock, IStoreSettings settings)
         return TimeZoneInfo.ConvertTimeToUtc(local, zone);
     }
 
+    /// <summary>Today in the shop's time zone.</summary>
     public DateOnly Today => DateOf(clock.GetUtcNow().UtcDateTime, settings.TimeZone);
 
     public DateOnly DateOf(DateTime utc) => DateOf(utc, settings.TimeZone);

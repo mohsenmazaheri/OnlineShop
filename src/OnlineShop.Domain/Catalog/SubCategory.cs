@@ -2,6 +2,10 @@ using OnlineShop.Domain.Common;
 
 namespace OnlineShop.Domain.Catalog;
 
+/// <summary>
+/// The second level of the catalog tree, listed at <c>/{locale}/c/{category}/{slug}</c> (the slug is unique within its
+/// category). Name and slug are in the default language; <see cref="Translations"/> holds the others.
+/// </summary>
 public class SubCategory : BaseEntity
 {
     public required string Name { get; set; }

@@ -18,6 +18,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** One titled report block of the marketing pages. */
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">

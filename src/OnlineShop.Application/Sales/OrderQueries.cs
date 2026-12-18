@@ -48,6 +48,7 @@ public sealed class OrderQueries(
         return PageAsync(orders, query.Page, cancellationToken);
     }
 
+    /// <summary>The customer's own order (anyone else's is null, as unknown); internal history is left out.</summary>
     public async Task<OrderView?> GetForCustomerAsync(string userId, long number, CancellationToken cancellationToken = default)
     {
         var order = await db.Orders.AsNoTracking().Include(o => o.Items)
@@ -64,6 +65,7 @@ public sealed class OrderQueries(
         return order is null || !links.IsValid(order.Id, token) ? null : await ViewAsync(order, staff: false, cancellationToken);
     }
 
+    /// <summary>Any order with its full history, internal notes included.</summary>
     public async Task<OrderView?> GetForStaffAsync(long number, CancellationToken cancellationToken = default)
     {
         var order = await db.Orders.AsNoTracking().Include(o => o.Items).FirstOrDefaultAsync(o => o.Number == number, cancellationToken);

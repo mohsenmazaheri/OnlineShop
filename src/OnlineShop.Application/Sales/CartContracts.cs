@@ -2,6 +2,7 @@ using FluentValidation;
 
 namespace OnlineShop.Application.Sales;
 
+/// <summary>Error codes of the cart (translated by the web app under <c>cart.errors</c>).</summary>
 public static class CartErrors
 {
     public const string ProductNotFound = "cart.product_not_found";

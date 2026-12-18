@@ -89,6 +89,7 @@ public interface IAccountDataIdentity
     /// <summary>Checks the password without signing in; failures count towards the lockout.</summary>
     Task<bool> CheckPasswordAsync(string userId, string password);
 
+    /// <summary>The account's own fields for the personal-data export; null when it does not exist.</summary>
     Task<AccountData?> GetAccountDataAsync(string userId);
 
     /// <summary>
@@ -98,6 +99,7 @@ public interface IAccountDataIdentity
     Task EraseAsync(string userId);
 }
 
+/// <summary>Error codes of the profile and password pages (translated by the web app under <c>account.errors</c>).</summary>
 public static class ProfileErrors
 {
     public const string PasswordIncorrect = "account.password_incorrect";

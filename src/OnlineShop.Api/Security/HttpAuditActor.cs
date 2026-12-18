@@ -23,6 +23,7 @@ public sealed class HttpAuditActor(IHttpContextAccessor accessor) : IAuditActor
         }
     }
 
+    /// <summary>True for back-office requests (path under <c>/api/v1/admin</c>).</summary>
     public static bool IsAdmin(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);

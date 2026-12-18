@@ -13,9 +13,9 @@ namespace OnlineShop.Application.Sales;
 /// conditional UPDATE ("status = expected"), so two staff members or the expiry job can never both act; it is
 /// written to the history and the customer is told.
 /// <list type="bullet">
-/// <item>Paid (by hand until the payment gateways of phase 8): the held stock is sold and the invoice is issued (the
-/// next number, in the same transaction). When the hold ran out meanwhile, the stock is held again first, or the
-/// change is refused when it is gone.</item>
+/// <item>Paid (by a gateway's confirmed payment, or by staff for money received otherwise): the held stock is sold and
+/// the invoice is issued (the next number, in the same transaction). When the hold ran out meanwhile, the stock is
+/// held again first, or the change is refused when it is gone.</item>
 /// <item>Canceled before payment (by staff or when the payment time runs out): the held stock and the discount code's
 /// use are given back. Canceled after payment (not yet shipped): the sold stock comes back as "Return" movements and
 /// the refund is recorded apart (<see cref="ReturnService.RefundAsync"/>).</item>
@@ -33,14 +33,17 @@ public sealed class OrderLifecycleService(
     IStoreSettings storeSettings,
     TimeProvider clock)
 {
+    /// <summary>The reference of the order's stock reservations.</summary>
     public static string ReservationReference(long number) => $"order:{number}";
 
     /// <summary>Staff record a payment made outside the shop (card to card, cash).</summary>
     public Task<Result<OrderStatus>> MarkPaidAsync(long number, OrderActionRequest request, CancellationToken cancellationToken = default) =>
         PayAsync(number, request?.Text, bySystem: false, cancellationToken);
 
-    /// <summary>A payment gateway confirmed the money (no staff member acts); <paramref name="reference"/> is for staff.</summary>
-    /// <summary>An online payment arrived: the order is paid and the shop is told it can be sent.</summary>
+    /// <summary>
+    /// A payment gateway confirmed the money (no staff member acts): the order is paid and the shop is told it can be
+    /// sent; <paramref name="reference"/> is for staff.
+    /// </summary>
     public async Task<Result<OrderStatus>> MarkPaidByGatewayAsync(long number, string reference, CancellationToken cancellationToken = default)
     {
         var paid = await PayAsync(number, reference, bySystem: true, cancellationToken);
@@ -82,6 +85,7 @@ public sealed class OrderLifecycleService(
         ChangeAsync(number, null, OrderStatus.Canceled, request?.Text, OrderNotice.Canceled, cancellationToken,
             (order, ct) => order.Status == OrderStatus.Paid ? RestockAsync(order, ct) : GiveBackAsync(order, ct));
 
+    /// <summary>Paid → Shipped with the carrier and tracking code; the customer is told (email, SMS, push).</summary>
     public async Task<Result<OrderStatus>> ShipAsync(long number, ShipOrderRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

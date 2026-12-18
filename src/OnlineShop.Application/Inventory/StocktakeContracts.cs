@@ -12,6 +12,7 @@ public static class StocktakeErrors
     public const string NothingCounted = "inventory.stocktake_nothing_counted";
 }
 
+/// <summary>Which lines of a stocktake the count page shows.</summary>
 public enum StocktakeLineFilter
 {
     All,

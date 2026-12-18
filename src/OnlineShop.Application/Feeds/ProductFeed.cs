@@ -5,6 +5,7 @@ using OnlineShop.Application.Pricing;
 
 namespace OnlineShop.Application.Feeds;
 
+/// <summary>The feeds' keys: in their addresses and in the admin's list of feeds turned off.</summary>
 public static class FeedKeys
 {
     public const string Google = "google";
@@ -134,8 +135,10 @@ public sealed class ProductFeedService(IEnumerable<IProductFeed> feeds, Settings
 {
     public IReadOnlyList<IProductFeed> All { get; } = [.. feeds];
 
+    /// <summary>The feed with this key; null for an unknown one.</summary>
     public IProductFeed? Find(string key) => All.FirstOrDefault(f => f.Key == key);
 
+    /// <summary>Lets the feed answer; 404 when it is unknown, of the other kind (file or API) or turned off.</summary>
     public async Task<FeedResult> RespondAsync(string key, FeedKind kind, FeedRequest request, CancellationToken cancellationToken = default)
     {
         var feed = Find(key);

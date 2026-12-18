@@ -1,5 +1,6 @@
 namespace OnlineShop.Application.Common;
 
+/// <summary>Running several writes as one unit (all saved or none).</summary>
 public static class Transactions
 {
     /// <summary>

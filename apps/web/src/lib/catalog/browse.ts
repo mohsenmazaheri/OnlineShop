@@ -69,6 +69,7 @@ export function toggled(list: string | undefined, value: string): string | null 
   return next.length > 0 ? next.join(",") : null;
 }
 
+/** True when a comma-separated query value (e.g. `brand=a,b`) contains the value. */
 export function listHas(list: string | undefined, value: string): boolean {
   return (list ?? "").split(",").includes(value);
 }

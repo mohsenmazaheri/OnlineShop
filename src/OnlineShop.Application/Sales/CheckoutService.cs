@@ -77,6 +77,7 @@ public sealed class CheckoutService(
         return strict ? AppError.Validation(CheckoutErrors.CurrencyInvalid, "The order cannot be placed in this currency.") : (PublicCurrency?)null;
     }
 
+    /// <summary>What the checkout page starts with: the cart, the customer's contact and addresses, methods, tax and currencies.</summary>
     public async Task<CheckoutView> GetAsync(CartOwner owner, string locale, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -95,6 +96,7 @@ public sealed class CheckoutService(
             store.Value.ShippingCountryList, priced.Options, await taxes.GetAsync(cancellationToken), await CurrenciesAsync(cancellationToken));
     }
 
+    /// <summary>The totals for a country, method, discount code and currency; a refused code is reported, not failed.</summary>
     public async Task<CheckoutQuote> QuoteAsync(CartOwner owner, CheckoutQuoteRequest request, string locale, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -107,6 +109,10 @@ public sealed class CheckoutService(
             priced.Totals, currency?.Code ?? store.Value.Currency, priced.Options, priced.Method?.Id, priced.Discount is not null, priced.DiscountError?.Code, cart.View.HasProblems);
     }
 
+    /// <summary>
+    /// Places the order in one transaction (number, stock reservation, discount use, order, empty cart); refuses when the
+    /// server's total differs from <c>ExpectedTotal</c>, so the customer never pays an amount they did not see.
+    /// </summary>
     public async Task<Result<PlacedOrderView>> PlaceAsync(CartOwner owner, PlaceOrderRequest request, string locale, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(owner);

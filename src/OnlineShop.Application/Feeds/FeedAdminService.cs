@@ -26,6 +26,7 @@ public sealed class FeedAdminService(
 {
     public const string FeedPath = "/api/v1/feeds/";
 
+    /// <summary>Every feed with its addresses, whether it is on, and whether the shop's currencies allow it.</summary>
     public async Task<IReadOnlyList<FeedView>> ListAsync(CancellationToken cancellationToken = default)
     {
         await storeSettings.LoadAsync(cancellationToken);

@@ -11,6 +11,10 @@ export function readCount(cookie: string): number {
   return match ? Number(match[1]) : 0;
 }
 
+/**
+ * For useSyncExternalStore: re-reads the count after a cart change and when the tab gets focus (another tab may have
+ * changed it).
+ */
 export function subscribeCount(listener: () => void): () => void {
   window.addEventListener(changed, listener);
   window.addEventListener("focus", listener);
@@ -20,10 +24,12 @@ export function subscribeCount(listener: () => void): () => void {
   };
 }
 
+/** The count from the browser's cookies. */
 export function currentCount(): number {
   return readCount(document.cookie);
 }
 
+/** Tells the badge to re-read the count; call it after every successful cart request. */
 export function notifyCartChanged() {
   window.dispatchEvent(new Event(changed));
 }

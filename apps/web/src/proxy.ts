@@ -76,6 +76,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   return response;
 }
 
+/** Which requests run through the proxy. */
 export const config = {
   // Skip build assets and image optimization; everything else (pages, metadata routes, API) passes through.
   matcher: ["/((?!_next/static|_next/image).*)"],

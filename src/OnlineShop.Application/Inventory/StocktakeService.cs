@@ -25,8 +25,10 @@ public sealed class StocktakeService(
 {
     public const int PageSize = 50;
 
+    /// <summary>The stocktake's reference on its ledger lines ("ST-3").</summary>
     public static string Reference(int number) => $"ST-{number}";
 
+    /// <summary>Every stocktake, newest first, with how many of its lines are counted.</summary>
     public async Task<IReadOnlyList<StocktakeSummary>> ListAsync(CancellationToken cancellationToken = default)
     {
         var warehouses = await db.Warehouses.IgnoreQueryFilters().AsNoTracking().ToDictionaryAsync(w => w.Id, w => w.Name, cancellationToken);

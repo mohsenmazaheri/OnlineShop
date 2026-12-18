@@ -31,6 +31,7 @@ export function listSearch(filters: ListFilters<string>, page = 1): string {
 /** Which list an unsubscribe link stops; null for anything else. */
 export type UnsubscribeList = "newsletter" | "alerts";
 
+/** The list an unsubscribe link names (newsletter or wishlist alerts), or null for anything else. */
 export function unsubscribeList(value: string | string[] | undefined): UnsubscribeList | null {
   const list = first(value);
   return list === "newsletter" || list === "alerts" ? list : null;

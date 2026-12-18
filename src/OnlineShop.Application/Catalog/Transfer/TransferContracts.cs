@@ -104,7 +104,9 @@ public static class Cells
         return No.Contains(text) ? (true, false) : (false, null);
     }
 
+    /// <summary>A number as written to a file: invariant culture, no trailing zeros, empty for none.</summary>
     public static string Format(decimal? value) => value?.ToString("0.############", CultureInfo.InvariantCulture) ?? "";
 
+    /// <summary>A trimmed cell, null when empty.</summary>
     public static string? Text(string cell) => string.IsNullOrWhiteSpace(cell) ? null : cell.Trim();
 }

@@ -13,6 +13,7 @@ const loaders: Record<Locale, () => Promise<Dictionary>> = {
   ar: () => import("./dictionaries/ar.json").then((m) => m.default),
 };
 
+/** The UI strings of a locale, loaded on the server only. */
 export function getDictionary(locale: Locale): Promise<Dictionary> {
   return loaders[locale]();
 }

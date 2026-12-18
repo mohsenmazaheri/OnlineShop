@@ -57,6 +57,7 @@ public sealed class SitemapService(IApplicationDbContext db, IOptions<StoreOptio
     /// <summary>Products per sitemap: one address per product and language.</summary>
     public int ProductsPerPage => Math.Max(1, AddressesPerFile / Math.Max(1, Store.LocaleList.Count));
 
+    /// <summary>How many product sitemaps there are and which kinds are empty (left out of the sitemap index).</summary>
     public async Task<SitemapParts> PartsAsync(CancellationToken cancellationToken = default)
     {
         var products = await db.Products.CountAsync(p => p.IsPublished, cancellationToken);

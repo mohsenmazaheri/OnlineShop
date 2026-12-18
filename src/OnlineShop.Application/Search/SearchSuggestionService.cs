@@ -24,6 +24,7 @@ public sealed class SearchSuggestionService(IApplicationDbContext db, IProductSe
     public const int MaxProducts = 6;
     public const int MaxLinks = 4;
 
+    /// <summary>Search-box suggestions for 2 to 100 normalized characters (otherwise none).</summary>
     public async Task<SearchSuggestions> SuggestAsync(string text, string? locale, CancellationToken cancellationToken = default)
     {
         var language = store.Value.ContentLocale(locale);

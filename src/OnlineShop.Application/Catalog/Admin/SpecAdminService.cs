@@ -14,6 +14,7 @@ public sealed partial class SpecAdminService(IApplicationDbContext db, IOptions<
 {
     private StoreOptions Store => store.Value;
 
+    /// <summary>Every spec with its options, translations and how many products use each.</summary>
     public async Task<SpecList> ListAsync(CancellationToken cancellationToken = default)
     {
         var specs = await db.ProductSpecs.AsNoTracking().Include(s => s.Options).OrderBy(s => s.SortOrder).ToListAsync(cancellationToken);
@@ -21,6 +22,7 @@ public sealed partial class SpecAdminService(IApplicationDbContext db, IOptions<
         return new SpecList(Store.DefaultLocale, Store.LocaleList, specs.Select(s => View(s, usage)).ToList());
     }
 
+    /// <summary>Adds a spec at the end of the list.</summary>
     public async Task<Result<SpecView>> CreateAsync(SaveSpecRequest request, CancellationToken cancellationToken = default)
     {
         var last = await db.ProductSpecs.MaxAsync(s => (int?)s.SortOrder, cancellationToken) ?? -1;
@@ -33,6 +35,7 @@ public sealed partial class SpecAdminService(IApplicationDbContext db, IOptions<
         return View(spec, new Usage([], []));
     }
 
+    /// <summary>Changes a spec; the kind of a spec in use is fixed, and options in use cannot be removed.</summary>
     public async Task<Result<SpecView>> UpdateAsync(Guid id, SaveSpecRequest request, CancellationToken cancellationToken = default)
     {
         var spec = await db.ProductSpecs.Include(s => s.Options).SingleOrDefaultAsync(s => s.Id == id, cancellationToken);

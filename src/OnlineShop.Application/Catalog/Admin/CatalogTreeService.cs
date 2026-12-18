@@ -18,6 +18,7 @@ public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreO
 
     private StoreOptions Store => store.Value;
 
+    /// <summary>The whole tree for the admin, with every translation and each group's product count.</summary>
     public async Task<CatalogTree> GetTreeAsync(CancellationToken cancellationToken = default)
     {
         var categories = await db.Categories.AsNoTracking()
@@ -58,6 +59,7 @@ public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreO
         return new CatalogTree(Store.DefaultLocale, Store.LocaleList, nodes);
     }
 
+    /// <summary>Adds a category; its slug comes from the default-language name and must be free.</summary>
     public async Task<Result<CatalogNodeView>> CreateCategoryAsync(SaveCatalogNodeRequest request, CancellationToken cancellationToken = default)
     {
         if (LocalizedTexts.Validate(request.Texts, Store) is { } error)
@@ -75,6 +77,7 @@ public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreO
         return View(category.Id, category.Name, category.Slug, category.Translations);
     }
 
+    /// <summary>Renames a category; its changed addresses and those of its sub-categories get a 301 from the old ones.</summary>
     public async Task<Result<CatalogNodeView>> UpdateCategoryAsync(Guid id, SaveCatalogNodeRequest request, CancellationToken cancellationToken = default)
     {
         if (LocalizedTexts.Validate(request.Texts, Store) is { } error)
@@ -98,6 +101,7 @@ public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreO
         return View(category.Id, category.Name, category.Slug, category.Translations);
     }
 
+    /// <summary>Deletes an empty category (<c>catalog.has_children</c> while it has sub-categories).</summary>
     public async Task<Result<bool>> DeleteCategoryAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var category = await db.Categories.Include(c => c.SubCategories).SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
@@ -110,6 +114,7 @@ public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreO
         return true;
     }
 
+    /// <summary>Adds a sub-category; its slug must be free within the category.</summary>
     public async Task<Result<CatalogNodeView>> CreateSubCategoryAsync(Guid categoryId, SaveCatalogNodeRequest request, CancellationToken cancellationToken = default)
     {
         if (LocalizedTexts.Validate(request.Texts, Store) is { } error)
@@ -130,6 +135,7 @@ public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreO
         return View(sub.Id, sub.Name, sub.Slug, sub.Translations);
     }
 
+    /// <summary>Renames a sub-category; its changed addresses get a 301 from the old ones.</summary>
     public async Task<Result<CatalogNodeView>> UpdateSubCategoryAsync(Guid id, SaveCatalogNodeRequest request, CancellationToken cancellationToken = default)
     {
         if (LocalizedTexts.Validate(request.Texts, Store) is { } error)
@@ -153,6 +159,7 @@ public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreO
         return View(sub.Id, sub.Name, sub.Slug, sub.Translations);
     }
 
+    /// <summary>Deletes an empty sub-category (<c>catalog.has_children</c> while it has groups).</summary>
     public async Task<Result<bool>> DeleteSubCategoryAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var sub = await db.SubCategories.Include(s => s.Groups).SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
@@ -165,6 +172,7 @@ public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreO
         return true;
     }
 
+    /// <summary>Adds a product group to a sub-category (groups have no address of their own).</summary>
     public async Task<Result<CatalogNodeView>> CreateGroupAsync(Guid subCategoryId, SaveCatalogNodeRequest request, CancellationToken cancellationToken = default)
     {
         if (LocalizedTexts.Validate(request.Texts, Store) is { } error)
@@ -194,6 +202,7 @@ public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreO
         return View(group.Id, group.Name, null, group.Translations);
     }
 
+    /// <summary>Deletes a group without products (<c>catalog.has_products</c> otherwise).</summary>
     public async Task<Result<bool>> DeleteGroupAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var group = await db.ProductGroups.SingleOrDefaultAsync(g => g.Id == id, cancellationToken);

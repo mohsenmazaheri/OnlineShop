@@ -37,6 +37,7 @@ public interface ITwoFactorIdentity
     /// <summary>The authenticator key, created on first use.</summary>
     Task<string> GetOrCreateAuthenticatorKeyAsync(string userId);
 
+    /// <summary>Checks a code from the authenticator app (no sign-in).</summary>
     Task<bool> VerifyAuthenticatorCodeAsync(string userId, string code);
 
     /// <summary>Turns two-step sign-in on and returns fresh recovery codes.</summary>
@@ -52,8 +53,10 @@ public interface ITwoFactorIdentity
 
     Task<(SignInStatus Status, string? UserId)> RecoveryCodeSignInAsync(string recoveryCode);
 
+    /// <summary>This browser skips the second step (remember-device cookie).</summary>
     Task<bool> IsDeviceRememberedAsync(string userId);
 
+    /// <summary>Clears the remember-device cookie, so the next sign-in asks for the second step again.</summary>
     Task ForgetDeviceAsync();
 }
 

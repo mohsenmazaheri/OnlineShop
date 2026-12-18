@@ -29,6 +29,7 @@ public interface IProductSearch
 /// </summary>
 public sealed class SimpleProductSearch(IApplicationDbContext db) : IDatabaseProductSearch
 {
+    /// <summary>Products whose documents contain every word (at a word start), with a weighted score.</summary>
     public async Task<IReadOnlyDictionary<Guid, double>> MatchAsync(SearchTerms terms, string locale, int limit, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(terms);
@@ -60,6 +61,7 @@ public sealed class SimpleProductSearch(IApplicationDbContext db) : IDatabasePro
         return scores.OrderByDescending(s => s.Value).Take(limit).ToDictionary(s => s.Key, s => s.Value);
     }
 
+    /// <summary>A known word within one or two typos of <paramref name="word"/> ("did you mean"), or null.</summary>
     public async Task<string?> SimilarWordAsync(string word, string locale, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(word);
@@ -133,6 +135,7 @@ public sealed class SimpleProductSearch(IApplicationDbContext db) : IDatabasePro
 /// </summary>
 public static class ProductCodeLookup
 {
+    /// <summary>The published product whose number, SKU (or a variant's) or barcode is exactly the text, if any.</summary>
     public static async Task<(Guid Id, long Number)?> FindAsync(IApplicationDbContext db, string text, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(db);

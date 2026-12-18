@@ -38,6 +38,10 @@ public sealed class TorobTokens(IOptions<TorobFeedOptions> options, TimeProvider
     private readonly Lazy<Ed25519PublicKeyParameters> _key = new(() =>
         (Ed25519PublicKeyParameters)PublicKeyFactory.CreateKey(Convert.FromBase64String(Pem(options.Value.PublicKey))));
 
+    /// <summary>
+    /// True only for a token in the supported version, signed by Torob's key, valid now and addressed to
+    /// <paramref name="audience"/>; any malformed token is simply invalid.
+    /// </summary>
     public bool IsValid(string? token, string? version, string audience)
     {
         if (string.IsNullOrEmpty(token) || (version is not null && version != SupportedVersion))

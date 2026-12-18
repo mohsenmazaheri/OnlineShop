@@ -7,6 +7,7 @@ using OnlineShop.Domain.Settings;
 
 namespace OnlineShop.Application.Settings;
 
+/// <summary>Error codes of the branding page (translated by the web app under <c>admin.brandingErrors</c>).</summary>
 public static class BrandingErrors
 {
     public const string ColorInvalid = "branding.color_invalid";
@@ -51,6 +52,7 @@ public sealed class BrandingService(IApplicationDbContext db, MediaService media
             .FirstOrDefaultAsync(cancellationToken)
         ?? Defaults;
 
+    /// <summary>Saves colour, corners, font and home layout; the storefront picks them up without a rebuild.</summary>
     public async Task<BrandingView> SaveAsync(SaveBrandingRequest request, CancellationToken cancellationToken = default)
     {
         var branding = await RowAsync(cancellationToken);
@@ -78,6 +80,7 @@ public sealed class BrandingService(IApplicationDbContext db, MediaService media
         return View(branding);
     }
 
+    /// <summary>Drops the logo or the home hero image and deletes its files after saving.</summary>
     public async Task<BrandingView> RemoveImageAsync(BrandingImage kind, CancellationToken cancellationToken = default)
     {
         var branding = await RowAsync(cancellationToken);

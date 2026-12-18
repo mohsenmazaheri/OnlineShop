@@ -12,6 +12,7 @@ public interface IReportWorkbook
 {
     string ContentType { get; }
 
+    /// <summary>The sheet as an XLSX file.</summary>
     byte[] Write(ReportSheet sheet);
 }
 
@@ -25,6 +26,7 @@ public sealed class ReportExport(AccountingReportService reports, IReportWorkboo
     public const string TaxKey = "tax";
     public const string InventoryKey = "inventory";
 
+    /// <summary>Runs the report named by <paramref name="report"/> and returns it as a spreadsheet with headers in the locale.</summary>
     public async Task<Result<ExportFile>> ExportAsync(string report, ReportQuery query, string? locale, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -59,6 +61,7 @@ public sealed class ReportExport(AccountingReportService reports, IReportWorkboo
             ["", T(total, locale), amount],
         ];
 
+    /// <summary>The rows of a report as written to the spreadsheet (the sheets below follow the report pages).</summary>
     public static ReportSheet ProfitLossSheet(ProfitAndLoss report, string locale)
     {
         ArgumentNullException.ThrowIfNull(report);

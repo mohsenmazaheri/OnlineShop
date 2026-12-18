@@ -33,6 +33,7 @@ async function Confirm({ locale, dict, searchParams }: { locale: Locale; dict: D
   );
 }
 
+/** Confirms a newsletter subscription only when the visitor presses the button (mail scanners open links). */
 export default async function NewsletterConfirmPage({ params, searchParams }: Props) {
   const locale = routeLocale((await params).locale);
   const dict = await getDictionary(locale);

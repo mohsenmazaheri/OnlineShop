@@ -58,10 +58,12 @@ public interface IFeedCatalog
 /// </summary>
 public sealed class FeedItemCache(TimeProvider clock)
 {
+    /// <summary>How long a built list is reused.</summary>
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
 
     private readonly ConcurrentDictionary<string, (DateTimeOffset Until, IReadOnlyList<FeedItem> Items)> _entries = new(StringComparer.Ordinal);
 
+    /// <summary>The cached list for <paramref name="key"/>, built anew when missing or too old.</summary>
     public async Task<IReadOnlyList<FeedItem>> GetAsync(string key, Func<Task<IReadOnlyList<FeedItem>>> build)
     {
         ArgumentNullException.ThrowIfNull(build);
@@ -77,6 +79,7 @@ public sealed class FeedItemCache(TimeProvider clock)
     public void Clear() => _entries.Clear();
 }
 
+/// <summary>Reads the feed items from the database (see <see cref="IFeedCatalog"/>), cached per language and currency.</summary>
 public sealed class FeedCatalog(IApplicationDbContext db, IOptions<StoreOptions> store, FeedItemCache cache) : IFeedCatalog
 {
     /// <summary>

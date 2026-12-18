@@ -7,9 +7,11 @@ public sealed record EmailMessage(string To, string Subject, string TextBody, st
 /// <summary>Delivers email (SMTP in production, .eml files in development). Implemented in Infrastructure.</summary>
 public interface IEmailSender
 {
+    /// <summary>Sends one message; failures throw (callers that must not fail catch and log them).</summary>
     Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default);
 }
 
+/// <summary>The account emails <see cref="EmailTemplates"/> can render, each in every supported language.</summary>
 public enum EmailTemplate
 {
     ConfirmEmail,

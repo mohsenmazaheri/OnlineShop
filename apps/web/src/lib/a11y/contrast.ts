@@ -2,6 +2,7 @@
 
 export type Rgb = [number, number, number];
 
+/** "#abc" or "#aabbcc" → RGB channels; throws for anything else so a typo in globals.css fails the test. */
 export function parseHex(hex: string): Rgb {
   const value = hex.replace("#", "");
   const full = value.length === 3 ? [...value].map((c) => c + c).join("") : value;

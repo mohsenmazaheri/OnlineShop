@@ -45,6 +45,7 @@ export function brandingCss(branding: Branding): string | null {
 /** Home page sections in the order of the chosen layout template. */
 export type HomeSection = "hero" | "quickLinks" | "deals" | "categories" | "newest" | "benefits";
 
+/** The section order of each home layout template the admin can choose. */
 export const homeLayouts: Record<Branding["homeLayout"], HomeSection[]> = {
   Classic: ["hero", "quickLinks", "deals", "categories", "newest", "benefits"],
   Catalog: ["categories", "deals", "newest", "benefits"],

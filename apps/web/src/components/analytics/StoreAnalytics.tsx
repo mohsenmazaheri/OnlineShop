@@ -10,14 +10,14 @@ import { sendPageView } from "@/lib/analytics/page-view";
 import { hasTags, tagsAllowedOn, type MarketingTags } from "@/lib/analytics/tags";
 import { optionalAllowed } from "@/lib/consent/consent";
 
+/** The page's window with the tags' globals (dataLayer, gtag, fbq, _paq). */
+const tagWindow = () => window as unknown as AnalyticsWindow;
+
 /**
  * Page counting and the shop's marketing tags. The shop's own counter runs always (no cookies, nothing personal);
  * the tags only where optional tags are allowed: at once in shops that do not ask, else after "accept all", with
  * Consent Mode v2 told about the choice. Navigations inside the shop count as page views too.
  */
-/** The page's window with the tags' globals (dataLayer, gtag, fbq, _paq). */
-const tagWindow = () => window as unknown as AnalyticsWindow;
-
 export function StoreAnalytics({ tags, consentRequired }: { tags: MarketingTags; consentRequired: boolean }) {
   const pathname = usePathname();
   const choice = useConsent();

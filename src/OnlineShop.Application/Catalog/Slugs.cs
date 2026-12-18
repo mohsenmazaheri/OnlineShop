@@ -12,6 +12,7 @@ public static class Slugs
 {
     public const int MaxLength = 80;
 
+    /// <summary>The slug of a text (at most <see cref="MaxLength"/> characters, no leading or trailing hyphen).</summary>
     public static string From(string text)
     {
         ArgumentNullException.ThrowIfNull(text);

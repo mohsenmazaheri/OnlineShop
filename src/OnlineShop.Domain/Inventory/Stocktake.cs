@@ -2,6 +2,7 @@ using OnlineShop.Domain.Common;
 
 namespace OnlineShop.Domain.Inventory;
 
+/// <summary>Where a stocktake stands: only posting touches the stock.</summary>
 public enum StocktakeStatus
 {
     /// <summary>Counting: counts can be entered and changed.</summary>

@@ -8,6 +8,7 @@ export type PaymentOutcome = "paid" | "failed" | "canceled" | "pending";
 
 const outcomes: readonly PaymentOutcome[] = ["paid", "failed", "canceled", "pending"];
 
+/** The `?payment=` outcome the API's return redirect added, or null for anything unknown. */
 export function paymentOutcome(value: unknown): PaymentOutcome | null {
   return typeof value === "string" && (outcomes as readonly string[]).includes(value) ? (value as PaymentOutcome) : null;
 }

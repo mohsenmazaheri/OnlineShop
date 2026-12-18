@@ -7,10 +7,12 @@ using OnlineShop.Application.Notifications;
 
 namespace OnlineShop.Infrastructure.Notifications;
 
+/// <summary>How emails leave the shop (<c>Email:Delivery</c>).</summary>
 public enum EmailDelivery
 {
     /// <summary>Write .eml files to <see cref="EmailOptions.PickupDirectory"/> (development, tests).</summary>
     Pickup,
+    /// <summary>Send through the configured SMTP server (production).</summary>
     Smtp
 }
 
@@ -37,6 +39,7 @@ public sealed class EmailOptions
     public bool SmtpUseTls { get; set; } = true;
 }
 
+/// <summary>Builds the MIME message both senders deliver, so a pickup .eml looks exactly like the real email.</summary>
 internal static class MimeMessages
 {
     public static MimeMessage Create(EmailOptions options, EmailMessage message)

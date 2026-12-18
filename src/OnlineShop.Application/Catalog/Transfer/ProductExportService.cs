@@ -14,6 +14,7 @@ public sealed class ProductExportService(IApplicationDbContext db, TableFiles fi
 {
     private StoreOptions Store => store.Value;
 
+    /// <summary>Every product and variant with all its languages, in the columns the import reads back.</summary>
     public async Task<Result<ExportFile>> ProductsAsync(string? format, CancellationToken cancellationToken = default)
     {
         if (files.ByFormat(format) is not { } file)
@@ -79,6 +80,7 @@ public sealed class ProductExportService(IApplicationDbContext db, TableFiles fi
         return new ExportFile(file.Write(new TableData(headers, rows)), file.ContentType, $"products.{file.Format}");
     }
 
+    /// <summary>Each sellable item (product or variant) with its total stock, in columns the import reads back.</summary>
     public async Task<Result<ExportFile>> StockAsync(string? format, CancellationToken cancellationToken = default)
     {
         if (files.ByFormat(format) is not { } file)

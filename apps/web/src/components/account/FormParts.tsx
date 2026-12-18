@@ -89,6 +89,7 @@ export function SelectField({ label, name, options, error, id, className, ...sel
   );
 }
 
+/** A form's error (announced at once, role alert) or success message (role status). */
 export function FormAlert({ kind, children }: { kind: "error" | "success"; children: ReactNode }) {
   const styles =
     kind === "error"
@@ -101,6 +102,7 @@ export function FormAlert({ kind, children }: { kind: "error" | "success"; child
   );
 }
 
+/** The form's primary submit button; disabled and relabelled while the request runs. */
 export function SubmitButton({ busy, label, busyLabel }: { busy: boolean; label: string; busyLabel: string }) {
   return (
     <button type="submit" disabled={busy} aria-busy={busy} className={buttonClass("primary", "lg")}>
@@ -109,6 +111,7 @@ export function SubmitButton({ busy, label, busyLabel }: { busy: boolean; label:
   );
 }
 
+/** The narrow centred card the sign-in, sign-up and password pages share; its title is the page's h1. */
 export function AuthCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-8">

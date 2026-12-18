@@ -1,5 +1,6 @@
 namespace OnlineShop.Domain.Accounts;
 
+/// <summary>What an SMS code was sent for: a code works only for the purpose it was sent for.</summary>
 public enum PhoneCodePurpose
 {
     /// <summary>Sign in, creating the account if the number is new.</summary>
@@ -33,7 +34,9 @@ public class PhoneVerificationCode
 
     public DateTime ExpiresUtc { get; set; }
 
+    /// <summary>Wrong guesses so far; the code is burned after the allowed number.</summary>
     public int FailedAttempts { get; set; }
 
+    /// <summary>When the code was used (or burned): it never works again.</summary>
     public DateTime? ConsumedUtc { get; set; }
 }

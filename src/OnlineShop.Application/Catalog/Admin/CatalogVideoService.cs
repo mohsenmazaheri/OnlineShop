@@ -28,6 +28,7 @@ public sealed class CatalogVideoService(IApplicationDbContext db, MediaService m
 
     private StoreOptions Store => store.Value;
 
+    /// <summary>Stores an uploaded MP4 (checked by <c>Mp4Inspector</c>) as the product's last video, up to the limit.</summary>
     public async Task<Result<ProductVideoView>> AddAsync(long number, Stream upload, long length, CancellationToken cancellationToken = default)
     {
         var product = await db.Products.Include(p => p.Videos).SingleOrDefaultAsync(p => p.PublicNumber == number, cancellationToken);
@@ -75,6 +76,7 @@ public sealed class CatalogVideoService(IApplicationDbContext db, MediaService m
         return product.Videos.OrderBy(v => v.SortOrder).Select(v => ToView(v, Store)).ToList();
     }
 
+    /// <summary>Removes a video and deletes its file and poster after saving.</summary>
     public async Task<Result<bool>> DeleteAsync(long number, Guid id, CancellationToken cancellationToken = default)
     {
         var video = await FindAsync(number, id, cancellationToken);
@@ -104,6 +106,7 @@ public sealed class CatalogVideoService(IApplicationDbContext db, MediaService m
         return video.PosterUrl;
     }
 
+    /// <summary>Drops a video's poster image and deletes its files after saving.</summary>
     public async Task<Result<bool>> RemovePosterAsync(long number, Guid id, CancellationToken cancellationToken = default)
     {
         var video = await FindAsync(number, id, cancellationToken);

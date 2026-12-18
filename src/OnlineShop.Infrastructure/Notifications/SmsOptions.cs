@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace OnlineShop.Infrastructure.Notifications;
 
+/// <summary>Which service sends SMS (<c>Sms:Provider</c>); the admin can only turn a configured one off.</summary>
 public enum SmsProvider
 {
     /// <summary>No SMS: phone sign-in and phone sign-up are off.</summary>
@@ -33,6 +34,7 @@ public sealed class SmsOptions : IValidatableObject
     public SmsIrSettings SmsIr { get; set; } = new();
     public TwilioSettings Twilio { get; set; } = new();
 
+    /// <summary>Section <c>Sms:Kavenegar</c>.</summary>
     public sealed class KavenegarSettings
     {
         public string? ApiKey { get; set; }
@@ -47,6 +49,7 @@ public sealed class SmsOptions : IValidatableObject
         public string? OrderShippedTemplate { get; set; }
     }
 
+    /// <summary>Section <c>Sms:SmsIr</c>.</summary>
     public sealed class SmsIrSettings
     {
         public string? ApiKey { get; set; }
@@ -63,6 +66,7 @@ public sealed class SmsOptions : IValidatableObject
         public int OrderShippedTemplateId { get; set; }
     }
 
+    /// <summary>Section <c>Sms:Twilio</c>.</summary>
     public sealed class TwilioSettings
     {
         public string? AccountSid { get; set; }

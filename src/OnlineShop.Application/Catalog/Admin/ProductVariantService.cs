@@ -13,6 +13,10 @@ namespace OnlineShop.Application.Catalog.Admin;
 /// </summary>
 public sealed class ProductVariantService(IApplicationDbContext db, StockLedger ledger)
 {
+    /// <summary>
+    /// Replaces the product's variants as a whole (at most three option specs and 100 variants, SKUs unique across the
+    /// catalog); stock changes of variants go through the stock ledger.
+    /// </summary>
     public async Task<Result<ProductVariantsView>> SaveAsync(long number, SaveVariantsRequest request, CancellationToken cancellationToken = default)
     {
         var product = await db.Products

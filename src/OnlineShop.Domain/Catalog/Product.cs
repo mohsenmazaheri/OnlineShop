@@ -2,10 +2,16 @@ using OnlineShop.Domain.Common;
 
 namespace OnlineShop.Domain.Catalog;
 
+/// <summary>
+/// A product of the catalog. Name, description, slug and search texts are in the default language;
+/// <see cref="Translations"/> holds the others. Prices are in the shop's base currency; stock and reservations are
+/// cached totals that only the stock ledger and the reservation service write.
+/// </summary>
 public class Product : BaseEntity
 {
     public required string Name { get; set; }
     public string? Description { get; set; }
+    /// <summary>Stock-keeping unit, unique across products and variants (a product with variants sells by their SKUs).</summary>
     public string SKU { get; set; } = string.Empty;
 
     /// <summary>
@@ -35,6 +41,7 @@ public class Product : BaseEntity
     public string? Tags { get; set; }
 
     public decimal Price { get; set; }
+    /// <summary>The old price, shown struck through; a special offer needs one (see <see cref="SaleEndsUtc"/>).</summary>
     public decimal? CompareAtPrice { get; set; }
     /// <summary>Stock over all warehouses, kept by the stock ledger (never set it directly).</summary>
     public int Stock { get; set; }
@@ -53,6 +60,7 @@ public class Product : BaseEntity
 
     /// <summary>How many approved reviews there are.</summary>
     public int RatingCount { get; set; }
+    /// <summary>Visible in the storefront, search, sitemaps and feeds; unpublished products answer 404.</summary>
     public bool IsPublished { get; set; }
     public Guid ProductGroupId { get; set; }
     public ProductGroup ProductGroup { get; set; } = default!;

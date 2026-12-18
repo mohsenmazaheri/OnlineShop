@@ -32,8 +32,13 @@ public sealed class ValidationFilter<T>(IValidator<T> validator) : IEndpointFilt
         string.IsNullOrEmpty(propertyName) ? propertyName : char.ToLowerInvariant(propertyName[0]) + propertyName[1..];
 }
 
+/// <summary>Adds request validation to an endpoint.</summary>
 public static class ValidationFilterExtensions
 {
+    /// <summary>
+    /// Runs the FluentValidation validator of <typeparamref name="T"/> before the handler; a failure answers 400 with
+    /// <c>errors: { field: [codes] }</c> and the handler never runs.
+    /// </summary>
     public static RouteHandlerBuilder Validate<T>(this RouteHandlerBuilder builder) where T : class =>
         builder.AddEndpointFilter<ValidationFilter<T>>().ProducesValidationProblem();
 }

@@ -202,10 +202,12 @@ const paths = {
 } as const;
 
 export type IconName = keyof typeof paths;
+/** Every icon name (tests render each one). */
 export const iconNames = Object.keys(paths) as IconName[];
 
 type Props = Omit<SVGProps<SVGSVGElement>, "children"> & { name: IconName; size?: number };
 
+/** One of the shop's own inline SVG icons; decorative (aria-hidden), so the control around it carries the name. */
 export function Icon({ name, size = 22, strokeWidth = 1.8, ...rest }: Props) {
   return (
     <svg

@@ -26,12 +26,14 @@ public sealed class ContentService(IApplicationDbContext db, IProductQueries pro
 
     private StoreOptions Store => store.Value;
 
+    /// <summary>Every post and page with all its translations, for the admin (newest first within each kind).</summary>
     public async Task<ContentList> ListAsync(CancellationToken cancellationToken = default)
     {
         var items = await db.ContentPages.AsNoTracking().OrderBy(p => p.Kind).ThenByDescending(p => p.PublishedUtc ?? p.CreatedUtc).ToListAsync(cancellationToken);
         return new ContentList(Store.DefaultLocale, Store.LocaleList, items.Select(View).ToList());
     }
 
+    /// <summary>Adds a post or page; slugs must be free and a page's slug must not be a reserved storefront route.</summary>
     public async Task<Result<ContentView>> CreateAsync(SaveContentRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -44,6 +46,7 @@ public sealed class ContentService(IApplicationDbContext db, IProductQueries pro
         return View(page);
     }
 
+    /// <summary>Changes a post or page; while public, its changed addresses get a 301 from the old ones.</summary>
     public async Task<Result<ContentView>> UpdateAsync(Guid id, SaveContentRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -57,6 +60,7 @@ public sealed class ContentService(IApplicationDbContext db, IProductQueries pro
         return View(page);
     }
 
+    /// <summary>Deletes a post or page and its cover image files.</summary>
     public async Task<Result<bool>> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var page = await db.ContentPages.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
@@ -85,6 +89,7 @@ public sealed class ContentService(IApplicationDbContext db, IProductQueries pro
         return page.CoverImageUrl;
     }
 
+    /// <summary>Drops the cover image and deletes its files after saving.</summary>
     public async Task<Result<bool>> RemoveCoverAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var page = await db.ContentPages.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
@@ -97,11 +102,11 @@ public sealed class ContentService(IApplicationDbContext db, IProductQueries pro
         return true;
     }
 
-    /// <summary>A published post or page by its slug in any language, shown in <paramref name="locale"/>.</summary>
     /// <summary>Whether a published post or page has this slug in any language (what <see cref="GetAsync"/> finds).</summary>
     public Task<bool> ExistsAsync(ContentKind kind, string slug, CancellationToken cancellationToken = default) =>
         Published(clock.GetUtcNow().UtcDateTime).AnyAsync(p => p.Kind == kind && (p.Slug == slug || p.Translations.Any(t => t.Slug == slug)), cancellationToken);
 
+    /// <summary>A published post or page (scheduled ones not before their time) by any of its slugs, in <paramref name="locale"/>.</summary>
     public async Task<Result<ContentArticle>> GetAsync(ContentKind kind, string slug, string locale, CancellationToken cancellationToken = default)
     {
         var now = clock.GetUtcNow().UtcDateTime;

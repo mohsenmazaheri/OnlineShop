@@ -12,5 +12,6 @@ public abstract class BaseEntity
     public Guid Id { get; set; } = Guid.CreateVersion7();
     public DateTime CreatedUtc { get; set; }
     public DateTime? ModifiedUtc { get; set; }
+    /// <summary>Soft deleted: hidden by the global query filter; unique indexes ignore deleted rows.</summary>
     public bool IsDeleted { get; set; }
 }

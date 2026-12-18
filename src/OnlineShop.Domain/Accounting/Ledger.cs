@@ -44,6 +44,7 @@ public class LedgerAccount : BaseEntity
     public bool IsMoney { get; set; }
 }
 
+/// <summary>Where a journal entry stands: only posted entries count in the books and the reports.</summary>
 public enum JournalEntryStatus
 {
     /// <summary>Written by staff, not yet in the books: may still change or be deleted.</summary>

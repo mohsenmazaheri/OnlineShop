@@ -34,12 +34,15 @@ public sealed class StoreOptions : IValidatableObject
 
     /// <summary>
     /// Base currency (ISO 4217, e.g. <c>IRR</c>, <c>EUR</c>, <c>AMD</c>): product prices are entered and stored in it.
-    /// Display currencies and exchange rates arrive in phase 3c.
+    /// Display currencies convert from it with the admin's exchange rates (<c>Currency.Rate</c>).
     /// </summary>
     [Required, RegularExpression("^[A-Z]{3}$", ErrorMessage = "Store:Currency must be a three-letter ISO 4217 code.")]
     public string Currency { get; set; } = "IRR";
 
-    /// <summary>Customers may check out without an account (on by default; checkout itself arrives in phase 5).</summary>
+    /// <summary>
+    /// Customers may check out without an account (on by default). The ceiling: the admin can only turn it off
+    /// (read the effective value from <c>IStoreSettings.GuestCheckout</c>).
+    /// </summary>
     public bool GuestCheckout { get; set; } = true;
 
     /// <summary>Origin (scheme://host[:port]) of <see cref="PublicUrl"/>.</summary>
@@ -72,6 +75,7 @@ public sealed class StoreOptions : IValidatableObject
     public static IReadOnlySet<string> SupportedLocales { get; } =
         new HashSet<string>(["fa", "en", "hy", "de", "ar"], StringComparer.Ordinal);
 
+    /// <summary>Checks what data annotations cannot: at least one locale, each supported and listed once, two-letter shipping countries.</summary>
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         var locales = LocaleList;

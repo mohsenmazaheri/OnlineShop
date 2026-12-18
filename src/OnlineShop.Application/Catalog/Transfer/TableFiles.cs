@@ -13,6 +13,7 @@ public interface ITableFile
 
     string ContentType { get; }
 
+    /// <summary>The table as a file of this format.</summary>
     byte[] Write(TableData table);
 
     /// <summary>The header row and at most <paramref name="maxRows"/> + 1 data rows (one more tells the caller it was too long).</summary>
@@ -125,6 +126,7 @@ public sealed class TableFiles(IEnumerable<ITableFile> formats)
 {
     private readonly List<ITableFile> _formats = formats.ToList();
 
+    /// <summary>The file format by its name, ignoring case; null for an unknown one.</summary>
     public ITableFile? ByFormat(string? format) => _formats.FirstOrDefault(f => string.Equals(f.Format, format?.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Excel for a ZIP signature ("PK\x03\x04"), otherwise CSV.</summary>

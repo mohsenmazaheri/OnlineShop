@@ -202,8 +202,10 @@ public sealed class OrderNoteRequestValidator : AbstractValidator<OrderNoteReque
 /// </summary>
 public interface IOrderLinks
 {
+    /// <summary>The token for the order's guest link.</summary>
     string TokenFor(Guid orderId);
 
+    /// <summary>Whether the token was made by this shop for this order.</summary>
     bool IsValid(Guid orderId, string token);
 }
 

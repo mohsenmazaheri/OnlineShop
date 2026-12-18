@@ -7,6 +7,7 @@ export type Theme = "light" | "dark";
 
 /** How a page is looked at: a theme and a screen (phones get the bottom tab bar and the compact header). */
 export type View = { label: string; theme: Theme; width: number; height: number; mobile: boolean };
+/** The views every audited page is checked in: desktop light and dark, and a phone. */
 export const views: readonly View[] = [
   { label: "light", theme: "light", width: 1280, height: 900, mobile: false },
   { label: "dark", theme: "dark", width: 1280, height: 900, mobile: false },

@@ -10,6 +10,7 @@ namespace OnlineShop.Application.Seo;
 /// </summary>
 public static class SearchText
 {
+    /// <summary>The text in the one spelling search uses (see the class summary); empty for blank text.</summary>
     public static string Normalize(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))

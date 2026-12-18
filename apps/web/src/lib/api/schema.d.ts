@@ -960,7 +960,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Place the order: reserves the stock, counts the discount code and empties the cart. Payment follows (phase 8). */
+        /** Place the order: reserves the stock, counts the discount code and empties the cart. The order then waits for its payment. */
         post: operations["PlaceOrder"];
         delete?: never;
         options?: never;

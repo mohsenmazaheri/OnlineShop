@@ -16,6 +16,7 @@ type Props = {
   onTwoFactorRequired?: () => void;
 };
 
+/** Email or phone plus password sign-in; on success goes to `returnTo`, or hands over to the second step. */
 export function LoginForm({ locale, texts, returnTo, onTwoFactorRequired }: Props) {
   const router = useRouter();
   const { busy, submit, formError, fieldError } = useApiForm(texts.errors);

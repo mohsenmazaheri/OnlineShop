@@ -1,5 +1,6 @@
 namespace OnlineShop.Infrastructure.Persistence;
 
+/// <summary>The database a deployment runs on (<c>Database:Provider</c>); each has its own migrations assembly.</summary>
 public enum DatabaseProvider
 {
     PostgreSql,

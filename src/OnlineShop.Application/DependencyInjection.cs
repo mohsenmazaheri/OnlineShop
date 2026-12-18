@@ -15,6 +15,7 @@ using OnlineShop.Application.Staff;
 
 namespace OnlineShop.Application;
 
+/// <summary>Registers the application layer's services, options and validators.</summary>
 public static class DependencyInjection
 {
     /// <summary>

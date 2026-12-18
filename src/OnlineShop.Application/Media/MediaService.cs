@@ -10,6 +10,10 @@ namespace OnlineShop.Application.Media;
 /// </summary>
 public sealed class MediaService(IImageProcessor images, IFileStorage storage, IOptions<MediaOptions> options)
 {
+    /// <summary>
+    /// Checks an upload (size, magic bytes, pixel count) and stores it as WebP in every size under a new key; answers
+    /// <c>media.*</c> codes for anything it refuses.
+    /// </summary>
     public async Task<Result<StoredImage>> SaveImageAsync(Stream upload, long length, CancellationToken cancellationToken = default)
     {
         if (length <= 0)

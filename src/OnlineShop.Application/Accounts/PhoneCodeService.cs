@@ -25,6 +25,10 @@ public sealed class PhoneCodeService(
 {
     private readonly PhoneCodeOptions _options = options.Value;
 
+    /// <summary>
+    /// Sends a new code by SMS (older unused ones for the number and purpose stop working); refused while the number's
+    /// cooldown runs or after the hourly cap.
+    /// </summary>
     public async Task<Result<PhoneCodeSent>> SendAsync(
         string phoneE164, PhoneCodePurpose purpose, string? userId, string locale, CancellationToken cancellationToken = default)
     {
