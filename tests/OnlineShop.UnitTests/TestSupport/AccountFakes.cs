@@ -38,6 +38,9 @@ internal sealed class FakeAccountIdentity : IAccountIdentity
         var user = Users.SingleOrDefault(u => (identifier.Email is not null && u.Email == identifier.Email) || (identifier.PhoneE164 is not null && u.Phone == identifier.PhoneE164));
         if (user is null || user.CurrentPassword != password)
             return Task.FromResult<(SignInStatus, string?)>((SignInStatus.InvalidCredentials, null));
+        // Like Identity here: an email sign-in needs a confirmed email.
+        if (identifier.Email is not null && !user.EmailConfirmed)
+            return Task.FromResult<(SignInStatus, string?)>((SignInStatus.EmailNotConfirmed, user.Id));
         if (NextSignInStatus != SignInStatus.Succeeded)
             return Task.FromResult<(SignInStatus, string?)>((NextSignInStatus, null));
         SignedInUserId = user.Id;
@@ -88,7 +91,7 @@ internal sealed class FakeAccountIdentity : IAccountIdentity
 
     public Task<(string UserId, string Token, string? Locale)?> CreatePasswordResetTokenAsync(string email)
     {
-        var user = Users.SingleOrDefault(u => u.Email == email);
+        var user = Users.SingleOrDefault(u => string.Equals(u.Email, email, StringComparison.OrdinalIgnoreCase));
         return Task.FromResult<(string, string, string?)?>(user is null ? null : (user.Id, $"reset-{user.Id}", user.Locale));
     }
 
@@ -158,6 +161,7 @@ internal sealed class FakeAccountIdentity : IAccountIdentity
         if (user is null || token != $"reset-{userId}")
             return Task.FromResult(IdentityCreateResult.Failed(["InvalidToken"]));
         user.CurrentPassword = newPassword;
+        user.EmailConfirmed |= user.Email is not null;
         return Task.FromResult(IdentityCreateResult.Success(userId));
     }
 }

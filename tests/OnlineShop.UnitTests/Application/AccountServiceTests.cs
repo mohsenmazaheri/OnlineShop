@@ -42,13 +42,13 @@ public sealed class AccountServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Registering_with_email_creates_the_account_signs_in_and_sends_a_confirmation_link()
+    public async Task Registering_with_email_creates_the_account_and_sends_a_confirmation_link_without_signing_in()
     {
         var result = await Create().RegisterAsync(new RegisterRequest(" ali@example.com ", Password, "Ali", "en"));
 
         Assert.True(result.IsSuccess);
-        Assert.Equal("ali@example.com", result.Value.Email);
-        Assert.Equal(result.Value.Id, _identity.SignedInUserId);
+        Assert.Equal("ali@example.com", Assert.Single(_identity.Users).Email);
+        Assert.Null(_identity.SignedInUserId);
 
         var mail = Assert.Single(_email.Sent);
         Assert.Equal("ali@example.com", mail.To);
@@ -65,15 +65,29 @@ public sealed class AccountServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task A_taken_email_is_a_conflict()
+    public async Task A_taken_email_gets_the_same_answer_and_its_owner_a_password_link_in_their_language()
     {
         _identity.Users.Add(new FakeAccountIdentity.User("u0", "ali@example.com", null, Password, "fa"));
 
-        var result = await Create().RegisterAsync(new RegisterRequest("ALI@example.com", Password, null, null));
+        var result = await Create().RegisterAsync(new RegisterRequest("ALI@example.com", "another pass 77", null, "en"));
 
-        Assert.Equal(ErrorKind.Conflict, result.Error!.Kind);
-        Assert.Equal(AccountErrors.EmailTaken, result.Error.Code);
-        Assert.Empty(_email.Sent);
+        Assert.True(result.IsSuccess);
+        Assert.Single(_identity.Users);
+        Assert.Equal(Password, _identity.Users[0].CurrentPassword);
+        Assert.Null(_identity.SignedInUserId);
+        var mail = Assert.Single(_email.Sent);
+        Assert.Equal("حساب شما در Test Shop", mail.Subject);
+        Assert.Contains("https://shop.example.com/fa/account/reset-password?userId=u0&token=reset-u0", mail.TextBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Losing_the_race_for_an_address_gets_the_same_answer()
+    {
+        _identity.NextCreateErrors = ["DuplicateEmail"];
+
+        var result = await Create().RegisterAsync(new RegisterRequest("ali@example.com", Password, null, "en"));
+
+        Assert.True(result.IsSuccess);
     }
 
     [Fact]
@@ -227,7 +241,7 @@ public sealed class AccountServiceTests : IDisposable
     [Fact]
     public async Task Login_works_with_email_or_phone()
     {
-        _identity.Users.Add(new FakeAccountIdentity.User("u1", "ali@example.com", "+989121234567", Password, "fa"));
+        _identity.Users.Add(new FakeAccountIdentity.User("u1", "ali@example.com", "+989121234567", Password, "fa") { EmailConfirmed = true });
         var service = Create();
 
         Assert.True((await service.LoginAsync(new LoginRequest("ali@example.com", Password, false))).IsSuccess);
@@ -248,6 +262,25 @@ public sealed class AccountServiceTests : IDisposable
         Assert.Null(_identity.SignedInUserId);
     }
 
+    [Fact]
+    public async Task An_unconfirmed_email_signs_in_like_a_wrong_password_and_gets_the_link_again()
+    {
+        _identity.Users.Add(new FakeAccountIdentity.User("u1", "ali@example.com", "+989121234567", Password, "en"));
+        var service = Create();
+
+        var wrong = await service.LoginAsync(new LoginRequest("ali@example.com", "wrong password 1", false));
+        Assert.Equal(AccountErrors.InvalidCredentials, wrong.Error!.Code);
+        Assert.Empty(_email.Sent);
+
+        var right = await service.LoginAsync(new LoginRequest("ali@example.com", Password, false));
+        Assert.Equal(AccountErrors.InvalidCredentials, right.Error!.Code);
+        Assert.Null(_identity.SignedInUserId);
+        Assert.Contains("https://shop.example.com/en/account/confirm-email?userId=u1&token=confirm-u1", Assert.Single(_email.Sent).TextBody, StringComparison.Ordinal);
+
+        // The confirmed mobile number still signs in.
+        Assert.True((await service.LoginAsync(new LoginRequest("09121234567", Password, false))).IsSuccess);
+    }
+
     [Theory]
     [InlineData(SignInStatus.LockedOut, AccountErrors.LockedOut)]
     [InlineData(SignInStatus.TwoFactorRequired, AccountErrors.TwoFactorRequired)]
@@ -255,6 +288,7 @@ public sealed class AccountServiceTests : IDisposable
     public async Task Sign_in_outcomes_map_to_error_codes(SignInStatus status, string code)
     {
         _identity.Users.Add(new FakeAccountIdentity.User("u1", "ali@example.com", null, Password, "fa"));
+        _identity.Users[0].EmailConfirmed = true;
         _identity.NextSignInStatus = status;
 
         var result = await Create().LoginAsync(new LoginRequest("ali@example.com", Password, false));

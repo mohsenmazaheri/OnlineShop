@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using OnlineShop.Api.Security;
 
@@ -62,4 +63,25 @@ public sealed class RateLimitPartitionsTests
     [InlineData("fe80::1", true)]
     public void Private_addresses_are_recognised(string address, bool expected) =>
         Assert.Equal(expected, RateLimitPartitions.IsPrivate(IPAddress.Parse(address)));
+
+    [Fact]
+    public void Account_actions_count_a_signed_in_user_by_account_and_anyone_else_by_address()
+    {
+        var anonymous = Request("203.0.113.7");
+        Assert.Equal("ip:203.0.113.7", RateLimitPartitions.AuthKey(anonymous));
+
+        var signedIn = Request("203.0.113.7");
+        signedIn.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "user-1")], "Identity.Application"));
+        Assert.Equal("user:user-1", RateLimitPartitions.AuthKey(signedIn));
+
+        // Two customers behind one mobile-network address do not share an allowance.
+        var other = Request("203.0.113.7");
+        other.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "user-2")], "Identity.Application"));
+        Assert.NotEqual(RateLimitPartitions.AuthKey(signedIn), RateLimitPartitions.AuthKey(other));
+
+        // A claim without an authenticated identity is not trusted.
+        var unauthenticated = Request(null);
+        unauthenticated.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "user-1")]));
+        Assert.Equal("ip:unknown", RateLimitPartitions.AuthKey(unauthenticated));
+    }
 }

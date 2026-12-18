@@ -103,8 +103,7 @@ public sealed class ExternalLoginTests(ExternalLoginTests.GoogleFactory factory)
     public async Task A_signed_in_user_sees_available_and_linked_providers_and_can_start_linking()
     {
         using var client = NoRedirectClient();
-        (await client.PostAsJsonAsync("/api/v1/account/register",
-            new RegisterRequest($"user-{Guid.NewGuid():N}@example.com", "correct horse 42", null, "en"))).EnsureSuccessStatusCode();
+        await factory.SignUpAsync(client, $"user-{Guid.NewGuid():N}@example.com", "correct horse 42");
 
         var view = await client.GetFromJsonAsync<ExternalLoginsView>("/api/v1/account/external", Json);
         Assert.Equal([ExternalProviders.Google], view!.Available);

@@ -13,10 +13,10 @@ public sealed class TwoFactorTests(ApiFactory factory) : IClassFixture<ApiFactor
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>Registers a user and turns on two-step sign-in; returns (email, shared key, recovery codes).</summary>
-    private static async Task<(string Email, string Key, IReadOnlyList<string> RecoveryCodes)> EnrolAsync(HttpClient client)
+    private async Task<(string Email, string Key, IReadOnlyList<string> RecoveryCodes)> EnrolAsync(HttpClient client)
     {
         var email = $"user-{Guid.NewGuid():N}@example.com";
-        (await client.PostAsJsonAsync("/api/v1/account/register", new RegisterRequest(email, Password, null, "en"))).EnsureSuccessStatusCode();
+        await factory.SignUpAsync(client, email, Password);
 
         using var setupResponse = await client.PostAsync("/api/v1/account/2fa/setup", null);
         setupResponse.EnsureSuccessStatusCode();
@@ -33,8 +33,7 @@ public sealed class TwoFactorTests(ApiFactory factory) : IClassFixture<ApiFactor
     public async Task Enabling_needs_a_correct_first_code_and_returns_ten_recovery_codes()
     {
         using var client = factory.CreateClient();
-        (await client.PostAsJsonAsync("/api/v1/account/register",
-            new RegisterRequest($"user-{Guid.NewGuid():N}@example.com", Password, null, "en"))).EnsureSuccessStatusCode();
+        await factory.SignUpAsync(client, $"user-{Guid.NewGuid():N}@example.com", Password);
         await client.PostAsync("/api/v1/account/2fa/setup", null);
 
         using var wrong = await client.PostAsJsonAsync("/api/v1/account/2fa/enable", new TwoFactorCodeRequest("000000"));

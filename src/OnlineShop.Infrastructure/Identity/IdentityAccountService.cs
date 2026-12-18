@@ -62,6 +62,19 @@ public sealed class IdentityAccountService(
             return (SignInStatus.InvalidCredentials, null);
         }
 
+        if (identifier.Email is not null && !user.EmailConfirmed)
+        {
+            // Only after the email is confirmed: otherwise signing up and then signing in would show whether the
+            // address already had an account. The password is still checked (and counted for lockout).
+            var check = await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+            return check switch
+            {
+                { Succeeded: true } => (SignInStatus.EmailNotConfirmed, user.Id),
+                { IsLockedOut: true } => (SignInStatus.LockedOut, null),
+                _ => (SignInStatus.InvalidCredentials, null)
+            };
+        }
+
         var result = await signIn.PasswordSignInAsync(user, password, rememberMe, lockoutOnFailure: true);
         var status = result switch
         {
@@ -125,6 +138,13 @@ public sealed class IdentityAccountService(
         var result = await users.ResetPasswordAsync(user, token, newPassword);
         if (!result.Succeeded)
             return IdentityCreateResult.Failed(result.Errors.Select(e => e.Code).ToList());
+
+        // The link came by email: the address is proven.
+        if (user.Email is not null && !user.EmailConfirmed)
+        {
+            user.EmailConfirmed = true;
+            await users.UpdateAsync(user);
+        }
 
         // A reset ends every other session and clears any lockout.
         await users.UpdateSecurityStampAsync(user);

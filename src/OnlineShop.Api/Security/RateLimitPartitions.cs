@@ -28,6 +28,19 @@ public static class RateLimitPartitions
         return remote?.ToString() ?? "unknown";
     }
 
+    /// <summary>
+    /// The client of the account policy: a signed-in user by account (<c>user:{id}</c>), anyone else by address
+    /// (<c>ip:{address}</c>). Needs the rate limiter after authentication.
+    /// </summary>
+    public static string AuthKey(HttpContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var userId = context.User.Identity?.IsAuthenticated == true
+            ? context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+            : null;
+        return userId is not null ? "user:" + userId : "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+    }
+
     /// <summary>Loopback, private (RFC 1918, unique local) and link-local addresses: the host or its private network.</summary>
     public static bool IsPrivate(IPAddress address)
     {

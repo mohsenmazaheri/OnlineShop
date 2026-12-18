@@ -399,14 +399,19 @@ After a model change: a migration **for each provider** + `has-pending-model-cha
 
 - Accounts by **email or phone** (each unique; filtered unique indexes); `UserName` is random. Phones E.164 via
   `IPhoneNumberNormalizer` (`Store:PhoneRegion`). Phone sign-in = sign-up (verified, password-less); password sign-up
-  is email only. Only salted code hashes are stored.
+  is email only. Only salted code hashes are stored. **Sign-up never reveals a taken email**: `/register` always answers
+  202 (new address → confirmation link; taken → `EmailTemplate.AccountExists` with a reset link to the owner), and an
+  email password sign-in needs `EmailConfirmed` (`SignInStatus.EmailNotConfirmed` → same `invalid_credentials` + the
+  link again). A password reset confirms the email. Integration tests sign up with `factory.SignUpAsync(client, …)`.
 - Session cookie `os_session` (HttpOnly, Lax, Secure unless `Auth:SecureCookies=false`) from the API through the web
   proxy. The API answers 401/403, never redirects. CSRF: `OriginCheckMiddleware` (Origin must equal `Store:PublicUrl`).
   `PublicOriginMiddleware` makes the API see the public scheme/host (integration tests use an `http://` public URL).
 - Endpoints require **permissions** (`Permissions.Policy(...)`), mapped from roles in `RolePermissions` (Admin = all).
   `orders.fulfil` (Warehouse, Manager) = ship, complete, receive returns; money, cancel and approvals stay orders.manage.
 - Global rate limit per client address (`RateLimitPartitions.GlobalKey`): a private address without `X-Forwarded-For`/
-  `X-Original-For` (the web server rendering) is not limited. Compose: `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_AUTH_PER_MINUTE`.
+  `X-Original-For` (the web server rendering) is not limited. The `auth` policy counts a signed-in user by account,
+  others by address (`AuthKey`; `UseRateLimiter` after `UseAuthentication`). Compose: `RATE_LIMIT_PER_MINUTE` (300),
+  `RATE_LIMIT_AUTH_PER_MINUTE` (20).
   User id only via `User.GetUserId()`.
 - Validation: FluentValidation + `.Validate<T>()` → 400 `errors: { field: [codes] }`. No account enumeration
   (same answer for wrong identifier/password; forgot-password always 202). `auth` rate-limit policy; 429 via

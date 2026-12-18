@@ -45,7 +45,10 @@ public enum SignInStatus
     InvalidCredentials,
     LockedOut,
     TwoFactorRequired,
-    NotAllowed
+    NotAllowed,
+
+    /// <summary>The password was right but the email is not confirmed yet (callers answer as for a wrong password).</summary>
+    EmailNotConfirmed
 }
 
 /// <summary>Identity operations the application needs; implemented with ASP.NET Core Identity in Infrastructure.</summary>
@@ -60,7 +63,10 @@ public interface IAccountIdentity
         string? email, string? phoneE164, string password, string? displayName, string? locale,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Checks the password and, on success, issues the auth cookie. Wrong identifier and wrong password look the same.</summary>
+    /// <summary>
+    /// Checks the password and, on success, issues the auth cookie. Wrong identifier and wrong password look the same.
+    /// Signing in with an email needs a confirmed email: the right password then gives EmailNotConfirmed (with the user id).
+    /// </summary>
     Task<(SignInStatus Status, string? UserId)> PasswordSignInAsync(LoginIdentifier identifier, string password, bool rememberMe);
 
     /// <summary>Signs in a user who just proved who they are (e.g. right after registering).</summary>
@@ -79,6 +85,7 @@ public interface IAccountIdentity
     /// <summary>Null when no account has this email (callers must not reveal that).</summary>
     Task<(string UserId, string Token, string? Locale)?> CreatePasswordResetTokenAsync(string email);
 
+    /// <summary>Sets the new password; the link came by email, so the email counts as confirmed from then on.</summary>
     Task<IdentityCreateResult> ResetPasswordAsync(string userId, string token, string newPassword);
 
     Task<string?> FindUserIdByPhoneAsync(string phoneE164, CancellationToken cancellationToken = default);
