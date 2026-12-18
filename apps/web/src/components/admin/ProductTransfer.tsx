@@ -9,6 +9,7 @@ import { messageFor, problemMessage, type ErrorTexts } from "@/lib/account/probl
 import { refreshStorefront } from "@/lib/admin/refresh";
 import type { components } from "@/lib/api/schema";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { fillText } from "@/lib/i18n/fill";
 
 type ImportReport = components["schemas"]["ImportReport"];
 type Texts = Dictionary["admin"];
@@ -66,10 +67,7 @@ export function ProductTransfer({ locale, kind, texts }: Props) {
   }
 
   const summary = report
-    ? texts.importSummary
-        .replace("{rows}", String(report.rows))
-        .replace("{created}", String(report.created))
-        .replace("{updated}", String(report.updated))
+    ? fillText(texts.importSummary, { rows: report.rows, created: report.created, updated: report.updated }, locale)
     : null;
 
   return (
@@ -106,7 +104,7 @@ export function ProductTransfer({ locale, kind, texts }: Props) {
         {report && !report.applied && report.problems.length === 0 && <FormAlert kind="success">{`${texts.importReady} ${summary}`}</FormAlert>}
         {report && report.problems.length > 0 && (
           <>
-            <FormAlert kind="error">{texts.importProblems.replace("{count}", String(report.problems.length))}</FormAlert>
+            <FormAlert kind="error">{fillText(texts.importProblems, { count: report.problems.length }, locale)}</FormAlert>
             <div className="max-h-80 overflow-auto">
               <table className="w-full text-sm">
                 <thead className="text-xs text-muted">

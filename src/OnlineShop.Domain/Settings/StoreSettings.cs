@@ -32,6 +32,9 @@ public sealed class StoreSettings : BaseEntity
     public bool GuestCheckout { get; set; } = true;
     public bool SmsEnabled { get; set; } = true;
 
+    /// <summary>Email the contact address about new orders, online payments and return requests; on by default.</summary>
+    public bool OrderAlerts { get; set; } = true;
+
     /// <summary>Ask visitors for consent before optional cookies and tags (the EU's cookie banner); off by default.</summary>
     public bool CookieConsent { get; set; }
 

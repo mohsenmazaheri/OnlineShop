@@ -35,6 +35,16 @@ public sealed class PermissionsTests
     }
 
     [Fact]
+    public void The_warehouse_sends_orders_out_but_does_not_manage_them()
+    {
+        var warehouse = RolePermissions.For([AppRoles.Warehouse]);
+        Assert.Contains(Permissions.OrdersFulfil, warehouse);
+        Assert.DoesNotContain(Permissions.OrdersManage, warehouse);
+        Assert.Contains(Permissions.OrdersFulfil, RolePermissions.For([AppRoles.Manager]));
+        Assert.DoesNotContain(Permissions.OrdersFulfil, RolePermissions.For([AppRoles.Accountant]));
+    }
+
+    [Fact]
     public void Several_roles_combine_their_permissions()
     {
         var combined = RolePermissions.For([AppRoles.Warehouse, AppRoles.Accountant]);

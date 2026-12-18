@@ -9,15 +9,20 @@ import type { ErrorTexts } from "@/lib/account/problems";
 import type { OrderView } from "@/lib/account/session";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { gatewayLabel } from "@/lib/payments/client";
+import { formatMoney } from "@/lib/i18n/format-money";
 
 type Texts = Dictionary["admin"];
 type Step = "approve" | "reject" | "receive";
 
 type Props = {
   order: OrderView;
+  /** The page's language: amounts in its digits, with the shop's symbol. */
+  locale: string;
   texts: Texts;
   errors: ErrorTexts;
   canManage: boolean;
+  /** orders.fulfil: may mark returned parcels received (defaults to canManage). */
+  canFulfil?: boolean;
   /** The gateways' names in the page's language (orders.gateways). */
   gatewayNames?: Record<string, string>;
 };
@@ -29,14 +34,16 @@ const BY_HAND = "";
  * most what is still refundable: by hand, or back through the gateway of an online payment (its API pays it back,
  * at most what is left of that payment). The API checks every step again.
  */
-export function OrderReturnsPanel({ order, texts, errors, canManage, gatewayNames = {} }: Props) {
+export function OrderReturnsPanel({ order, locale, texts, errors, canManage, canFulfil = canManage, gatewayNames = {} }: Props) {
   const router = useRouter();
   const { busy, submit, formError, fieldError } = useApiForm(errors);
   const [open, setOpen] = useState<{ returnId: string; step: Step } | "refund" | null>(null);
   const online = order.payments.filter((p) => p.refundableOnline > 0);
   const [paymentId, setPaymentId] = useState<string>(online[0]?.id ?? BY_HAND);
   const through = online.find((p) => p.id === paymentId) ?? null;
-  if (!canManage || (order.returns.length === 0 && !order.actions.canRefund)) return null;
+  const money = (amount: number) => formatMoney(amount, order.currency, locale, { symbol: order.currencySymbol });
+  const canRefund = canManage && order.actions.canRefund;
+  if (!(canManage || canFulfil) || (order.returns.length === 0 && !canRefund)) return null;
   const received = order.returns.filter((r) => r.status === "Received");
 
   async function answer(event: FormEvent<HTMLFormElement>, returnId: string, step: Step) {
@@ -71,7 +78,7 @@ export function OrderReturnsPanel({ order, texts, errors, canManage, gatewayName
         {texts.returnsTitle}
       </h2>
       {order.returns.map((r) => {
-        const steps = ([r.canApprove && "approve", r.canReceive && "receive", r.canReject && "reject"] as const).filter((s): s is Step => Boolean(s));
+        const steps = ([canManage && r.canApprove && "approve", canFulfil && r.canReceive && "receive", canManage && r.canReject && "reject"] as const).filter((s): s is Step => Boolean(s));
         return (
           <div key={r.id} className="flex flex-col gap-2 rounded-xl border border-border p-3 text-sm">
             <p className="font-bold">
@@ -102,7 +109,7 @@ export function OrderReturnsPanel({ order, texts, errors, canManage, gatewayName
           </div>
         );
       })}
-      {order.actions.canRefund &&
+      {canRefund &&
         (open === "refund" ? (
           <form method="post" onSubmit={refund} noValidate className="grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-2">
             {online.length > 0 && (
@@ -114,7 +121,7 @@ export function OrderReturnsPanel({ order, texts, errors, canManage, gatewayName
                       {texts.refundThroughGateway
                         .replace("{gateway}", gatewayLabel({ key: p.gateway, name: p.gatewayName }, gatewayNames))
                         .replace("{reference}", p.transactionId ?? "")
-                        .replace("{amount}", String(p.refundableOnline))}
+                        .replace("{amount}", money(p.refundableOnline))}
                     </option>
                   ))}
                   <option value={BY_HAND}>{texts.refundByHand}</option>
@@ -131,7 +138,7 @@ export function OrderReturnsPanel({ order, texts, errors, canManage, gatewayName
               dir="ltr"
               required
               defaultValue={Math.min(received.at(-1)?.suggestedRefund ?? order.refundable, through?.refundableOnline ?? Infinity) || through?.refundableOnline || order.refundable}
-              hint={texts.refundAvailable.replace("{amount}", String(through && order.refundable === 0 ? through.refundableOnline : order.refundable))}
+              hint={texts.refundAvailable.replace("{amount}", money(through && order.refundable === 0 ? through.refundableOnline : order.refundable))}
               error={fieldError("amount")}
             />
             {!through && <FormField label={texts.refundMethod} name="method" required maxLength={100} placeholder={texts.refundMethodHint} error={fieldError("method")} />}

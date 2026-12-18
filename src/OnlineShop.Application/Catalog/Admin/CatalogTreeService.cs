@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Common;
+using OnlineShop.Application.Seo;
 using OnlineShop.Domain.Catalog;
 
 namespace OnlineShop.Application.Catalog.Admin;
@@ -8,10 +9,13 @@ namespace OnlineShop.Application.Catalog.Admin;
 /// <summary>
 /// The admin's category tree: categories → sub-categories → product groups, each with a name per language (categories
 /// and sub-categories also a slug). Deleting is a soft delete and only allowed for empty items, so no product is
-/// left without a group.
+/// left without a group. A changed slug leaves a 301 from every old address (<see cref="SlugRedirectService"/>), the
+/// category's subcategories' addresses included.
 /// </summary>
-public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreOptions> store)
+public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreOptions> store, SlugRedirectService redirects)
 {
+    private static readonly Dictionary<string, string> NoAddresses = [];
+
     private StoreOptions Store => store.Value;
 
     public async Task<CatalogTree> GetTreeAsync(CancellationToken cancellationToken = default)
@@ -66,6 +70,7 @@ public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreO
         var category = new Category { Name = main.Name, Slug = slug };
         LocalizedTexts.ApplyTranslations(request.Texts, Store.DefaultLocale, category.Translations, withSlug: true, withDescription: false);
         db.Categories.Add(category);
+        await redirects.TrackAsync(NoAddresses, CategoryAddresses(SlugsOf(category.Slug, category.Translations), []), cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return View(category.Id, category.Name, category.Slug, category.Translations);
     }
@@ -82,9 +87,13 @@ public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreO
         if (await db.Categories.AnyAsync(c => c.Slug == slug && c.Id != id, cancellationToken))
             return AppError.Conflict(CatalogErrors.SlugTaken, $"A category with slug {slug} exists.");
 
+        var subs = (await db.SubCategories.AsNoTracking().Where(s => s.CategoryId == id).ToListAsync(cancellationToken))
+            .Select(s => (s.Id, Slugs: SlugsOf(s.Slug, s.Translations))).ToList();
+        var before = CategoryAddresses(SlugsOf(category.Slug, category.Translations), subs);
         category.Name = main.Name;
         category.Slug = slug;
         LocalizedTexts.ApplyTranslations(request.Texts, Store.DefaultLocale, category.Translations, withSlug: true, withDescription: false);
+        await redirects.TrackAsync(before, CategoryAddresses(SlugsOf(category.Slug, category.Translations), subs), cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return View(category.Id, category.Name, category.Slug, category.Translations);
     }
@@ -105,7 +114,8 @@ public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreO
     {
         if (LocalizedTexts.Validate(request.Texts, Store) is { } error)
             return error;
-        if (!await db.Categories.AnyAsync(c => c.Id == categoryId, cancellationToken))
+        var parent = await db.Categories.AsNoTracking().SingleOrDefaultAsync(c => c.Id == categoryId, cancellationToken);
+        if (parent is null)
             return NotFound();
         var main = LocalizedTexts.Default(request.Texts, Store.DefaultLocale);
         var slug = LocalizedTexts.SlugFor(main);
@@ -115,6 +125,7 @@ public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreO
         var sub = new SubCategory { Name = main.Name, Slug = slug, CategoryId = categoryId };
         LocalizedTexts.ApplyTranslations(request.Texts, Store.DefaultLocale, sub.Translations, withSlug: true, withDescription: false);
         db.SubCategories.Add(sub);
+        await redirects.TrackAsync(NoAddresses, SubCategoryAddresses(SlugsOf(parent.Slug, parent.Translations), SlugsOf(sub.Slug, sub.Translations)), cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return View(sub.Id, sub.Name, sub.Slug, sub.Translations);
     }
@@ -131,9 +142,13 @@ public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreO
         if (await db.SubCategories.AnyAsync(s => s.CategoryId == sub.CategoryId && s.Slug == slug && s.Id != id, cancellationToken))
             return AppError.Conflict(CatalogErrors.SlugTaken, $"A sub-category with slug {slug} exists here.");
 
+        var parent = await db.Categories.AsNoTracking().SingleAsync(c => c.Id == sub.CategoryId, cancellationToken);
+        var categorySlugs = SlugsOf(parent.Slug, parent.Translations);
+        var before = SubCategoryAddresses(categorySlugs, SlugsOf(sub.Slug, sub.Translations));
         sub.Name = main.Name;
         sub.Slug = slug;
         LocalizedTexts.ApplyTranslations(request.Texts, Store.DefaultLocale, sub.Translations, withSlug: true, withDescription: false);
+        await redirects.TrackAsync(before, SubCategoryAddresses(categorySlugs, SlugsOf(sub.Slug, sub.Translations)), cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return View(sub.Id, sub.Name, sub.Slug, sub.Translations);
     }
@@ -222,6 +237,23 @@ public sealed class CatalogTreeService(IApplicationDbContext db, IOptions<StoreO
 
     private CatalogNodeView View(Guid id, string name, string? slug, IEnumerable<CatalogTranslation> translations) =>
         new(id, LocalizedTexts.Read(Store, name, slug, null, translations));
+
+    private Dictionary<string, string> SlugsOf(string? slug, IEnumerable<CatalogTranslation> translations) =>
+        PublicAddresses.Slugs(Store.LocaleList, slug ?? "", translations.Select(t => (t.Locale, t.Slug)));
+
+    /// <summary>/{l}/c/{category} per language, and /{l}/c/{category}/{sub} for each subcategory.</summary>
+    private static Dictionary<string, string> CategoryAddresses(
+        Dictionary<string, string> category, IEnumerable<(Guid Id, Dictionary<string, string> Slugs)> subs)
+    {
+        var addresses = PublicAddresses.Of(category, (l, s) => $"/{l}/c/{s}");
+        foreach (var (id, sub) in subs)
+            foreach (var (locale, slug) in sub)
+                addresses[$"{locale}/{id}"] = $"/{locale}/c/{category[locale]}/{slug}";
+        return addresses;
+    }
+
+    private static Dictionary<string, string> SubCategoryAddresses(Dictionary<string, string> category, Dictionary<string, string> sub) =>
+        PublicAddresses.Of(sub, (l, s) => $"/{l}/c/{category[l]}/{s}");
 
     private static AppError NotFound() => AppError.NotFound(CatalogErrors.NotFound, "Not found.");
 }

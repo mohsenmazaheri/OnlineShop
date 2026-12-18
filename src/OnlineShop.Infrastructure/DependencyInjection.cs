@@ -181,6 +181,7 @@ public static class DependencyInjection
         services.AddScoped<ITwoFactorIdentity, TwoFactorIdentity>();
         services.AddScoped<IAccountDataIdentity, IdentityAccountDataService>();
         services.AddScoped<IStaffIdentity, StaffIdentity>();
+        services.AddScoped<OnlineShop.Application.Customers.ICustomerDirectory, CustomerDirectory>();
     }
 
     private static void AddEmail(IServiceCollection services, IConfiguration configuration)

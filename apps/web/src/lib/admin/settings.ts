@@ -30,6 +30,7 @@ export function settingsRequest(form: FormData, view: StoreSettingsAdmin): SaveS
     loginsOff: view.logins.filter((l) => form.get(loginField(l.key)) !== "on").map((l) => l.key),
     gatewaysOff: view.gateways.filter((g) => form.get(gatewayField(g.key)) !== "on").map((g) => g.key),
     cookieConsent: form.get("cookieConsent") === "on",
+    orderAlerts: form.get("orderAlerts") === "on",
   };
 }
 

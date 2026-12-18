@@ -1,4 +1,5 @@
 import type { components } from "@/lib/api/schema";
+import { fillText } from "@/lib/i18n/fill";
 
 export type ShippingOption = components["schemas"]["ShippingOption"];
 export type CheckoutQuote = components["schemas"]["CheckoutQuote"];
@@ -15,11 +16,11 @@ export function keepMethod(methods: readonly ShippingOption[], current: string |
   return methods.some((m) => m.id === current) ? current : (methods[0]?.id ?? null);
 }
 
-/** "2–4" style delivery time texts; null without any days. */
-export function deliveryDays(min: number | null, max: number | null, texts: { days: string; daysOne: string }): string | null {
+/** "2–4" style delivery time texts in the reader's digits; null without any days. */
+export function deliveryDays(min: number | null, max: number | null, texts: { days: string; daysOne: string }, locale: string): string | null {
   if (min === null && max === null) return null;
-  if (min === null || max === null || min === max) return texts.daysOne.replace("{days}", String(min ?? max));
-  return texts.days.replace("{min}", String(min)).replace("{max}", String(max));
+  if (min === null || max === null || min === max) return fillText(texts.daysOne, { days: (min ?? max) as number }, locale);
+  return fillText(texts.days, { min, max }, locale);
 }
 
 /** The typed address from the checkout form's fields (named address.*). */

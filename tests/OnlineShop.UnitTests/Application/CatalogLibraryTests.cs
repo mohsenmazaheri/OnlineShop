@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using OnlineShop.Application.Catalog;
 using OnlineShop.Application.Catalog.Admin;
 using OnlineShop.Application.Common;
+using OnlineShop.Application.Seo;
 using OnlineShop.Domain.Catalog;
 using OnlineShop.Infrastructure.Persistence;
 using OnlineShop.Infrastructure.Persistence.Seeding.Demo;
@@ -52,7 +53,7 @@ public sealed class BrandAdminServiceTests : DemoCatalogTestBase
 {
     private readonly InMemoryFileStorage _files = new();
 
-    private BrandAdminService Service(AppDbContext db) => new(db, _files.Media(), Options.Create(Store));
+    private BrandAdminService Service(AppDbContext db) => new(db, _files.Media(), Options.Create(Store), new SlugRedirectService(db));
 
     private static SaveBrandRequest Texts(string fa, string en = "", string? slug = null) =>
         new([new LocalizedText("fa", fa, slug, "درباره"), new LocalizedText("en", en, null, null)]);
@@ -224,7 +225,7 @@ public sealed class SpecTemplateTests : DemoCatalogTestBase
     {
         await SeedDemoAsync();
         await using var db = Database.CreateContext();
-        var service = new CatalogTreeService(db, Options.Create(Store));
+        var service = new CatalogTreeService(db, Options.Create(Store), new SlugRedirectService(db));
         var tree = await service.GetTreeAsync();
         var electronics = tree.Categories.Single(c => c.Texts.Any(t => t.Name == "Electronics"));
 

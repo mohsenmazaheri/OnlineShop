@@ -36,6 +36,7 @@ public sealed class CheckoutService(
     IPhoneNumberNormalizer phones,
     ISmsCapability sms,
     OrderNotifier notifier,
+    ShopAlerts alerts,
     CurrencyService currencies,
     IEnumerable<IPaymentGateway> gateways,
     TimeProvider clock,
@@ -166,6 +167,7 @@ public sealed class CheckoutService(
         await carts.ClearAsync(cart.CartId.Value, cancellationToken);
         var orderId = await db.Orders.AsNoTracking().Where(o => o.Number == placed.Value.Number).Select(o => o.Id).SingleAsync(cancellationToken);
         await notifier.NotifyAsync(orderId, OrderNotice.Placed, cancellationToken);
+        await alerts.SendAsync(placed.Value.Number, ShopAlert.Placed, null, cancellationToken);
         if (request.SaveAddress && userId is not null && request.AddressId is null && request.Address is not null && !method.IsPickup)
             await addresses.CreateAsync(userId, request.Address with { IsDefault = false }, cancellationToken); // a full address book does not stop the order
         return placed;

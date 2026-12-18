@@ -21,6 +21,7 @@ public sealed class ReturnService(
     StockLedger ledger,
     SalesSettingsService settings,
     OrderNotifier notifier,
+    ShopAlerts alerts,
     ICurrentUser currentUser,
     IEnumerable<IPaymentGateway> gateways,
     TimeProvider clock)
@@ -59,6 +60,7 @@ public sealed class ReturnService(
         db.OrderEvents.Add(new OrderEvent { OrderId = orderId, Kind = OrderEventKind.ReturnRequested, Text = ReturnName(number) });
         await db.SaveChangesAsync(cancellationToken);
         await notifier.NotifyAsync(orderId, OrderNotice.ReturnRequested, ReturnName(number), null, cancellationToken);
+        await alerts.SendAsync(await db.Orders.AsNoTracking().Where(o => o.Id == orderId).Select(o => o.Number).SingleAsync(cancellationToken), ShopAlert.ReturnRequested, ReturnName(number), cancellationToken);
         return number;
     }
 

@@ -28,10 +28,11 @@ describe("checkout form helpers", () => {
 
   it("words the delivery time", () => {
     const texts = { days: "{min}–{max} days", daysOne: "{days} days" };
-    expect(deliveryDays(2, 4, texts)).toBe("2–4 days");
-    expect(deliveryDays(3, 3, texts)).toBe("3 days");
-    expect(deliveryDays(null, 5, texts)).toBe("5 days");
-    expect(deliveryDays(null, null, texts)).toBeNull();
+    expect(deliveryDays(2, 4, texts, "en")).toBe("2–4 days");
+    expect(deliveryDays(3, 3, texts, "en")).toBe("3 days");
+    expect(deliveryDays(null, 5, texts, "en")).toBe("5 days");
+    expect(deliveryDays(null, null, texts, "en")).toBeNull();
+    expect(deliveryDays(2, 4, { days: "{min} تا {max} روز", daysOne: "{days} روز" }, "fa")).toBe("۲ تا ۴ روز");
   });
 
   it("reads the typed address and maps the API's nested field names", () => {

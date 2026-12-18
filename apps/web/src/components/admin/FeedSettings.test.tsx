@@ -41,7 +41,7 @@ const feeds: FeedView[] = [
 
 describe("FeedSettings", () => {
   it("shows each feed's switch, state, hint and addresses", () => {
-    render(<FeedSettings texts={texts} feeds={feeds} languages={{ fa: "فارسی", en: "English" }} />);
+    render(<FeedSettings locale="en" texts={texts} feeds={feeds} languages={{ fa: "فارسی", en: "English" }} />);
 
     expect((screen.getByLabelText(`Google Merchant Center: ${texts.feedsOn}`) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByLabelText(`Emalls: ${texts.feedsOn}`) as HTMLInputElement).checked).toBe(false);
@@ -57,7 +57,7 @@ describe("FeedSettings", () => {
   it("copies an address", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    render(<FeedSettings texts={texts} feeds={feeds} languages={{ fa: "فارسی", en: "English" }} />);
+    render(<FeedSettings locale="en" texts={texts} feeds={feeds} languages={{ fa: "فارسی", en: "English" }} />);
 
     fireEvent.click(screen.getAllByRole("button", { name: texts.feedsCopy })[2]);
     await waitFor(() => expect(screen.getByRole("button", { name: texts.feedsCopied })).toBeTruthy());
@@ -66,7 +66,7 @@ describe("FeedSettings", () => {
 
   it("saves the switches with PUT", async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify(feeds), { status: 200 }));
-    render(<FeedSettings texts={texts} feeds={feeds} languages={{ fa: "فارسی", en: "English" }} />);
+    render(<FeedSettings locale="en" texts={texts} feeds={feeds} languages={{ fa: "فارسی", en: "English" }} />);
 
     fireEvent.click(screen.getByLabelText(`Google Merchant Center: ${texts.feedsOn}`));
     fireEvent.click(screen.getByLabelText(`Emalls: ${texts.feedsOn}`));

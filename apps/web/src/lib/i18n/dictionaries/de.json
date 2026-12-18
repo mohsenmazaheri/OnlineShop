@@ -445,6 +445,7 @@
     "navCurrencies": "Währungen",
     "navFeeds": "Produkt-Feeds",
     "navMessages": "Nachrichten",
+    "navCustomers": "Kunden",
     "navNewsletter": "Newsletter",
     "currenciesTitle": "Währungen",
     "currenciesIntro": "Produktpreise werden in {base} gespeichert; andere Währungen werden nur angezeigt, umgerechnet mit den Kursen unten.",
@@ -870,6 +871,7 @@
       "trialBalance": "Soll, Haben und Salden aller Konten zu einem Datum",
       "reports": "GuV, Bilanz, Kontoblätter, Umsatz, Steuer und Lagerwert; drucken oder Excel.",
       "analytics": "Aufrufe und Besuche, Umsatz nach Kanal und Kampagne, Suchbegriffe und nicht gefundene Adressen.",
+      "customers": "Kundenkonten, ihre Bestellungen und Adressen",
       "messages": "Nachrichten aus dem Kontaktformular und Antworten per E-Mail",
       "newsletter": "Newsletter-Adressen und ihr Export"
     },
@@ -1532,6 +1534,9 @@
       "Imprint": "Impressum",
       "Returns": "Widerrufsbelehrung"
     },
+    "settingsAlerts": "Bestellbenachrichtigungen",
+    "settingsAlertsHint": "Neue Bestellungen, Online-Zahlungen, Rücksendeanträge und Zahlungen, die Aufmerksamkeit brauchen, gehen an die Kontakt-E-Mail oben.",
+    "settingsOrderAlerts": "Den Shop per E-Mail über Bestellungen informieren",
     "settingsPrivacy": "Cookies",
     "settingsPrivacyHint": "In Europa müssen Besucher optionalen Cookies, Statistik- und Marketing-Tools vorher zustimmen.",
     "settingsCookieConsent": "Cookie-Banner anzeigen",
@@ -1656,6 +1661,30 @@
       "meta": "Dieselbe Datei für Facebook- und Instagram-Kataloge (Commerce Manager → Datenquellen → Geplanter Feed).",
       "torob": "Torob-API v3: die Adresse im Händlerbereich von Torob eintragen. Nur von Torob signierte Anfragen erhalten eine Antwort; Preise in Toman.",
       "emalls": "Die Adresse im Emalls-Bereich mit dem Token von Emalls eintragen; Preise in Toman."
+    },
+    "customersIntro": "Kundenkonten (Mitarbeiter stehen auf der Mitarbeiterseite). Suche nach Name, E-Mail oder Handynummer.",
+    "customersSearch": "Name, E-Mail oder Handy",
+    "customersFind": "Suchen",
+    "customersEmpty": "Keine Kunden gefunden.",
+    "customersOrders": "{count} Bestellungen",
+    "customersJoined": "Registriert",
+    "customersSuspended": "Gesperrt",
+    "customersBack": "Alle Kunden",
+    "customersContact": "Kontakt",
+    "customersNotConfirmed": "nicht bestätigt",
+    "customersOrdersTitle": "Bestellungen",
+    "customersOrdersMore": "Die neuesten {shown} von {count} Bestellungen.",
+    "customersNoOrders": "Noch keine Bestellungen.",
+    "customersAddresses": "Adressen",
+    "customersNoAddresses": "Keine gespeicherten Adressen.",
+    "customersSuspend": "Konto sperren",
+    "customersReactivate": "Wieder anmelden lassen",
+    "customersConfirmSuspend": "Dieses Konto sperren? Die Anmeldung ist dann nicht mehr möglich; die Bestellungen bleiben.",
+    "customersSuspendedNote": "Dieses Konto kann sich nicht anmelden.",
+    "customerErrors": {
+      "not_found": "Dieser Kunde wurde nicht gefunden.",
+      "already_suspended": "Das Konto ist bereits gesperrt.",
+      "not_suspended": "Das Konto ist nicht gesperrt."
     }
   },
   "footer": {

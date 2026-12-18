@@ -10,6 +10,7 @@ import type { components } from "@/lib/api/schema";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formatDate } from "@/lib/i18n/format-date";
 import { TableScroll } from "@/components/ui/TableScroll";
+import { fillText } from "@/lib/i18n/fill";
 
 type RedirectView = components["schemas"]["RedirectView"];
 type ImportResult = components["schemas"]["ImportRedirectsResult"];
@@ -65,7 +66,7 @@ function AddRedirect({ texts, initialFrom }: { texts: Texts; initialFrom?: strin
   );
 }
 
-function ImportRedirects({ texts }: { texts: Texts }) {
+function ImportRedirects({ locale, texts }: { locale: string; texts: Texts }) {
   const router = useRouter();
   const { busy, submit, formError } = useApiForm({ ...texts.errors, ...texts.seoErrors } as ErrorTexts);
   const [result, setResult] = useState<ImportResult | null>(null);
@@ -90,11 +91,11 @@ function ImportRedirects({ texts }: { texts: Texts }) {
         {formError && <FormAlert kind="error">{formError}</FormAlert>}
         {result && (
           <FormAlert kind={result.errors.length > 0 ? "error" : "success"}>
-            {texts.redirectImported.replace("{added}", String(result.added)).replace("{updated}", String(result.updated))}
+            {fillText(texts.redirectImported, { added: result.added, updated: result.updated }, locale)}
             {result.errors.length > 0 && (
               <ul className="mt-1 list-inside list-disc">
                 {result.errors.map((e) => (
-                  <li key={e.line}>{texts.redirectImportLine.replace("{line}", String(e.line)).replace("{error}", errorText(e.code))}</li>
+                  <li key={e.line}>{fillText(texts.redirectImportLine, { line: e.line, error: errorText(e.code) }, locale)}</li>
                 ))}
               </ul>
             )}
@@ -162,7 +163,7 @@ export function RedirectsEditor({ locale, texts, redirects, initialFrom }: Props
         </TableScroll>
       )}
       <AddRedirect texts={texts} initialFrom={initialFrom} />
-      <ImportRedirects texts={texts} />
+      <ImportRedirects locale={locale} texts={texts} />
     </div>
   );
 }

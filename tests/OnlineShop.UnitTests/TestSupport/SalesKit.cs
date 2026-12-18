@@ -35,6 +35,10 @@ internal sealed class SalesKit(SqliteTestDatabase database, StoreOptions store, 
             new PushSubscriptionService(db, Push, Options.Create(options ?? store), NullLogger<PushSubscriptionService>.Instance),
             Options.Create(options ?? store), TestStoreSettings.For(options ?? store), NullLogger<OrderNotifier>.Instance);
 
+    /// <summary>Emails to the shop (to the same capture; on once a test gives <see cref="Settings"/> a contact address).</summary>
+    public ShopAlerts Alerts(AppDbContext db, StoreOptions? options = null) =>
+        new(db, Emails, Options.Create(options ?? store), Settings, NullLogger<ShopAlerts>.Instance);
+
     public StockReservationService Reservations(AppDbContext db, StoreOptions? options = null) =>
         new(db, TestLedger.For(db, options ?? store), TestSearch.Refresh(db), database.Clock, Options.Create(new InventoryOptions()), Options.Create(options ?? store));
 
@@ -45,17 +49,17 @@ internal sealed class SalesKit(SqliteTestDatabase database, StoreOptions store, 
         return new CheckoutService(
             db, new CartService(db, o), new AddressService(db, phones, o), new ShippingMethodService(db, o),
             new DiscountCodeService(db, database.Clock), new TaxSettingsService(db), Reservations(db, options),
-            new FakeAccountDataIdentity(Identity), phones, new FixedSmsCapability(SmsEnabled), Notifier(db, options),
+            new FakeAccountDataIdentity(Identity), phones, new FixedSmsCapability(SmsEnabled), Notifier(db, options), Alerts(db, options),
             new OnlineShop.Application.Pricing.CurrencyService(db, o, new OnlineShop.Application.Pricing.NoExchangeRateSource(), database.Clock), [Gateway],
             database.Clock, o, options is null ? Settings : TestStoreSettings.For(options, values: Settings.Values));
     }
 
     public OrderLifecycleService Lifecycle(AppDbContext db) =>
-        new(db, Reservations(db), new DiscountCodeService(db, database.Clock), TestLedger.For(db, store), new SalesSettingsService(db), Notifier(db),
+        new(db, Reservations(db), new DiscountCodeService(db, database.Clock), TestLedger.For(db, store), new SalesSettingsService(db), Notifier(db), Alerts(db),
             new FixedCurrentUser(StaffUserId), TestStoreSettings.For(store), database.Clock);
 
     public ReturnService Returns(AppDbContext db) =>
-        new(db, TestLedger.For(db, store), new SalesSettingsService(db), Notifier(db), new FixedCurrentUser(StaffUserId), [Gateway], database.Clock);
+        new(db, TestLedger.For(db, store), new SalesSettingsService(db), Notifier(db), Alerts(db), new FixedCurrentUser(StaffUserId), [Gateway], database.Clock);
 
     public OrderQueries Queries(AppDbContext db) => new(db, Links, new SalesSettingsService(db), [Gateway], Settings, database.Clock);
 

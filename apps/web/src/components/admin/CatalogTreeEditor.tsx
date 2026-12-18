@@ -12,6 +12,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { ImageUploadField } from "./ImageUploadField";
 import { LocalizedFields, readLocalizedFields, type LocalizedText } from "./LocalizedFields";
 import { TemplatePicker } from "./TemplatePicker";
+import { fillText } from "@/lib/i18n/fill";
 
 type CatalogTree = components["schemas"]["CatalogTree"];
 type SpecChoice = components["schemas"]["SpecChoice"];
@@ -115,7 +116,7 @@ export function CatalogTreeEditor({ specs, ...shared }: Shared & { specs: SpecCh
     <div className="flex flex-col gap-3">
       {tree.categories.length === 0 && <p className="text-sm text-muted">{texts.catalogEmpty}</p>}
       {tree.categories.map((category) => (
-        <Node key={category.id} title={displayName(category.texts, locale)} meta={texts.childCount.replace("{count}", String(category.subCategories.length))}>
+        <Node key={category.id} title={displayName(category.texts, locale)} meta={fillText(texts.childCount, { count: category.subCategories.length }, locale)}>
           <NodeForm {...shared} kind="category" id={category.id} values={category.texts} />
           <ImageUploadField
             locale={locale}
@@ -130,7 +131,7 @@ export function CatalogTreeEditor({ specs, ...shared }: Shared & { specs: SpecCh
           <TemplatePicker texts={texts} path={`/api/v1/admin/catalog/categories/${category.id}/template`} specs={specs} selected={category.templateSpecs} />
           <div className="flex flex-col gap-2 border-s-2 border-border ps-3">
             {category.subCategories.map((sub) => (
-              <Node key={sub.id} title={displayName(sub.texts, locale)} meta={texts.childCount.replace("{count}", String(sub.groups.length))}>
+              <Node key={sub.id} title={displayName(sub.texts, locale)} meta={fillText(texts.childCount, { count: sub.groups.length }, locale)}>
                 <NodeForm {...shared} kind="subcategory" id={sub.id} values={sub.texts} />
                 <TemplatePicker
                   texts={texts}
@@ -141,7 +142,7 @@ export function CatalogTreeEditor({ specs, ...shared }: Shared & { specs: SpecCh
                 />
                 <div className="flex flex-col gap-2 border-s-2 border-border ps-3">
                   {sub.groups.map((group) => (
-                    <Node key={group.id} title={displayName(group.texts, locale)} meta={texts.productCount.replace("{count}", String(group.productCount))}>
+                    <Node key={group.id} title={displayName(group.texts, locale)} meta={fillText(texts.productCount, { count: group.productCount }, locale)}>
                       <NodeForm {...shared} kind="group" id={group.id} values={group.texts} />
                     </Node>
                   ))}

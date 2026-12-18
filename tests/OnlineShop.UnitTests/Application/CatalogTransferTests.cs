@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Catalog.Admin;
 using OnlineShop.Application.Catalog.Transfer;
+using OnlineShop.Application.Seo;
 using OnlineShop.Infrastructure.Persistence;
 using OnlineShop.Infrastructure.Transfer;
 using OnlineShop.UnitTests.TestSupport;
@@ -106,8 +107,8 @@ public sealed class CatalogTransferTests : DemoCatalogTestBase
         return new ProductImportService(
             db,
             new ProductAdminService(db, storeOptions, TestLedger.For(db, Store)),
-            new CatalogTreeService(db, storeOptions),
-            new BrandAdminService(db, new InMemoryFileStorage().Media(), storeOptions),
+            new CatalogTreeService(db, storeOptions, new SlugRedirectService(db)),
+            new BrandAdminService(db, new InMemoryFileStorage().Media(), storeOptions, new SlugRedirectService(db)),
             Files,
             new SaveProductRequestValidator(),
             storeOptions,

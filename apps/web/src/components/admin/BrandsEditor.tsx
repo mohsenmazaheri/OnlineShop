@@ -12,6 +12,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { displayName } from "./CatalogTreeEditor";
 import { ImageUploadField } from "./ImageUploadField";
 import { LocalizedFields, readLocalizedFields, type LocalizedText } from "./LocalizedFields";
+import { fillText } from "@/lib/i18n/fill";
 
 type BrandList = components["schemas"]["BrandList"];
 type BrandView = components["schemas"]["BrandView"];
@@ -86,7 +87,7 @@ export function BrandsEditor(shared: Shared) {
         <details key={brand.id} className="rounded-xl border border-border bg-surface p-3 open:shadow-sm">
           <summary className="flex cursor-pointer items-center justify-between gap-2 font-medium">
             <span>{displayName(brand.texts, locale)}</span>
-            <span className="text-xs text-muted">{texts.productCount.replace("{count}", String(brand.productCount))}</span>
+            <span className="text-xs text-muted">{fillText(texts.productCount, { count: brand.productCount }, locale)}</span>
           </summary>
           <div className="mt-3 flex flex-col gap-3">
             <BrandForm {...shared} brand={brand} />

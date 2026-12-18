@@ -302,6 +302,7 @@ export function ProductEditor({ locale, texts, tree, specs, brands, languageName
           imagesWithoutAlt={imagesWithoutAlt}
           languageNames={languageNames}
           texts={texts}
+          uiLocale={locale}
         />
       </fieldset>
 

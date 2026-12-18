@@ -445,6 +445,7 @@
     "navCurrencies": "العملات",
     "navFeeds": "خلاصات المنتجات",
     "navMessages": "الرسائل",
+    "navCustomers": "العملاء",
     "navNewsletter": "النشرة البريدية",
     "currenciesTitle": "العملات",
     "currenciesIntro": "تُحفظ أسعار المنتجات بـ{base}؛ أما العملات الأخرى فتُعرض فقط بعد التحويل بالأسعار أدناه.",
@@ -870,6 +871,7 @@
       "trialBalance": "مدين ودائن ورصيد كل حساب في تاريخ معيّن",
       "reports": "الأرباح والخسائر والميزانية ودفاتر الحسابات والمبيعات والضريبة وقيمة المخزون؛ طباعة أو Excel.",
       "analytics": "المشاهدات والزيارات، والمبيعات حسب القناة والحملة، وعبارات البحث والعناوين غير الموجودة.",
+      "customers": "حسابات العملاء وطلباتهم وعناوينهم",
       "messages": "رسائل نموذج الاتصال والرد عبر البريد",
       "newsletter": "عناوين النشرة البريدية وتصديرها"
     },
@@ -1532,6 +1534,9 @@
       "Imprint": "بيانات البائع (Impressum)",
       "Returns": "سياسة الإرجاع"
     },
+    "settingsAlerts": "تنبيهات الطلبات",
+    "settingsAlertsHint": "تُرسل الطلبات الجديدة والمدفوعات الإلكترونية وطلبات الإرجاع والمدفوعات التي تحتاج إلى متابعة إلى بريد التواصل أعلاه.",
+    "settingsOrderAlerts": "إرسال بريد إلى المتجر بشأن الطلبات",
     "settingsPrivacy": "ملفات تعريف الارتباط",
     "settingsPrivacyHint": "في أوروبا يجب أخذ موافقة الزائر قبل ملفات تعريف الارتباط الاختيارية وأدوات الإحصاء والتسويق.",
     "settingsCookieConsent": "عرض شريط الموافقة على ملفات تعريف الارتباط",
@@ -1656,6 +1661,30 @@
       "meta": "الملف نفسه لكتالوجات فيسبوك وإنستغرام (Commerce Manager ← مصادر البيانات ← خلاصة مجدولة).",
       "torob": "واجهة Torob الإصدار 3: سجّل العنوان في لوحة البائعين لدى Torob. لا تتلقى إجابة إلا الطلبات التي وقّعها Torob؛ الأسعار بالتومان.",
       "emalls": "سجّل العنوان في لوحة Emalls مع الرمز الذي تعطيك إياه Emalls؛ الأسعار بالتومان."
+    },
+    "customersIntro": "حسابات العملاء (الموظفون في صفحة الموظفين). ابحث بالاسم أو البريد الإلكتروني أو رقم الجوال.",
+    "customersSearch": "الاسم أو البريد أو الجوال",
+    "customersFind": "بحث",
+    "customersEmpty": "لم يُعثر على عملاء.",
+    "customersOrders": "{count} طلبات",
+    "customersJoined": "تاريخ التسجيل",
+    "customersSuspended": "موقوف",
+    "customersBack": "كل العملاء",
+    "customersContact": "التواصل",
+    "customersNotConfirmed": "غير مؤكد",
+    "customersOrdersTitle": "الطلبات",
+    "customersOrdersMore": "أحدث {shown} من {count} طلبات.",
+    "customersNoOrders": "لا توجد طلبات بعد.",
+    "customersAddresses": "العناوين",
+    "customersNoAddresses": "لا توجد عناوين محفوظة.",
+    "customersSuspend": "إيقاف الحساب",
+    "customersReactivate": "السماح بالدخول مجددًا",
+    "customersConfirmSuspend": "إيقاف هذا الحساب؟ لن يتمكن من تسجيل الدخول، وتبقى طلباته.",
+    "customersSuspendedNote": "لا يمكن لهذا الحساب تسجيل الدخول.",
+    "customerErrors": {
+      "not_found": "لم يُعثر على هذا العميل.",
+      "already_suspended": "الحساب موقوف بالفعل.",
+      "not_suspended": "الحساب غير موقوف."
     }
   },
   "footer": {

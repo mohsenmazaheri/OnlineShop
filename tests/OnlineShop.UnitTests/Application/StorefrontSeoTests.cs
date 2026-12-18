@@ -1,10 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using OnlineShop.Application.Common;
 using OnlineShop.Application.Catalog;
 using OnlineShop.Application.Catalog.Admin;
 using OnlineShop.Application.Catalog.Browse;
+using OnlineShop.Application.Common;
 using OnlineShop.Application.Search;
+using OnlineShop.Application.Seo;
 using OnlineShop.Infrastructure.Persistence;
 using OnlineShop.UnitTests.TestSupport;
 
@@ -32,7 +33,7 @@ public sealed class LandingQueryTests
 public sealed class LandingPageServiceTests : DemoCatalogTestBase
 {
     private LandingPageService Service(AppDbContext db) =>
-        new(db, TestSearch.Browse(db, Store, Database.Clock), Options.Create(Store));
+        new(db, TestSearch.Browse(db, Store, Database.Clock), Options.Create(Store), new SlugRedirectService(db));
 
     private static SaveLandingPageRequest Request(string query, bool published = true, string fa = "گوشی اورویا", string en = "Orvia phones") => new(
         [new LocalizedText("fa", fa, null, "بهترین گوشی‌های اورویا"), new LocalizedText("en", en, null, "The best Orvia phones")],

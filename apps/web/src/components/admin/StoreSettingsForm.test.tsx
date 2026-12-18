@@ -36,6 +36,7 @@ const settings: StoreSettingsAdmin = {
   logins: [{ key: "google", name: "google", on: true }],
   gateways: [{ key: "zarinpal", name: "ZarinPal", on: false }],
   cookieConsent: false,
+  orderAlerts: true,
 };
 
 describe("StoreSettingsForm", () => {
@@ -61,6 +62,8 @@ describe("StoreSettingsForm", () => {
     fireEvent.click(screen.getByLabelText("ZarinPal"));
     fireEvent.click(screen.getByLabelText("Sign in with Google"));
     fireEvent.click(screen.getByLabelText(texts.settingsCookieConsent));
+    // Order alerts are on: turning them off is saved.
+    fireEvent.click(screen.getByLabelText(texts.settingsOrderAlerts));
     fireEvent.submit(screen.getByRole("button", { name: texts.save }).closest("form")!);
 
     await waitFor(() => expect(screen.getByText(texts.saved)).toBeTruthy());
@@ -76,6 +79,7 @@ describe("StoreSettingsForm", () => {
       loginsOff: ["google"],
       gatewaysOff: [],
       cookieConsent: true,
+      orderAlerts: false,
     });
     expect(router.refresh).toHaveBeenCalled();
   });

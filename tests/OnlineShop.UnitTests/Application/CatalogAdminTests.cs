@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Catalog.Admin;
 using OnlineShop.Application.Common;
+using OnlineShop.Application.Seo;
 using OnlineShop.Domain.Catalog;
 using OnlineShop.Infrastructure.Persistence;
 using OnlineShop.Infrastructure.Persistence.Seeding.Demo;
@@ -56,7 +57,7 @@ public sealed class CatalogTreeServiceTests : IDisposable
     public CatalogTreeServiceTests()
     {
         _db = _database.CreateContext();
-        _service = new CatalogTreeService(_db, Options.Create(new StoreOptions { Locales = "fa,en", DefaultLocale = "fa" }));
+        _service = new CatalogTreeService(_db, Options.Create(new StoreOptions { Locales = "fa,en", DefaultLocale = "fa" }), new SlugRedirectService(_db));
     }
 
     public void Dispose()
@@ -75,7 +76,7 @@ public sealed class CatalogTreeServiceTests : IDisposable
         var sub = (await _service.CreateSubCategoryAsync(category.Id, Texts("رمان", "Novels"))).Value;
         await _service.CreateGroupAsync(sub.Id, Texts("رمان ایرانی"));
 
-        var tree = await new CatalogTreeService(_database.CreateContext(), Options.Create(new StoreOptions { Locales = "fa,en", DefaultLocale = "fa" })).GetTreeAsync();
+        var tree = await new CatalogTreeService(_database.CreateContext(), Options.Create(new StoreOptions { Locales = "fa,en", DefaultLocale = "fa" }), new SlugRedirectService(_db)).GetTreeAsync();
 
         var node = Assert.Single(tree.Categories);
         Assert.Equal(("کتاب", "books"), (node.Texts[0].Name, node.Texts[0].Slug));

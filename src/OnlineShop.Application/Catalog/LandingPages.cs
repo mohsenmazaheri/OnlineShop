@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using OnlineShop.Application.Catalog.Admin;
 using OnlineShop.Application.Catalog.Browse;
 using OnlineShop.Application.Common;
+using OnlineShop.Application.Seo;
 using OnlineShop.Domain.Catalog;
 
 namespace OnlineShop.Application.Catalog;
@@ -112,7 +113,7 @@ public static class LandingQuery
 /// of a fixed browse query with its own title and text per language. The query is checked by running it (an unknown
 /// category or brand is refused); slugs are unique per language.
 /// </summary>
-public sealed class LandingPageService(IApplicationDbContext db, IProductBrowse browse, IOptions<StoreOptions> store)
+public sealed class LandingPageService(IApplicationDbContext db, IProductBrowse browse, IOptions<StoreOptions> store, SlugRedirectService redirects)
 {
     private StoreOptions Store => store.Value;
 
@@ -200,6 +201,7 @@ public sealed class LandingPageService(IApplicationDbContext db, IProductBrowse 
             return AppError.Conflict(CatalogErrors.LandingSlugTaken, "Another landing page uses this address.");
 
         var main = LocalizedTexts.Default(request.Texts, Store.DefaultLocale);
+        var before = Addresses(page);
         page.Title = main.Name;
         page.Slug = LocalizedTexts.SlugFor(main);
         page.Intro = main.Description;
@@ -215,8 +217,14 @@ public sealed class LandingPageService(IApplicationDbContext db, IProductBrowse 
             else if (page.Translations.FirstOrDefault(t => t.Locale == seo.Locale) is { } translation)
                 (translation.MetaTitle, translation.MetaDescription) = (title, description);
         }
+        await redirects.TrackAsync(before, Addresses(page), cancellationToken);
         return true;
     }
+
+    /// <summary>The published page's addresses (none while unpublished or new): a changed slug leaves a 301.</summary>
+    private Dictionary<string, string> Addresses(LandingPage page) => page.IsPublished && page.Slug.Length > 0
+        ? PublicAddresses.Of(PublicAddresses.Slugs(Store.LocaleList, page.Slug, page.Translations.Select(t => (t.Locale, t.Slug))), (l, s) => $"/{l}/l/{s}")
+        : [];
 
     private LandingPageView View(LandingPage p) => new(
         p.Id,

@@ -20,7 +20,8 @@ public sealed record StoreSettingsValues(
     bool CookieConsent = false,
     MarketingTags? Tags = null,
     IReadOnlyList<string>? FeedsOff = null,
-    SiteVerification? Verification = null)
+    SiteVerification? Verification = null,
+    bool OrderAlerts = true)
 {
     /// <summary>The product feeds the admin turned off (all are on until then).</summary>
     public IReadOnlyList<string> DisabledFeeds => FeedsOff ?? [];

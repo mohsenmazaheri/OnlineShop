@@ -445,6 +445,7 @@
     "navCurrencies": "واحدهای پول",
     "navFeeds": "فیدهای محصول",
     "navMessages": "پیام‌ها",
+    "navCustomers": "مشتریان",
     "navNewsletter": "خبرنامه",
     "currenciesTitle": "واحدهای پول",
     "currenciesIntro": "قیمت کالاها به {base} ذخیره می‌شود؛ واحدهای دیگر فقط برای نمایش، با نرخ زیر تبدیل می‌شوند.",
@@ -870,6 +871,7 @@
       "trialBalance": "گردش و ماندهٔ همهٔ حساب‌ها در یک تاریخ",
       "reports": "سود و زیان، ترازنامه، دفتر حساب‌ها، فروش، مالیات و ارزش موجودی؛ چاپ یا Excel.",
       "analytics": "بازدید و ورود، فروش بر اساس کانال و کمپین، عبارات جستجو و آدرس‌های پیدانشده.",
+      "customers": "حساب‌های مشتریان، سفارش‌ها و آدرس‌هایشان",
       "messages": "پیام‌های فرم تماس و پاسخ با ایمیل",
       "newsletter": "نشانی‌های خبرنامه و خروجی آن‌ها"
     },
@@ -1532,6 +1534,9 @@
       "Imprint": "Impressum (مشخصات فروشنده)",
       "Returns": "شرایط بازگشت کالا"
     },
+    "settingsAlerts": "اعلان سفارش‌ها",
+    "settingsAlertsHint": "سفارش تازه، پرداخت آنلاین، درخواست مرجوعی و پرداختی که به رسیدگی نیاز دارد به ایمیل تماس بالا فرستاده می‌شود.",
+    "settingsOrderAlerts": "ایمیل اعلان سفارش‌ها برای فروشگاه",
     "settingsPrivacy": "کوکی‌ها",
     "settingsPrivacyHint": "در اروپا پیش از کوکی‌ها و ابزارهای آماری و تبلیغاتی اختیاری باید از بازدیدکننده اجازه گرفت.",
     "settingsCookieConsent": "نمایش بنر رضایت کوکی",
@@ -1656,6 +1661,30 @@
       "meta": "همان فایل برای کاتالوگ فیس‌بوک و اینستاگرام (Commerce Manager → منبع داده → فید زمان‌بندی‌شده).",
       "torob": "نسخه ۳ API ترب: نشانی را در پنل فروشندگان ترب ثبت کنید. فقط درخواست‌هایی که ترب امضا کرده پاسخ می‌گیرند؛ قیمت‌ها به تومان.",
       "emalls": "نشانی را در پنل ایمالز ثبت کنید و توکنی را که ایمالز می‌دهد همان‌جا بگذارید؛ قیمت‌ها به تومان."
+    },
+    "customersIntro": "حساب‌های مشتریان (کارکنان در صفحهٔ کارکنان هستند). با نام، ایمیل یا شمارهٔ موبایل جستجو کنید.",
+    "customersSearch": "نام، ایمیل یا موبایل",
+    "customersFind": "جستجو",
+    "customersEmpty": "مشتری‌ای پیدا نشد.",
+    "customersOrders": "{count} سفارش",
+    "customersJoined": "عضویت",
+    "customersSuspended": "معلق",
+    "customersBack": "همهٔ مشتریان",
+    "customersContact": "تماس",
+    "customersNotConfirmed": "تأییدنشده",
+    "customersOrdersTitle": "سفارش‌ها",
+    "customersOrdersMore": "{shown} سفارش تازه از {count} سفارش.",
+    "customersNoOrders": "هنوز سفارشی ندارد.",
+    "customersAddresses": "آدرس‌ها",
+    "customersNoAddresses": "آدرس ذخیره‌شده‌ای ندارد.",
+    "customersSuspend": "تعلیق حساب",
+    "customersReactivate": "اجازهٔ ورود دوباره",
+    "customersConfirmSuspend": "این حساب معلق شود؟ دیگر نمی‌تواند وارد شود؛ سفارش‌هایش می‌مانند.",
+    "customersSuspendedNote": "این حساب نمی‌تواند وارد شود.",
+    "customerErrors": {
+      "not_found": "این مشتری پیدا نشد.",
+      "already_suspended": "این حساب از پیش معلق است.",
+      "not_suspended": "این حساب معلق نیست."
     }
   },
   "footer": {

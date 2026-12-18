@@ -66,4 +66,21 @@ describe("OrderActionsPanel", () => {
     rerender(<OrderActionsPanel order={order({ canCancel: true })} texts={en.admin} errors={en.orders.errors} canManage={false} />);
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it("lets the warehouse (orders.fulfil only) ship and complete, but not cancel, mark paid or write notes", () => {
+    render(
+      <OrderActionsPanel
+        order={order({ canMarkPaid: true, canShip: true, canComplete: true, canCancel: true })}
+        texts={en.admin}
+        errors={en.orders.errors}
+        canManage={false}
+        canFulfil
+      />,
+    );
+    expect(screen.getByRole("button", { name: en.admin.orderShip })).toBeTruthy();
+    expect(screen.getByRole("button", { name: en.admin.orderComplete })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: en.admin.orderCancel })).toBeNull();
+    expect(screen.queryByRole("button", { name: en.admin.orderMarkPaid })).toBeNull();
+    expect(screen.queryByRole("button", { name: en.admin.orderAddNote })).toBeNull();
+  });
 });

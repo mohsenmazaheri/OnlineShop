@@ -41,12 +41,20 @@ async function Order({ params }: { params: Params }) {
             <OrderStatusBadge status={order.status} texts={dict.orders} />
             <span className="text-xs text-muted">{order.customerId ? texts.orderCustomer : texts.orderGuest}</span>
           </div>
-          <OrderActionsPanel order={order} texts={texts} errors={dict.orders.errors} canManage={user.permissions.includes("orders.manage")} />
-          <OrderReturnsPanel
+          <OrderActionsPanel
             order={order}
             texts={texts}
             errors={dict.orders.errors}
             canManage={user.permissions.includes("orders.manage")}
+            canFulfil={user.permissions.includes("orders.fulfil")}
+          />
+          <OrderReturnsPanel
+            order={order}
+            locale={locale}
+            texts={texts}
+            errors={dict.orders.errors}
+            canManage={user.permissions.includes("orders.manage")}
+            canFulfil={user.permissions.includes("orders.fulfil")}
             gatewayNames={dict.orders.gateways}
           />
           <OrderDetails

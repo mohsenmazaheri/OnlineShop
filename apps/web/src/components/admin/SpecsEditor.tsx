@@ -9,6 +9,7 @@ import type { ErrorTexts } from "@/lib/account/problems";
 import { refreshStorefront } from "@/lib/admin/refresh";
 import type { components } from "@/lib/api/schema";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { fillText } from "@/lib/i18n/fill";
 
 type SpecList = components["schemas"]["SpecList"];
 type SpecView = components["schemas"]["SpecView"];
@@ -277,7 +278,7 @@ export function SpecsEditor(shared: Shared) {
               )}
             </span>
             <span className="text-xs text-muted">
-              {texts.specKinds[spec.kind as (typeof specKinds)[number]]} · {texts.specUsage.replace("{count}", String(spec.usageCount))}
+              {texts.specKinds[spec.kind as (typeof specKinds)[number]]} · {fillText(texts.specUsage, { count: spec.usageCount }, locale)}
             </span>
           </summary>
           <div className="mt-3">
