@@ -8459,7 +8459,7 @@
         "tags": [
           "Account"
         ],
-        "summary": "Create a customer account with an email or mobile number and sign in.",
+        "summary": "Sign up with an email and password: emails a confirmation link (or, for a taken address, a password link to its owner).",
         "operationId": "Register",
         "requestBody": {
           "content": {
@@ -8477,30 +8477,13 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CurrentUser"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
+          },
+          "202": {
+            "description": "Accepted"
           }
         }
       }

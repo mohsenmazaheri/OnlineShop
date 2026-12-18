@@ -10,7 +10,7 @@ Fixes from the QA review ([docs/QA-REPORT.md](docs/QA-REPORT.md), Persian):
 
 - **Rate limit:** pages rendered by the web server no longer share one API limit (busy shops showed "shop unavailable").
   Limits are per visitor address and can now be set in `.env`: `RATE_LIMIT_PER_MINUTE` (default 300) and
-  `RATE_LIMIT_AUTH_PER_MINUTE` (default 10).
+  `RATE_LIMIT_AUTH_PER_MINUTE` (default 20).
 - **Order alerts:** the shop's contact email is told about new orders, online payments, return requests and payments
   that need a person (Store settings → Order alerts, on by default).
 - **Customers** page in the admin panel: search, orders, addresses, suspend and reactivate.
@@ -18,8 +18,15 @@ Fixes from the QA review ([docs/QA-REPORT.md](docs/QA-REPORT.md), Persian):
 - **Warehouse** staff can mark orders shipped or delivered and receive returned parcels (new permission
   `orders.fulfil`).
 - Numbers inside translated texts use the language's digits (Persian, Arabic); refund amounts are formatted as money.
+- **Sign-up no longer tells whether an email has an account:** every sign-up answers "check your inbox"; a new
+  address gets a confirmation link, a taken one a password link for its owner. Signing in with an email needs a
+  confirmed email (the right password before that sends the link again); a password reset confirms the email.
+- **Account rate limit:** signed-in customers are counted per account, visitors per address; default 20 a minute
+  (`RATE_LIMIT_AUTH_PER_MINUTE`, was 10).
 
-Upgrade notes: a database migration adds the order alerts setting (applied on start); nothing else to do.
+Upgrade notes: a database migration adds the order alerts setting (applied on start). Customers who signed up with an
+email and never confirmed it get the confirmation link again at their next sign-in (or confirm by resetting the
+password); staff, phone and external-login accounts are not affected.
 
 ## 1.0.0 — 2026-12-17
 

@@ -15,7 +15,10 @@ public enum EmailTemplate
     ConfirmEmail,
     ResetPassword,
     StaffInvitation,
-    NewsletterConfirmation
+    NewsletterConfirmation,
+
+    /// <summary>Someone signed up with an address that already has an account: a password link for its owner.</summary>
+    AccountExists
 }
 
 /// <summary>
@@ -49,6 +52,12 @@ public static class EmailTemplates
         [(EmailTemplate.NewsletterConfirmation, "hy")] = new("Հաստատեք բաժանորդագրությունը {0}-ի տեղեկագրին", "Տեղեկագիրը (առաջարկներ և նոր ապրանքներ) ստանալու համար հաստատեք բաժանորդագրությունը ստորև նշված հղումով։ Այն գործում է 7 օր՝", "Հաստատել բաժանորդագրությունը", "Եթե դուք չեք բաժանորդագրվել, անտեսեք այս նամակը․ առանց հաստատման ձեզ ոչինչ չի ուղարկվի։"),
         [(EmailTemplate.NewsletterConfirmation, "de")] = new("Bestätigen Sie Ihr Newsletter-Abonnement bei {0}", "Um den Newsletter (Angebote und neue Produkte) zu erhalten, bestätigen Sie Ihr Abonnement über den folgenden Link. Er ist 7 Tage gültig:", "Abonnement bestätigen", "Wenn Sie sich nicht angemeldet haben, ignorieren Sie diese Nachricht; ohne Bestätigung erhalten Sie nichts."),
         [(EmailTemplate.NewsletterConfirmation, "ar")] = new("تأكيد الاشتراك في نشرة {0}", "لتلقي النشرة البريدية (العروض والمنتجات الجديدة)، أكّد اشتراكك عبر الرابط أدناه. الرابط صالح لمدة 7 أيام:", "تأكيد الاشتراك", "إذا لم تشترك، تجاهل هذه الرسالة؛ لن يُرسل إليك شيء دون تأكيد."),
+
+        [(EmailTemplate.AccountExists, "fa")] = new("حساب شما در {0}", "کسی (احتمالاً خودتان) خواست با این ایمیل حساب بسازد، ولی این ایمیل از پیش حساب دارد. با رمز عبور خود وارد شوید، یا با پیوند زیر رمز عبور تازه‌ای انتخاب کنید (ایمیل شما هم تأیید می‌شود). این پیوند فقط یک بار و برای مدت کوتاهی معتبر است:", "انتخاب رمز جدید", "اگر شما نبودید، این پیام را نادیده بگیرید؛ چیزی تغییر نکرده است."),
+        [(EmailTemplate.AccountExists, "en")] = new("Your account at {0}", "Someone (probably you) tried to create an account with this email address, but it already has one. Sign in with your password, or choose a new password with the link below (this also confirms your email). It works once and only for a short time:", "Choose a new password", "If it was not you, ignore this message; nothing has changed."),
+        [(EmailTemplate.AccountExists, "hy")] = new("Ձեր հաշիվը {0}-ում", "Ինչ-որ մեկը (հավանաբար դուք) փորձել է հաշիվ ստեղծել այս էլ. հասցեով, բայց այն արդեն հաշիվ ունի։ Մուտք գործեք ձեր գաղտնաբառով կամ ընտրեք նորը ստորև նշված հղումով (այն նաև հաստատում է ձեր էլ. փոստը)։ Այն գործում է մեկ անգամ և կարճ ժամանակով՝", "Ընտրել նոր գաղտնաբառ", "Եթե դա դուք չէիք, անտեսեք այս նամակը․ ոչինչ չի փոխվել։"),
+        [(EmailTemplate.AccountExists, "de")] = new("Ihr Konto bei {0}", "Jemand (vermutlich Sie) wollte mit dieser E-Mail-Adresse ein Konto anlegen, aber es gibt bereits eines. Melden Sie sich mit Ihrem Passwort an oder wählen Sie über den folgenden Link ein neues (damit ist auch Ihre E-Mail-Adresse bestätigt). Er funktioniert nur einmal und nur kurze Zeit:", "Neues Passwort wählen", "Wenn Sie das nicht waren, ignorieren Sie diese Nachricht; es hat sich nichts geändert."),
+        [(EmailTemplate.AccountExists, "ar")] = new("حسابك في {0}", "حاول شخص ما (ربما أنت) إنشاء حساب بهذا البريد الإلكتروني، لكن لديه حساب بالفعل. سجّل الدخول بكلمة المرور، أو اختر كلمة مرور جديدة عبر الرابط أدناه (وهذا يؤكد بريدك أيضًا). يعمل مرة واحدة ولفترة قصيرة فقط:", "اختيار كلمة مرور جديدة", "إذا لم تكن أنت، تجاهل هذه الرسالة؛ لم يتغير شيء."),
 
         [(EmailTemplate.StaffInvitation, "ar")] = new("دعوة للانضمام إلى فريق {0}", "تمت دعوتك للعمل في لوحة إدارة هذا المتجر. سجّل الدخول أو أنشئ حسابًا بهذا البريد الإلكتروني، ثم اقبل الدعوة في صفحة حسابك. الدعوة صالحة لمدة 7 أيام.", "تسجيل الدخول وقبول الدعوة", "إذا لم تكن تتوقع هذه الدعوة، تجاهل هذه الرسالة؛ لن يتغير شيء ما لم تقبلها.")
     };

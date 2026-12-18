@@ -21,8 +21,12 @@ public sealed class HttpsStorefrontTests(HttpsStorefrontTests.HttpsFactory facto
     {
         using var client = factory.CreateClient();
 
-        using var response = await client.PostAsJsonAsync("/api/v1/account/register",
-            new RegisterRequest($"user-{Guid.NewGuid():N}@example.com", "correct horse 42", null, "en"));
+        var email = $"user-{Guid.NewGuid():N}@example.com";
+        await factory.SignUpAsync(client, email, "correct horse 42", confirm: false);
+        var (userId, token) = factory.Emails.LinkParametersFor(email);
+        (await client.PostAsJsonAsync("/api/v1/account/confirm-email", new ConfirmEmailRequest(userId, token))).EnsureSuccessStatusCode();
+
+        using var response = await client.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(email, "correct horse 42", false));
 
         response.EnsureSuccessStatusCode();
         var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith(DependencyInjection.AuthCookieName + "=", StringComparison.Ordinal));

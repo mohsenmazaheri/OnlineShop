@@ -99,7 +99,7 @@ export function ConfirmEmail({ locale, texts, userId, token }: { locale: string;
   return (
     <div className="flex flex-col gap-4">
       <FormAlert kind="success">{texts.confirmOk}</FormAlert>
-      <Link href={`/${locale}`} className="text-primary underline">
+      <Link href={`/${locale}/account`} className="text-primary underline">
         {texts.accountTitle}
       </Link>
     </div>

@@ -58,10 +58,11 @@ internal sealed class IdentityTestHost : IDisposable
 
     public T Get<T>() where T : notnull => _scope.ServiceProvider.GetRequiredService<T>();
 
-    public async Task<AppUser> CreateUserAsync(string? password = null, string? phone = null)
+    /// <summary>An established account: its email is confirmed unless <paramref name="emailConfirmed"/> says otherwise.</summary>
+    public async Task<AppUser> CreateUserAsync(string? password = null, string? phone = null, bool emailConfirmed = true)
     {
         var name = Guid.NewGuid().ToString("N");
-        var user = new AppUser { UserName = name, Email = $"{name}@example.com", PhoneNumber = phone, CreatedUtc = Database.Clock.GetUtcNow().UtcDateTime };
+        var user = new AppUser { UserName = name, Email = $"{name}@example.com", EmailConfirmed = emailConfirmed, PhoneNumber = phone, CreatedUtc = Database.Clock.GetUtcNow().UtcDateTime };
         var result = password is null ? await Users.CreateAsync(user) : await Users.CreateAsync(user, password);
         if (!result.Succeeded)
             throw new InvalidOperationException(string.Join("; ", result.Errors.Select(e => e.Code)));

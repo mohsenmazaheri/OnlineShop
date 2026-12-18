@@ -21,7 +21,7 @@ public sealed class ProfileTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var client = factory.CreateClient();
         var email = $"user-{Guid.NewGuid():N}@example.com";
-        (await client.PostAsJsonAsync("/api/v1/account/register", new RegisterRequest(email, Password, null, "fa"))).EnsureSuccessStatusCode();
+        await factory.SignUpAsync(client, email, Password, "fa");
         return (client, email);
     }
 
@@ -181,8 +181,8 @@ public sealed class ProfileTests(ApiFactory factory) : IClassFixture<ApiFactory>
         using var other = factory.CreateClient();
         await AssertProblemAsync(await other.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(email, Password, false)),
             HttpStatusCode.BadRequest, AccountErrors.InvalidCredentials);
-        using var again = await other.PostAsJsonAsync("/api/v1/account/register", new RegisterRequest(email, Password, null, "fa"));
-        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        // The address is free again: a new account, signed up and confirmed like any other.
+        Assert.NotNull(await factory.SignUpAsync(other, email, Password, "fa"));
         Assert.Empty((await other.GetFromJsonAsync<List<AddressView>>("/api/v1/account/addresses", Json))!);
     }
 

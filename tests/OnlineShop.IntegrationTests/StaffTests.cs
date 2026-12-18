@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -11,6 +12,7 @@ using OnlineShop.Application.Accounts;
 using OnlineShop.Application.Authorization;
 using OnlineShop.Application.Staff;
 using OnlineShop.Domain.Staff;
+using OnlineShop.Infrastructure.Identity;
 using OnlineShop.IntegrationTests.TestSupport;
 
 namespace OnlineShop.IntegrationTests;
@@ -53,17 +55,20 @@ public sealed class StaffTests(StaffTests.StaffFactory factory) : IClassFixture<
         return client;
     }
 
-    /// <summary>Registers a customer and confirms the email through the link in the captured email.</summary>
+    /// <summary>A signed-in customer whose email is confirmed through the emailed link (or, with confirm false, not).</summary>
     private async Task<(HttpClient Client, string Email, string UserId)> CustomerAsync(bool confirm = true)
     {
         var client = factory.CreateClient();
         var email = $"person-{Guid.NewGuid():N}@example.com";
-        var registered = await client.PostAsJsonAsync("/api/v1/account/register", new RegisterRequest(email, Password, null, "en"));
-        var user = (await registered.Content.ReadFromJsonAsync<CurrentUser>(Json))!;
-        if (confirm)
+        var user = (await factory.SignUpAsync(client, email, Password))!;
+        if (!confirm)
         {
-            var (userId, token) = factory.Emails.LinkParametersFor(email);
-            (await client.PostAsJsonAsync("/api/v1/account/confirm-email", new ConfirmEmailRequest(userId, token))).EnsureSuccessStatusCode();
+            // Signed in with an address that is not confirmed (e.g. from a provider that does not verify emails).
+            using var scope = factory.Services.CreateScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            var account = (await users.FindByIdAsync(user.Id))!;
+            account.EmailConfirmed = false;
+            Assert.True((await users.UpdateAsync(account)).Succeeded);
         }
         return (client, email, user.Id);
     }

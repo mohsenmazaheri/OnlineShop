@@ -65,13 +65,15 @@ builder.Services.AddRateLimiter(options =>
                 })
             : RateLimitPartition.GetNoLimiter(RateLimitPartitions.Internal));
 
-    // Much tighter limit for sign-in, sign-up and recovery: slows down password guessing and email flooding.
+    // Much tighter limit for sign-in, sign-up, codes and recovery: slows down password guessing and email or SMS
+    // flooding. Visitors by address; a signed-in user by account, so customers behind one address (mobile networks,
+    // offices) do not use up each other's allowance with account pages.
     options.AddPolicy(AccountEndpoints.AuthRateLimitPolicy, context =>
         RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            RateLimitPartitions.AuthKey(context),
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = builder.Configuration.GetValue("RateLimiting:AuthPermitPerWindow", 10),
+                PermitLimit = builder.Configuration.GetValue("RateLimiting:AuthPermitPerWindow", 20),
                 Window = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:WindowSeconds", 60)),
                 QueueLimit = 0
             }));
@@ -158,8 +160,9 @@ if (!app.Environment.IsDevelopment())
 
 app.UseSerilogRequestLogging();
 app.UseMiddleware<OriginCheckMiddleware>();
-app.UseRateLimiter();
+// After authentication: the account policy counts a signed-in user by account (RateLimitPartitions.AuthKey).
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())

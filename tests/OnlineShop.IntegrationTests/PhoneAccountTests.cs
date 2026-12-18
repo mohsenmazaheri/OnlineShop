@@ -153,7 +153,7 @@ public sealed class PhoneAccountTests(PhoneAccountTests.SmsFactory factory) : IC
     {
         using var client = factory.CreateClient();
         var email = $"user-{Guid.NewGuid():N}@example.com";
-        (await client.PostAsJsonAsync("/api/v1/account/register", new RegisterRequest(email, "correct horse 42", null, "en"))).EnsureSuccessStatusCode();
+        await factory.SignUpAsync(client, email, "correct horse 42");
         var (local, e164) = NewPhone();
 
         (await client.PostAsJsonAsync("/api/v1/account/phone/add/send-code", new SendPhoneCodeRequest(local, null))).EnsureSuccessStatusCode();
@@ -181,8 +181,7 @@ public sealed class PhoneAccountTests(PhoneAccountTests.SmsFactory factory) : IC
         await SignInWithCodeAsync(factory.CreateClient(), local, e164);
 
         using var client = factory.CreateClient();
-        (await client.PostAsJsonAsync("/api/v1/account/register",
-            new RegisterRequest($"user-{Guid.NewGuid():N}@example.com", "correct horse 42", null, null))).EnsureSuccessStatusCode();
+        await factory.SignUpAsync(client, $"user-{Guid.NewGuid():N}@example.com", "correct horse 42", locale: null);
 
         using var response = await client.PostAsJsonAsync("/api/v1/account/phone/add/send-code", new SendPhoneCodeRequest(local, null));
 

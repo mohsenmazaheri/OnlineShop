@@ -27,7 +27,8 @@ with the shop's rates; you pay in a currency offered at checkout) and a light or
 
 You can buy without an account if the shop allows it, but an account keeps your orders, addresses and wishlist.
 
-- **Sign up** with an email address and a password, then confirm the address with the link in the email we send.
+- **Sign up** with an email address and a password, then confirm the address with the link in the email we send; you
+  can sign in with the password once it is confirmed (signing in earlier sends the link again).
 - **Sign in with your mobile number:** we text you a 6-digit code; a new number creates an account at once.
 - **Sign in with Google, Facebook or Microsoft** where the shop offers it.
 - **Forgot your password?** "Forgot your password" sends a reset link to your email.

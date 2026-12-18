@@ -80,15 +80,17 @@ describe("RegisterForm", () => {
     expect(screen.queryByLabelText(texts.phone)).toBeNull();
   });
 
-  it("sends the locale and an empty name as null, then opens the account page", async () => {
-    respond(200, { id: "u1" });
+  it("sends the locale and an empty name as null, then says to check the inbox (the same for a taken address)", async () => {
+    respond(202);
     render(<RegisterForm locale="en" texts={texts} />);
 
     type(texts.email, " ali@example.com ");
     type(texts.password, "correct horse 42");
     fireEvent.click(screen.getByRole("button", { name: texts.submitRegister }));
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/en/account"));
+    expect(await screen.findByText(texts.registerSent.replace("{email}", "ali@example.com"))).toBeTruthy();
+    expect(screen.getByRole("link", { name: texts.submitLogin }).getAttribute("href")).toBe("/en/account/login");
+    expect(router.replace).not.toHaveBeenCalled();
     expect(sentBody()).toEqual({ email: "ali@example.com", password: "correct horse 42", displayName: null, locale: "en" });
   });
 

@@ -16,22 +16,29 @@ public sealed class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private static string NewEmail() => $"user-{Guid.NewGuid():N}@example.com";
 
     [Fact]
-    public async Task Register_signs_in_with_an_HttpOnly_session_cookie_and_me_returns_the_customer()
+    public async Task Sign_up_answers_without_a_session_and_after_the_email_link_signs_in_with_an_HttpOnly_cookie()
     {
         using var client = factory.CreateClient();
         var email = NewEmail();
 
         using var register = await client.PostAsJsonAsync("/api/v1/account/register", new RegisterRequest(email, Password, "Ali", "en"));
 
-        Assert.Equal(HttpStatusCode.OK, register.StatusCode);
-        var cookie = Assert.Single(register.Headers.GetValues("Set-Cookie"), c => c.StartsWith(DependencyInjection.AuthCookieName + "=", StringComparison.Ordinal));
+        Assert.Equal(HttpStatusCode.Accepted, register.StatusCode);
+        Assert.False(register.Headers.Contains("Set-Cookie"));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/account/me")).StatusCode);
+
+        var (userId, token) = factory.Emails.LinkParametersFor(email);
+        (await client.PostAsJsonAsync("/api/v1/account/confirm-email", new ConfirmEmailRequest(userId, token))).EnsureSuccessStatusCode();
+        using var login = await client.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(email, Password, false));
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var cookie = Assert.Single(login.Headers.GetValues("Set-Cookie"), c => c.StartsWith(DependencyInjection.AuthCookieName + "=", StringComparison.Ordinal));
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=lax", cookie, StringComparison.OrdinalIgnoreCase);
 
         var me = await client.GetFromJsonAsync<CurrentUser>("/api/v1/account/me", Json);
         Assert.Equal(email, me!.Email);
         Assert.Equal("Ali", me.DisplayName);
-        Assert.False(me.EmailConfirmed);
+        Assert.True(me.EmailConfirmed);
         Assert.Equal([AppRoles.Customer], me.Roles);
         Assert.Empty(me.Permissions);
     }
@@ -50,19 +57,40 @@ public sealed class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task The_confirmation_email_link_confirms_the_address()
+    public async Task Until_the_email_is_confirmed_the_right_password_answers_like_a_wrong_one_and_resends_the_link()
     {
         using var client = factory.CreateClient();
         var email = NewEmail();
-        await RegisterAsync(client, email);
+        await factory.SignUpAsync(client, email, Password, confirm: false);
+        Assert.Contains(ApiFactory.PublicUrl + "/en/account/confirm-email?", factory.Emails.Sent.Last(m => m.To == email).TextBody, StringComparison.Ordinal);
+        var sent = factory.Emails.Sent.Count(m => m.To == email);
 
-        var mail = factory.Emails.Sent.Last(m => m.To == email);
-        Assert.Contains(ApiFactory.PublicUrl + "/en/account/confirm-email?", mail.TextBody, StringComparison.Ordinal);
+        await AssertProblemAsync(await client.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(email, "wrong password 1", false)),
+            HttpStatusCode.BadRequest, AccountErrors.InvalidCredentials);
+        Assert.Equal(sent, factory.Emails.Sent.Count(m => m.To == email));
+        await AssertProblemAsync(await client.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(email, Password, false)),
+            HttpStatusCode.BadRequest, AccountErrors.InvalidCredentials);
+        Assert.Equal(sent + 1, factory.Emails.Sent.Count(m => m.To == email));
+
         var (userId, token) = factory.Emails.LinkParametersFor(email);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/v1/account/confirm-email", new ConfirmEmailRequest(userId, token))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(email, Password, false))).StatusCode);
+        Assert.True((await client.GetFromJsonAsync<CurrentUser>("/api/v1/account/me", Json))!.EmailConfirmed);
+    }
 
-        using var confirm = await client.PostAsJsonAsync("/api/v1/account/confirm-email", new ConfirmEmailRequest(userId, token));
+    [Fact]
+    public async Task A_password_reset_link_also_confirms_the_email()
+    {
+        using var client = factory.CreateClient();
+        var email = NewEmail();
+        await factory.SignUpAsync(client, email, Password, confirm: false);
 
-        Assert.Equal(HttpStatusCode.OK, confirm.StatusCode);
+        (await client.PostAsJsonAsync("/api/v1/account/forgot-password", new ForgotPasswordRequest(email, "en"))).EnsureSuccessStatusCode();
+        var (userId, token) = factory.Emails.LinkParametersFor(email);
+        const string newPassword = "a brand new passphrase 9";
+        (await client.PostAsJsonAsync("/api/v1/account/reset-password", new ResetPasswordRequest(userId, token, newPassword))).EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(email, newPassword, false))).StatusCode);
         Assert.True((await client.GetFromJsonAsync<CurrentUser>("/api/v1/account/me", Json))!.EmailConfirmed);
     }
 
@@ -70,24 +98,35 @@ public sealed class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task A_forged_confirmation_token_is_rejected()
     {
         using var client = factory.CreateClient();
-        var user = await RegisterAsync(client, NewEmail());
+        var email = NewEmail();
+        await factory.SignUpAsync(client, email, Password, confirm: false);
+        var (userId, _) = factory.Emails.LinkParametersFor(email);
 
-        using var response = await client.PostAsJsonAsync("/api/v1/account/confirm-email", new ConfirmEmailRequest(user.Id, "forged"));
+        using var response = await client.PostAsJsonAsync("/api/v1/account/confirm-email", new ConfirmEmailRequest(userId, "forged"));
 
         await AssertProblemAsync(response, HttpStatusCode.BadRequest, AccountErrors.InvalidToken);
     }
 
     [Fact]
-    public async Task Registering_twice_with_the_same_email_is_a_conflict()
+    public async Task Signing_up_with_a_taken_email_answers_the_same_and_sends_its_owner_a_password_link()
     {
         using var client = factory.CreateClient();
         var email = NewEmail();
         await RegisterAsync(client, email);
 
-        using var again = await factory.CreateClient().PostAsJsonAsync("/api/v1/account/register",
-            new RegisterRequest(email.ToUpperInvariant(), Password, null, null));
+        using var stranger = factory.CreateClient();
+        using var again = await stranger.PostAsJsonAsync("/api/v1/account/register",
+            new RegisterRequest(email.ToUpperInvariant(), "someone elses pass 5", null, null));
 
-        await AssertProblemAsync(again, HttpStatusCode.Conflict, AccountErrors.EmailTaken);
+        Assert.Equal(HttpStatusCode.Accepted, again.StatusCode);
+        Assert.False(again.Headers.Contains("Set-Cookie"));
+        var upper = email.ToUpperInvariant();
+        var mail = factory.Emails.Sent.Last(m => m.To == upper);
+        Assert.Contains(ApiFactory.PublicUrl + "/en/account/reset-password?", mail.TextBody, StringComparison.Ordinal);
+        // The stranger's password does nothing; the owner's still works.
+        await AssertProblemAsync(await stranger.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(email, "someone elses pass 5", false)),
+            HttpStatusCode.BadRequest, AccountErrors.InvalidCredentials);
+        Assert.Equal(HttpStatusCode.OK, (await stranger.PostAsJsonAsync("/api/v1/account/login", new LoginRequest(email, Password, false))).StatusCode);
     }
 
     [Fact]
@@ -97,7 +136,7 @@ public sealed class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         using var response = await client.PostAsJsonAsync("/api/v1/account/register", new RegisterRequest(NewEmail(), "abcdefg1", null, null));
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
     }
 
     [Fact]
@@ -217,15 +256,11 @@ public sealed class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         using var response = await client.SendAsync(request);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
     }
 
-    private static async Task<CurrentUser> RegisterAsync(HttpClient client, string email)
-    {
-        using var response = await client.PostAsJsonAsync("/api/v1/account/register", new RegisterRequest(email, Password, null, "en"));
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<CurrentUser>(Json))!;
-    }
+    private async Task<CurrentUser> RegisterAsync(HttpClient client, string email) =>
+        (await factory.SignUpAsync(client, email, Password))!;
 
     private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code)
     {

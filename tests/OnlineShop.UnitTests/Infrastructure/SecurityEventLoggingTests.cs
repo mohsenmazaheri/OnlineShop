@@ -56,6 +56,18 @@ public sealed class SecurityEventLoggingTests : IDisposable
     }
 
     [Fact]
+    public async Task An_unconfirmed_email_does_not_sign_in_but_its_password_is_still_checked_and_counted()
+    {
+        var user = await _host.CreateUserAsync(Password, emailConfirmed: false);
+        var identifier = new LoginIdentifier(user.Email, null);
+
+        Assert.Equal((SignInStatus.EmailNotConfirmed, user.Id), await Accounts.PasswordSignInAsync(identifier, Password, false));
+        Assert.Empty(_host.IssuedCookies);
+        Assert.Equal((SignInStatus.InvalidCredentials, (string?)null), await Accounts.PasswordSignInAsync(identifier, "wrong password 1", false));
+        Assert.Equal([4001], Events);
+    }
+
+    [Fact]
     public async Task A_wrong_second_step_code_and_a_used_recovery_code_are_logged()
     {
         var user = await _host.CreateUserAsync(Password);

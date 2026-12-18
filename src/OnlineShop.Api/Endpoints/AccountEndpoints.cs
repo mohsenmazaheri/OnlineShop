@@ -16,16 +16,20 @@ public static class AccountEndpoints
         var group = app.MapGroup("/api/v1/account").WithTags("Account");
 
         group.MapPost("/register", async (RegisterRequest request, AccountService accounts, CancellationToken ct) =>
-                (await accounts.RegisterAsync(request, ct)).ToHttpResult())
+            {
+                var registered = await accounts.RegisterAsync(request, ct);
+                // Same answer whether or not the email already has an account: "check your inbox".
+                return registered.IsSuccess ? TypedResults.Accepted((string?)null) : registered.ToHttpResult();
+            })
             .Validate<RegisterRequest>()
             .RequireRateLimiting(AuthRateLimitPolicy)
             .WithName("Register")
-            .WithSummary("Create a customer account with an email or mobile number and sign in.")
-            .Produces<CurrentUser>()
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .WithSummary("Sign up with an email and password: emails a confirmation link (or, for a taken address, a password link to its owner).")
+            .Produces(StatusCodes.Status202Accepted)
+            .ProducesProblem(StatusCodes.Status400BadRequest);
 
-        group.MapPost("/login", async (LoginRequest request, AccountService accounts) =>
-                (await accounts.LoginAsync(request)).ToHttpResult())
+        group.MapPost("/login", async (LoginRequest request, AccountService accounts, CancellationToken ct) =>
+                (await accounts.LoginAsync(request, ct)).ToHttpResult())
             .Validate<LoginRequest>()
             .RequireRateLimiting(AuthRateLimitPolicy)
             .WithName("Login")

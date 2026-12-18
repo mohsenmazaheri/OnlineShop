@@ -86,7 +86,7 @@ public sealed class StoreSettingsApiTests(StoreSettingsApiTests.SettingsFactory 
         // On again: customers can sign up with email.
         await ReadAsync<StoreSettingsView>(await admin.PutAsJsonAsync("/api/v1/admin/settings",
             new SaveStoreSettingsRequest(null, null, null, null, null, true, true, true, true, null, null), Json));
-        Assert.Equal(HttpStatusCode.OK, (await anyone.PostAsJsonAsync("/api/v1/account/register",
+        Assert.Equal(HttpStatusCode.Accepted, (await anyone.PostAsJsonAsync("/api/v1/account/register",
             new RegisterRequest("new-customer@shop.test", "a long pass 2026", "Ani", "en"))).StatusCode);
     }
 

@@ -63,7 +63,7 @@ backups). After a change: `docker compose ... up -d` (only the changed container
 | Group | Values | Notes |
 |---|---|---|
 | Shop | `STORE_NAME`, `STORE_LOCALES`, `DEFAULT_LOCALE`, `SITE_URL`, `STORE_CURRENCY`, `PHONE_REGION`, `SHIPPING_COUNTRIES` | Never change the base currency once products have prices: prices are stored in it and are not converted. |
-| Security | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_AUTH_PER_MINUTE` | API requests per minute from one visitor address (default 300), and for sign-in, sign-up and SMS codes (default 10). Pages the web server renders are not counted. Raise them when many customers share one address (mobile networks, offices) and see "too many requests". |
+| Security | `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_AUTH_PER_MINUTE` | API requests per minute from one visitor address (default 300), and for sign-in, sign-up and SMS codes (default 20; per address, or per account once signed in). Pages the web server renders are not counted. Raise them when many customers share one address (mobile networks, offices) and see "too many requests". |
 | Orders | `ORDER_PAYMENT_MINUTES` | How long an unpaid order holds its items before it is canceled (default 15). Shops that confirm bank transfers by hand: up to 1440 (a day). |
 | Indexing | `SEO_ALLOW_INDEXING` | `true` only on the real production shop; test copies stay `false` (noindex everywhere). |
 | Accounts | `AUTH_EMAIL_SIGN_UP`, `AUTH_PHONE_SIGN_UP`, `GUEST_CHECKOUT`, `REQUIRE_STAFF_TWO_FACTOR` | `REQUIRE_STAFF_TWO_FACTOR=true` is recommended once every colleague has an authenticator app. |

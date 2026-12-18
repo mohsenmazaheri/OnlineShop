@@ -2839,7 +2839,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a customer account with an email or mobile number and sign in. */
+        /** Sign up with an email and password: emails a confirmation link (or, for a taken address, a password link to its owner). */
         post: operations["Register"];
         delete?: never;
         options?: never;
@@ -13046,26 +13046,15 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Accepted */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["CurrentUser"];
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };

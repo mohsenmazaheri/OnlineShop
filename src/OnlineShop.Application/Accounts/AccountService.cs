@@ -24,8 +24,13 @@ public sealed class AccountService(
     private readonly StoreOptions _store = storeOptions.Value;
     private readonly AuthOptions _auth = authOptions.Value;
 
-    /// <summary>Password sign-up with an email address.</summary>
-    public async Task<Result<CurrentUser>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Password sign-up with an email address. The answer is the same whether or not the address has an account (no
+    /// enumeration): a new account gets a confirmation link and can sign in once the email is confirmed; the owner of
+    /// an address that already has an account gets a link to choose a new password instead. The password rules are
+    /// checked by the request validator before this runs, so a weak password is refused the same way for both.
+    /// </summary>
+    public async Task<Result<bool>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -33,18 +38,36 @@ public sealed class AccountService(
             return AppError.Validation(AccountErrors.EmailSignUpDisabled, "Sign-up with email is not available.");
 
         var email = request.Email!.Trim();
-        if (await identity.EmailInUseAsync(email, cancellationToken))
-            return AppError.Conflict(AccountErrors.EmailTaken, "An account with this email already exists.");
-
         var locale = ResolveLocale(request.Locale);
-        var created = await identity.CreateCustomerAsync(email, null, request.Password, request.DisplayName?.Trim(), locale, cancellationToken);
-        if (!created.Succeeded)
-            return MapCreateErrors(created.ErrorCodes);
+        if (!await identity.EmailInUseAsync(email, cancellationToken))
+        {
+            var created = await identity.CreateCustomerAsync(email, null, request.Password, request.DisplayName?.Trim(), locale, cancellationToken);
+            if (created.Succeeded)
+            {
+                await SendConfirmationAsync(created.UserId!, email, locale, cancellationToken);
+                return true;
+            }
+            // Another request took the address in the meantime: answer as for any taken address.
+            if (!created.ErrorCodes.Contains("DuplicateEmail"))
+                return MapCreateErrors(created.ErrorCodes);
+        }
 
-        var userId = created.UserId!;
-        await SendConfirmationAsync(userId, email, locale, cancellationToken);
-        await identity.SignInAsync(userId, rememberMe: false);
-        return await CurrentUserOrNotFound(userId);
+        await SendAccountExistsAsync(email, locale, cancellationToken);
+        return true;
+    }
+
+    /// <summary>Tells the owner of an address that someone signed up with it, with a link to choose a new password.</summary>
+    private async Task SendAccountExistsAsync(string email, string requestedLocale, CancellationToken cancellationToken)
+    {
+        var reset = await identity.CreatePasswordResetTokenAsync(email);
+        if (reset is null)
+            return;
+
+        var (userId, token, preferredLocale) = reset.Value;
+        var locale = ResolveLocale(preferredLocale ?? requestedLocale);
+        var link = BuildLink(locale, "account/reset-password", userId, token);
+        var message = EmailTemplates.Render(EmailTemplate.AccountExists, locale, _store.DefaultLocale, email, settings.Name, link);
+        await emailSender.SendAsync(message, cancellationToken);
     }
 
     /// <summary>
@@ -131,7 +154,12 @@ public sealed class AccountService(
         return saved.Succeeded ? await CurrentUserOrNotFound(userId) : MapCreateErrors(saved.ErrorCodes);
     }
 
-    public async Task<Result<CurrentUser>> LoginAsync(LoginRequest request)
+    /// <summary>
+    /// Password sign-in. An email whose address is not confirmed yet cannot sign in: it gets the same answer as a wrong
+    /// password (otherwise signing up and then signing in would tell whether the address already had an account), and
+    /// when the password was right the confirmation link is sent again.
+    /// </summary>
+    public async Task<Result<CurrentUser>> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -147,8 +175,17 @@ public sealed class AccountService(
             SignInStatus.LockedOut => AppError.Forbidden(AccountErrors.LockedOut, "Too many failed attempts. Try again later."),
             SignInStatus.TwoFactorRequired => TwoFactorStepRequired(),
             SignInStatus.NotAllowed => AppError.Forbidden(AccountErrors.NotAllowed, "This account cannot sign in."),
+            SignInStatus.EmailNotConfirmed => await ResendAndRefuseAsync(userId!, cancellationToken),
             _ => InvalidCredentials()
         };
+    }
+
+    private async Task<AppError> ResendAndRefuseAsync(string userId, CancellationToken cancellationToken)
+    {
+        var user = await identity.FindAsync(userId);
+        if (user?.Email is not null)
+            await SendConfirmationAsync(user.Id, user.Email, ResolveLocale(user.PreferredLocale), cancellationToken);
+        return InvalidCredentials();
     }
 
     public Task LogoutAsync() => identity.SignOutAsync();
