@@ -47,7 +47,7 @@ public sealed class CountRequestValidator : AbstractValidator<CountRequest>
     public CountRequestValidator()
     {
         RuleFor(r => r.Counts).NotEmpty().WithErrorCode(InventoryErrors.QuantityInvalid)
-            .Must(c => c.Count <= MaxCounts).WithErrorCode(InventoryErrors.QuantityInvalid);
+            .Must(c => c is null || c.Count <= MaxCounts).WithErrorCode(InventoryErrors.QuantityInvalid);
         RuleForEach(r => r.Counts).ChildRules(count =>
         {
             count.RuleFor(c => c.Sku).NotEmpty().WithErrorCode(InventoryErrors.ItemNotFound);

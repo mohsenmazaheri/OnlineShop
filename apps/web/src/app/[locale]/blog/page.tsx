@@ -8,8 +8,9 @@ import type { Locale } from "@/lib/i18n/config";
 import { getDictionary, type Dictionary } from "@/lib/i18n/dictionaries";
 import { formatDate } from "@/lib/i18n/format-date";
 import { formatNumber } from "@/lib/i18n/format-money";
-import { buildAlternates } from "@/lib/seo/config";
-import { contentPath } from "@/lib/seo/content";
+import { buildAlternates, siteUrl } from "@/lib/seo/config";
+import { blogJsonLd, contentPath } from "@/lib/seo/content";
+import { jsonLdScript } from "@/lib/seo/product";
 import { loadStore } from "@/lib/store/load";
 
 type Props = PageProps<"/[locale]/blog">;
@@ -39,7 +40,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 }
 
 async function Posts({ locale, dict, searchParams }: { locale: Locale; dict: Dictionary; searchParams: Search }) {
-  await loadStore();
+  const store = await loadStore();
   const { tag, page } = choices(await searchParams);
   const list = await getPosts(locale, page, tag).catch(() => null);
   const t = dict.blog;
@@ -58,8 +59,12 @@ async function Posts({ locale, dict, searchParams }: { locale: Locale; dict: Dic
     return `/${locale}/blog${text ? `?${text}` : ""}`;
   };
 
+  const site = siteUrl();
+  const jsonLd = blogJsonLd(list.items, { name: t.title, description: t.description, url: `${site}${href(list.page)}`, locale, publisher: store.name }, site);
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       <h1 className="text-2xl font-extrabold">{tag ? t.tagTitle.replace("{tag}", tag) : t.title}</h1>
       {list.tags.length > 0 && (
         <nav aria-label={t.tags} className="flex flex-wrap gap-2 text-sm">

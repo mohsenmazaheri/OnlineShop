@@ -54,7 +54,7 @@ public sealed class SaveShippingMethodRequestValidator : AbstractValidator<SaveS
         RuleFor(r => r.Cost).InclusiveBetween(0, 1_000_000_000_000m).WithErrorCode(ShippingErrors.CostInvalid);
         RuleFor(r => r.CostPerKg).InclusiveBetween(0, 1_000_000_000_000m).WithErrorCode(ShippingErrors.CostInvalid);
         RuleFor(r => r.FreeOver!.Value).InclusiveBetween(0, 1_000_000_000_000m).WithErrorCode(ShippingErrors.CostInvalid).When(r => r.FreeOver is not null);
-        RuleFor(r => r.Countries).NotNull().Must(c => c.Count <= 100).WithErrorCode(ShippingErrors.CountryInvalid);
+        RuleFor(r => r.Countries).NotNull().Must(c => c is null || c.Count <= 100).WithErrorCode(ShippingErrors.CountryInvalid);
         RuleFor(r => r.MinDays!.Value).InclusiveBetween(0, 365).WithErrorCode(ShippingErrors.DaysInvalid).When(r => r.MinDays is not null);
         RuleFor(r => r.MaxDays!.Value).InclusiveBetween(0, 365).WithErrorCode(ShippingErrors.DaysInvalid).When(r => r.MaxDays is not null);
         RuleFor(r => r).Must(r => r.MinDays is null || r.MaxDays is null || r.MinDays <= r.MaxDays).WithErrorCode(ShippingErrors.DaysInvalid)

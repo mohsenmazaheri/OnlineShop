@@ -66,6 +66,25 @@ describe("LanguageSwitcher", () => {
     expect(screen.getByRole("link", { name: "English" }).getAttribute("aria-current")).toBe("true");
   });
 
+  it("links to the page's own address in a language when the page names one", () => {
+    nav.pathname = "/en/p/1003/orvia-x1";
+    const link = document.createElement("link");
+    link.rel = "alternate";
+    link.hreflang = "fa";
+    link.href = "https://shop.example/fa/p/1003/%DA%AF%D9%88%D8%B4%DB%8C";
+    document.head.append(link);
+    const { container } = render(<LanguageSwitcher current="en" languages={languages} label="Language" />);
+    const persian = screen.getByRole("link", { name: "فارسی" });
+    expect(persian.getAttribute("href")).toBe("/fa/p/1003/orvia-x1");
+
+    const details = container.querySelector("details")!;
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
+
+    expect(persian.getAttribute("href")).toBe("/fa/p/1003/%DA%AF%D9%88%D8%B4%DB%8C");
+    link.remove();
+  });
+
   it("closes after a language is picked", () => {
     const { container } = render(<LanguageSwitcher current="en" languages={languages} label="Language" />);
     const details = container.querySelector("details")!;

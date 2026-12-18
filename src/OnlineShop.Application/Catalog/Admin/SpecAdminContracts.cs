@@ -77,7 +77,7 @@ public sealed class SaveSpecRequestValidator : AbstractValidator<SaveSpecRequest
     {
         RuleFor(r => r.Code).MaximumLength(64).WithErrorCode(CatalogErrors.CodeInvalid);
         RuleFor(r => r.Texts).NotEmpty().WithErrorCode(CatalogErrors.DefaultTextRequired);
-        RuleFor(r => r.Options).Must(o => o.Count <= 200).WithErrorCode(CatalogErrors.NameTooLong);
+        RuleFor(r => r.Options).Must(o => o is not null && o.Count <= 200).WithErrorCode(CatalogErrors.NameTooLong);
         RuleForEach(r => r.Texts).ChildRules(text =>
         {
             text.RuleFor(t => t.Name).MaximumLength(200).WithErrorCode(CatalogErrors.NameTooLong);
@@ -118,8 +118,8 @@ public sealed class SaveVariantsRequestValidator : AbstractValidator<SaveVariant
 
     public SaveVariantsRequestValidator()
     {
-        RuleFor(r => r.SpecCodes).Must(c => c.Count <= MaxSpecs).WithErrorCode(CatalogErrors.VariantSpecInvalid);
-        RuleFor(r => r.Variants).Must(v => v.Count <= MaxVariants).WithErrorCode(CatalogErrors.TooManyVariants);
+        RuleFor(r => r.SpecCodes).Must(c => c is not null && c.Count <= MaxSpecs).WithErrorCode(CatalogErrors.VariantSpecInvalid);
+        RuleFor(r => r.Variants).Must(v => v is not null && v.Count <= MaxVariants).WithErrorCode(CatalogErrors.TooManyVariants);
         RuleForEach(r => r.Variants).ChildRules(variant =>
         {
             variant.RuleFor(v => v.Sku).NotEmpty().WithErrorCode(CatalogErrors.SkuRequired)

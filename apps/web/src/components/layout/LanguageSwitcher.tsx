@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { switchLocalePath } from "./locale-path";
+import { alternatePaths, switchLocalePath } from "./locale-path";
 
 export type LanguageOption = { code: string; name: string };
 
@@ -13,18 +13,29 @@ type Props = { current: string; languages: LanguageOption[]; label: string };
 /**
  * Opens a list of the shop's languages; each link is the current page in that language. A native <details>
  * element, so it opens without JavaScript too (the links then point at each language's version of this page as
- * rendered on the server).
+ * rendered on the server). Opening it reads the page's hreflang links, so a product or category goes straight to its
+ * own slug in that language instead of through a redirect.
  */
 export function LanguageSwitcher({ current, languages, label }: Props) {
   const pathname = usePathname();
   const details = useRef<HTMLDetailsElement>(null);
+  const [alternates, setAlternates] = useState<{ path: string | null; paths: Record<string, string> }>({ path: null, paths: {} });
   if (languages.length < 2) return null;
 
   const codes = languages.map((l) => l.code);
+  const own = alternates.path === pathname ? alternates.paths : {};
+  const readAlternates = () => {
+    if (!details.current?.open) return;
+    const links = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]'), (l) => ({
+      hreflang: l.hreflang,
+      href: l.getAttribute("href") ?? "",
+    }));
+    setAlternates({ path: pathname, paths: alternatePaths(links, codes) });
+  };
   const currentName = languages.find((l) => l.code === current)?.name ?? current;
 
   return (
-    <details ref={details} className="relative">
+    <details ref={details} onToggle={readAlternates} className="relative">
       <summary
         aria-label={`${label}: ${currentName}`}
         title={label}
@@ -37,7 +48,7 @@ export function LanguageSwitcher({ current, languages, label }: Props) {
         {languages.map((language) => (
           <li key={language.code}>
             <Link
-              href={switchLocalePath(pathname, language.code, codes)}
+              href={own[language.code] ?? switchLocalePath(pathname, language.code, codes)}
               hrefLang={language.code}
               lang={language.code}
               aria-current={language.code === current ? "true" : undefined}

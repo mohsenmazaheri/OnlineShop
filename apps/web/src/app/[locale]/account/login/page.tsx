@@ -11,7 +11,7 @@ import { loadStore } from "@/lib/store/load";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/account/login">) {
   const dict = await getDictionary(routeLocale((await params).locale));
-  return accountMetadata(dict.account.loginTitle);
+  return accountMetadata(dict.account.loginTitle, dict.meta.account);
 }
 
 type Search = Promise<Record<string, string | string[] | undefined>>;

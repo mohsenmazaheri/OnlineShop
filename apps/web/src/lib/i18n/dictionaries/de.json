@@ -1,6 +1,9 @@
 {
   "meta": {
-    "description": "Einfach, schnell und sicher online einkaufen"
+    "description": "Einfach, schnell und sicher online einkaufen",
+    "search": "Produkte des Shops nach Name, Marke oder Code suchen.",
+    "cart": "Ihr Warenkorb: Artikel prüfen und zur Kasse gehen.",
+    "account": "Melden Sie sich an oder erstellen Sie ein Konto, um Bestellungen zu verfolgen und Ihre Daten zu verwalten."
   },
   "home": {
     "categories": "Nach Kategorie einkaufen",

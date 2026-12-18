@@ -28,6 +28,8 @@ public abstract class DemoCatalogTestBase : IDisposable
     {
         await using var db = Database.CreateContext();
         await new DemoCatalogSeeder(db, Options.Create(Store), Options.Create(new DemoCatalogOptions { Enabled = true }), NullLogger<DemoCatalogSeeder>.Instance).SeedAsync();
+        // The tests define the shipping methods they need: without the demo shop's own.
+        await db.ShippingMethods.ExecuteDeleteAsync();
         // As at startup: the demo stock becomes the ledger's opening lines.
         await TestLedger.For(db, Store).OpenUntrackedAsync();
     }

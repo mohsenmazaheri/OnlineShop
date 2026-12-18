@@ -39,6 +39,9 @@ public sealed record DemoSubCategory(string Slug, DemoText Name, IReadOnlyList<D
 
 public sealed record DemoCategory(string Slug, DemoText Name, string Image, IReadOnlyList<DemoSubCategory> SubCategories);
 
+/// <summary>A demo shipping method; costs in euros (converted to the shop currency like the prices).</summary>
+public sealed record DemoShipping(DemoText Name, DemoText Description, decimal CostEur, decimal? FreeOverEur, int? MinDays, int? MaxDays, bool Pickup = false);
+
 /// <summary>
 /// The demo shop's catalog: invented brands (Orvia, Casana, Ranna, Papira) and products, every text in fa, en, hy, de
 /// and ar. Images are our own illustrations in the web app (<c>apps/web/public/demo/…</c>).
@@ -435,4 +438,33 @@ public static class DemoCatalogData
 
     public static IEnumerable<DemoProduct> AllProducts =>
         Categories.SelectMany(c => c.SubCategories).SelectMany(s => s.Groups).SelectMany(g => g.Products);
+
+    /// <summary>
+    /// Shorter search-result titles for products whose name is long in some language, so "{title} | {shop}" stays within
+    /// the 60 characters search results show (the SEO page's long-title report).
+    /// </summary>
+    public static IReadOnlyDictionary<string, DemoText> MetaTitles { get; } = new Dictionary<string, DemoText>(StringComparer.Ordinal)
+    {
+        ["DEMO-PHN-002"] = T("گوشی اورویا X1 پرو ۲۵۶ گیگابایت", "Orvia X1 Pro Smartphone, 256 GB", "Orvia X1 Pro սմարթֆոն, 256 ԳԲ", "Orvia X1 Pro Smartphone, 256 GB", "هاتف Orvia X1 Pro سعة 256 غيغابايت"),
+        ["DEMO-LAP-002"] = T("لپ‌تاپ اورویا بوک ۱۶ پرو", "Orvia Book 16 Pro Laptop", "Orvia Book 16 Pro նոութբուք", "Orvia Book 16 Pro Laptop", "حاسوب Orvia Book 16 Pro"),
+        ["DEMO-AUD-001"] = T("هدفون حذف نویز اورویا هاش", "Orvia Hush ANC Headphones", "Orvia Hush անլար ականջակալներ", "Orvia Hush ANC-Kopfhörer", "سماعات Orvia Hush اللاسلكية"),
+        ["DEMO-AUD-003"] = T("اسپیکر بلوتوثی اورویا ویو", "Orvia Wave Bluetooth Speaker", "Orvia Wave Bluetooth բարձրախոս", "Orvia Wave Bluetooth-Lautsprecher", "مكبر صوت Orvia Wave"),
+        ["DEMO-HOM-001"] = T("کتری برقی کاسانا ۱٫۷ لیتری", "Casana Electric Kettle, 1.7 L", "Casana էլեկտրական թեյնիկ, 1,7 լ", "Casana Wasserkocher, 1,7 l", "غلاية كهربائية Casana، 1.7 لتر"),
+        ["DEMO-HOM-004"] = T("سرویس قابلمهٔ ۸ پارچهٔ کاسانا", "Casana 8-Piece Cookware Set", "Casana կաթսաների հավաքածու, 8 իր", "Casana 8-teiliges Topfset", "طقم أواني Casana من 8 قطع"),
+        ["DEMO-STN-002"] = T("ست خودکار ژله‌ای پاپیرا ۱۲ رنگ", "Papira Gel Pen Set, 12 Colours", "Papira գելային գրիչներ, 12 գույն", "Papira Gelstift-Set, 12 Farben", "طقم أقلام جل Papira، 12 لونًا"),
+    };
+
+    /// <summary>Shipping methods for a demo shop that has none yet, so checkout works out of the box.</summary>
+    public static IReadOnlyList<DemoShipping> ShippingMethods { get; } =
+    [
+        new(T("پست عادی", "Standard delivery", "Ստանդարտ առաքում", "Standardversand", "التوصيل العادي"),
+            T("ارسال با پیگیری؛ بالای ۵۰ یورو رایگان", "Tracked parcel; free over €50", "Հետևելի ծանրոց, անվճար 50 €-ից ավելիի դեպքում", "Paket mit Sendungsverfolgung; ab 50 € kostenlos", "طرد قابل للتتبع؛ مجاني فوق 50 يورو"),
+            4.90m, 50m, 2, 5),
+        new(T("پست سریع", "Express delivery", "Արագ առաքում", "Expressversand", "التوصيل السريع"),
+            T("تحویل در ۱ تا ۲ روز کاری", "Delivered in 1–2 working days", "Առաքում 1–2 աշխատանքային օրում", "Zustellung in 1–2 Werktagen", "التسليم خلال 1–2 يوم عمل"),
+            9.90m, null, 1, 2),
+        new(T("تحویل حضوری در فروشگاه", "Pick up at the shop", "Վերցնել խանութից", "Abholung im Geschäft", "الاستلام من المتجر"),
+            T("بدون هزینهٔ ارسال", "No shipping cost", "Առանց առաքման վճարի", "Ohne Versandkosten", "دون تكلفة شحن"),
+            0m, null, null, null, Pickup: true),
+    ];
 }

@@ -64,7 +64,7 @@ public static class PasswordRules
         rule.NotEmpty().WithErrorCode(AccountErrors.PasswordRequired)
             .MinimumLength(MinLength).WithErrorCode(AccountErrors.PasswordTooShort)
             .MaximumLength(MaxLength).WithErrorCode(AccountErrors.PasswordTooLong)
-            .Must(p => p.Any(char.IsDigit)).WithErrorCode(AccountErrors.PasswordNeedsDigit);
+            .Must(p => p is null || p.Any(char.IsDigit)).WithErrorCode(AccountErrors.PasswordNeedsDigit);
 }
 
 public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>

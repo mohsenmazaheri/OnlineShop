@@ -1,6 +1,9 @@
 {
   "meta": {
-    "description": "Easy, fast and secure online shopping"
+    "description": "Easy, fast and secure online shopping",
+    "search": "Search the shop's products by name, brand or code.",
+    "cart": "Your shopping cart: check the items and go to checkout.",
+    "account": "Sign in or create an account to track your orders and manage your details."
   },
   "home": {
     "categories": "Shop by category",

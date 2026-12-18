@@ -16,7 +16,7 @@ import { getDictionary, type Dictionary } from "@/lib/i18n/dictionaries";
 export async function generateMetadata({ params, searchParams }: PageProps<"/[locale]/search">): Promise<Metadata> {
   const dict = await getDictionary(routeLocale((await params).locale));
   const query = firstParam((await searchParams).q).trim().slice(0, 200);
-  return { title: query ? dict.listing.searchTitle.replace("{query}", query) : dict.search.title, robots: { index: false, follow: true } };
+  return { title: query ? dict.listing.searchTitle.replace("{query}", query) : dict.search.title, description: dict.meta.search, robots: { index: false, follow: true } };
 }
 
 type Search = Promise<Record<string, string | string[] | undefined>>;

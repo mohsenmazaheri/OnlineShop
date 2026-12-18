@@ -10,6 +10,25 @@ export function switchLocalePath(pathname: string | null | undefined, target: st
   return tail ? `/${target}/${tail}` : `/${target}`;
 }
 
+/**
+ * The page's own addresses in other languages, from its hreflang links (a product or category has a slug per
+ * language: switching by path alone would cost a redirect). Only paths of the language they are written for count.
+ */
+export function alternatePaths(links: readonly { hreflang: string; href: string }[], locales: readonly string[]): Record<string, string> {
+  const paths: Record<string, string> = {};
+  for (const { hreflang, href } of links) {
+    if (!locales.includes(hreflang)) continue;
+    let path: string;
+    try {
+      path = new URL(href, "http://site.invalid").pathname;
+    } catch {
+      continue;
+    }
+    if (path === `/${hreflang}` || path.startsWith(`/${hreflang}/`)) paths[hreflang] = path;
+  }
+  return paths;
+}
+
 export type NavTab = "home" | "categories" | "cart" | "account" | null;
 
 /** Which bottom-bar tab a path belongs to (for aria-current). */

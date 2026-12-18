@@ -64,7 +64,7 @@ public sealed class SaveReceiptRequestValidator : AbstractValidator<SaveReceiptR
         RuleFor(r => r.WarehouseId).NotEmpty().WithErrorCode(InventoryErrors.WarehouseNotFound);
         RuleFor(r => r.SupplierReference).MaximumLength(100).WithErrorCode(InventoryErrors.TextTooLong);
         RuleFor(r => r.Note).MaximumLength(500).WithErrorCode(InventoryErrors.TextTooLong);
-        RuleFor(r => r.Lines).Must(l => l.Count <= MaxLines).WithErrorCode(InventoryErrors.QuantityInvalid);
+        RuleFor(r => r.Lines).Must(l => l is not null && l.Count <= MaxLines).WithErrorCode(InventoryErrors.QuantityInvalid);
         RuleForEach(r => r.Lines).ChildRules(line =>
         {
             line.RuleFor(l => l.Sku).NotEmpty().WithErrorCode(InventoryErrors.ItemNotFound);

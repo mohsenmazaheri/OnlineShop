@@ -50,7 +50,7 @@ public sealed class SaveSynonymRequestValidator : AbstractValidator<SaveSynonymR
     public SaveSynonymRequestValidator()
     {
         RuleFor(r => r.Locale).NotEmpty().WithErrorCode(SeoErrors.LocaleInvalid).MaximumLength(8).WithErrorCode(SeoErrors.LocaleInvalid);
-        RuleFor(r => r.Terms).Must(t => t.Count <= SynonymService.MaxTerms).WithErrorCode(SeoErrors.TooManyTerms);
+        RuleFor(r => r.Terms).Must(t => t is not null && t.Count <= SynonymService.MaxTerms).WithErrorCode(SeoErrors.TooManyTerms);
     }
 }
 
