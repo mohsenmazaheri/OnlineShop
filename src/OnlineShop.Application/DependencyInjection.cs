@@ -74,6 +74,7 @@ public static class DependencyInjection
         services.AddScoped<Sales.SalesSettingsService>();
         services.AddScoped<Sales.OfferTermsService>();
         services.AddScoped<Sales.ReturnService>();
+        services.AddScoped<Sales.CreditNoteService>();
         services.AddSingleton<Notifications.IWebPushSender, Notifications.NoWebPushSender>();
         services.AddScoped<Customers.PushSubscriptionService>();
         services.AddOptions<Payments.PaymentOptions>()

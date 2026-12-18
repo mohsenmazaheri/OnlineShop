@@ -437,6 +437,64 @@
         }
       }
     },
+    "/api/v1/orders/{number}/credit-notes/{credit}": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "A credit note of an order through the order's signed link.",
+        "operationId": "GetCreditNoteByLink",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "credit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditNoteView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/{number}/returns": {
       "post": {
         "tags": [
@@ -3061,6 +3119,57 @@
         }
       }
     },
+    "/api/v1/account/orders/{number}/credit-notes/{credit}": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "A credit note (money paid back) of one of the customer's orders.",
+        "operationId": "GetMyCreditNote",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "credit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditNoteView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account/orders/{number}/returns": {
       "post": {
         "tags": [
@@ -3261,6 +3370,57 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InvoiceView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{number}/credit-notes/{credit}": {
+      "get": {
+        "tags": [
+          "Admin: orders"
+        ],
+        "summary": "A credit note (money paid back) of an order.",
+        "operationId": "GetCreditNote",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "credit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditNoteView"
                 }
               }
             }
@@ -13770,6 +13930,121 @@
           }
         }
       },
+      "CreditNoteLine": {
+        "required": [
+          "name",
+          "variantLabel",
+          "sku",
+          "quantity",
+          "unitPrice",
+          "lineTotal"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "variantLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sku": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "lineTotal": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "CreditNoteView": {
+        "required": [
+          "number",
+          "issuedUtc",
+          "invoiceNumber",
+          "invoiceIssuedUtc",
+          "sellerName",
+          "sellerAddress",
+          "sellerTaxNumber",
+          "amount",
+          "tax",
+          "method",
+          "returnNumber",
+          "lines",
+          "order"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "issuedUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "invoiceNumber": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "invoiceIssuedUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "sellerAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sellerTaxNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "tax": {
+            "type": "number",
+            "format": "double"
+          },
+          "method": {
+            "type": "string"
+          },
+          "returnNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreditNoteLine"
+            }
+          },
+          "order": {
+            "$ref": "#/components/schemas/OrderView"
+          }
+        }
+      },
       "CurrencyAdminOverview": {
         "required": [
           "base",
@@ -18845,6 +19120,13 @@
             ]
           },
           "returnNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "creditNote": {
             "type": [
               "null",
               "integer"

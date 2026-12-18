@@ -86,6 +86,8 @@ You get an email for every step (and an SMS for "placed" and "shipped" if the sh
 - **Returns:** within the return period after delivery (the order page shows until when), choose the items and the
   quantity, write the reason and send the request. The shop accepts or answers it; after the goods are back it refunds
   you, through the payment service when possible.
+- **Credit note:** every refund on a paid order comes with a credit note; open it from the refund on the order page
+  and print it or save it as PDF.
 
 ## 6. Reviews
 

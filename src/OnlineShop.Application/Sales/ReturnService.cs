@@ -24,6 +24,7 @@ public sealed class ReturnService(
     ShopAlerts alerts,
     ICurrentUser currentUser,
     IEnumerable<IPaymentGateway> gateways,
+    CreditNoteService creditNotes,
     TimeProvider clock)
 {
     public static string ReturnName(long number) => $"R-{number}";
@@ -156,6 +157,15 @@ public sealed class ReturnService(
         var amount = request.Amount.ToString(CultureInfo.InvariantCulture);
         db.OrderEvents.Add(new OrderEvent { OrderId = order.Id, Kind = OrderEventKind.Refunded, Text = amount, ActorUserId = currentUser.UserId });
         await db.SaveChangesAsync(cancellationToken);
+        // The refund stands on its own; a credit note that cannot be issued now is issued by the maintenance job.
+        try
+        {
+            await creditNotes.IssueMissingAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            db.ChangeTracker.Clear();
+        }
         await notifier.NotifyAsync(order.Id, OrderNotice.Refunded, amount, null, cancellationToken);
         return refunded + request.Amount;
     }

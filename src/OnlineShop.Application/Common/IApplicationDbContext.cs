@@ -45,6 +45,8 @@ public interface IApplicationDbContext
     DbSet<ReturnLine> ReturnLines { get; }
     DbSet<Refund> Refunds { get; }
 
+    DbSet<CreditNote> CreditNotes { get; }
+
     DbSet<Payment> Payments { get; }
 
     DbSet<LedgerAccount> LedgerAccounts { get; }

@@ -56,6 +56,7 @@ async function Order({ params, searchParams }: Pick<Props, "params" | "searchPar
             locale={locale}
             texts={dict.orders}
             invoiceHref={`/${locale}/account/orders/${order.number}/invoice`}
+            creditNoteHref={(credit) => `/${locale}/account/orders/${order.number}/credit-notes/${credit}`}
             conversation={{
               texts: dict.messages,
               form: (

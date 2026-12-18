@@ -63,6 +63,7 @@ async function Order({ params }: { params: Params }) {
             texts={dict.orders}
             staff
             invoiceHref={`/${locale}/admin/orders/${order.number}/invoice`}
+            creditNoteHref={(credit) => `/${locale}/admin/orders/${order.number}/credit-notes/${credit}`}
             conversation={{
               texts: dict.messages,
               form: user.permissions.includes("orders.manage") ? (

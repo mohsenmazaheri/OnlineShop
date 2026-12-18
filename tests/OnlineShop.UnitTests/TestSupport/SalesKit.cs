@@ -59,7 +59,10 @@ internal sealed class SalesKit(SqliteTestDatabase database, StoreOptions store, 
             new FixedCurrentUser(StaffUserId), TestStoreSettings.For(store), database.Clock);
 
     public ReturnService Returns(AppDbContext db) =>
-        new(db, TestLedger.For(db, store), new SalesSettingsService(db), Notifier(db), Alerts(db), new FixedCurrentUser(StaffUserId), [Gateway], database.Clock);
+        new(db, TestLedger.For(db, store), new SalesSettingsService(db), Notifier(db), Alerts(db), new FixedCurrentUser(StaffUserId), [Gateway], CreditNotes(db), database.Clock);
+
+    public CreditNoteService CreditNotes(AppDbContext db) =>
+        new(db, new SalesSettingsService(db), Settings, database.Clock, NullLogger<CreditNoteService>.Instance);
 
     public OrderQueries Queries(AppDbContext db) => new(db, Links, new SalesSettingsService(db), [Gateway], Settings, database.Clock);
 

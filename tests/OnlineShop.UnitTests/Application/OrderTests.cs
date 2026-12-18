@@ -241,6 +241,7 @@ public sealed class OrderLifecycleTests : DemoCatalogTestBase
         services.AddScoped(sp => Kit.Lifecycle(sp.GetRequiredService<AppDbContext>()));
         services.AddScoped(sp => new CartService(sp.GetRequiredService<AppDbContext>(), Options.Create(Store)));
         services.AddScoped(sp => Kit.Payments(sp.GetRequiredService<AppDbContext>()));
+        services.AddScoped(sp => Kit.CreditNotes(sp.GetRequiredService<AppDbContext>()));
         await using var provider = services.BuildServiceProvider();
         var worker = new SalesMaintenanceWorker(provider.GetRequiredService<IServiceScopeFactory>(), Database.Clock, NullLogger<SalesMaintenanceWorker>.Instance);
 

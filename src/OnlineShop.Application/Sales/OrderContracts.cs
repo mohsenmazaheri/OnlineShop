@@ -38,7 +38,8 @@ public sealed record ReturnView(
     decimal SuggestedRefund, bool CanApprove, bool CanReject, bool CanReceive);
 
 /// <summary>Money paid back; <see cref="Note"/> is for staff only (null in customer views).</summary>
-public sealed record RefundView(DateTime AtUtc, decimal Amount, string Method, string? Note, long? ReturnNumber);
+/// <param name="CreditNote">The number of the refund's credit note (null: the order has no invoice, or it is being issued).</param>
+public sealed record RefundView(DateTime AtUtc, decimal Amount, string Method, string? Note, long? ReturnNumber, long? CreditNote = null);
 
 /// <summary>An address as the order copied it (no address for pickup orders).</summary>
 public sealed record OrderAddressView(string? CountryCode, string? Region, string? City, string? Line1, string? Line2, string? PostalCode);
@@ -113,6 +114,28 @@ public sealed record OrderNoteRequest(string Text);
 
 /// <summary>An invoice page: the invoice's own facts and its order.</summary>
 public sealed record InvoiceView(long Number, DateTime IssuedUtc, string SellerName, string? SellerAddress, string? SellerTaxNumber, string? Note, OrderView Order);
+
+/// <summary>An item a credit note lists: returned units of an order line, at the price invoiced.</summary>
+public sealed record CreditNoteLine(string Name, string? VariantLabel, string Sku, int Quantity, decimal UnitPrice, decimal LineTotal);
+
+/// <summary>
+/// A credit note page: its own facts, the invoice it corrects, what was paid back (<see cref="Amount"/> with tax,
+/// <see cref="Tax"/> inside it), the returned items when the refund was for a return (else none), and its order.
+/// </summary>
+public sealed record CreditNoteView(
+    long Number,
+    DateTime IssuedUtc,
+    long InvoiceNumber,
+    DateTime InvoiceIssuedUtc,
+    string SellerName,
+    string? SellerAddress,
+    string? SellerTaxNumber,
+    decimal Amount,
+    decimal Tax,
+    string Method,
+    long? ReturnNumber,
+    IReadOnlyList<CreditNoteLine> Lines,
+    OrderView Order);
 
 public sealed record ReturnLineInput(Guid OrderItemId, int Quantity);
 

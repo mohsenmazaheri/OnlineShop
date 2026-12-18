@@ -53,6 +53,7 @@ async function GuestOrder({ params, searchParams }: Props) {
         locale={locale}
         texts={dict.orders}
         invoiceHref={`/${locale}/order/${order.number}/invoice?key=${encodeURIComponent(key as string)}`}
+        creditNoteHref={(credit) => `/${locale}/order/${order.number}/credit-notes/${credit}?key=${encodeURIComponent(key as string)}`}
         conversation={{
           texts: dict.messages,
           form: (

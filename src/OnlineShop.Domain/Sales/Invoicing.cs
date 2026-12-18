@@ -25,6 +25,37 @@ public sealed class Invoice : BaseEntity
     public string? Note { get; set; }
 }
 
+/// <summary>
+/// A credit note (corrective invoice) for money paid back on an invoiced order: the next number of its own unbroken
+/// sequence, the invoice it corrects, the amount paid back with its tax share, and the seller's details as they were
+/// when it was issued. It never changes; the returned items it lists are read from the refund's return, whose lines
+/// never change either.
+/// </summary>
+public sealed class CreditNote : BaseEntity
+{
+    public long Number { get; set; }
+
+    public Guid OrderId { get; set; }
+
+    public Guid InvoiceId { get; set; }
+
+    public Guid RefundId { get; set; }
+
+    public DateTime IssuedUtc { get; set; }
+
+    /// <summary>What was paid back, tax included, in the order's currency.</summary>
+    public decimal Amount { get; set; }
+
+    /// <summary>The tax inside <see cref="Amount"/>: the invoice's share of tax in its total.</summary>
+    public decimal Tax { get; set; }
+
+    public string SellerName { get; set; } = string.Empty;
+
+    public string? SellerAddress { get; set; }
+
+    public string? SellerTaxNumber { get; set; }
+}
+
 public enum ReturnStatus
 {
     /// <summary>The customer asked; staff decide.</summary>
