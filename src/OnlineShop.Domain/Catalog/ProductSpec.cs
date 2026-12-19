@@ -51,8 +51,10 @@ public sealed class ProductSpec : BaseEntity
 
     public int SortOrder { get; set; }
 
+    /// <summary>Offered as a filter (facet) on listings.</summary>
     public bool IsFilterable { get; set; }
 
+    /// <summary>Shown as a row of the comparison table.</summary>
     public bool IsComparable { get; set; }
 
     /// <summary>For number specs: which values the comparison marks as best.</summary>
@@ -66,7 +68,7 @@ public sealed class ProductSpec : BaseEntity
     public ICollection<SpecOption> Options { get; set; } = new List<SpecOption>();
 }
 
-/// <summary>An attribute's name, group heading and unit in one more language.</summary>
+/// <summary>A spec's name, group heading and unit in one more language.</summary>
 public sealed class SpecTranslation
 {
     public required string Locale { get; set; }
@@ -75,7 +77,7 @@ public sealed class SpecTranslation
     public string? Unit { get; set; }
 }
 
-/// <summary>One choice of an <see cref="SpecKind.Option"/> attribute ("Black" for "Colour").</summary>
+/// <summary>One choice of an <see cref="SpecKind.Option"/> spec ("Black" for "Colour").</summary>
 public sealed class SpecOption : BaseEntity
 {
     public Guid SpecId { get; set; }
@@ -92,6 +94,7 @@ public sealed class SpecOption : BaseEntity
     public ICollection<SpecOptionTranslation> Translations { get; set; } = new List<SpecOptionTranslation>();
 }
 
+/// <summary>An option's display value in one more language.</summary>
 public sealed class SpecOptionTranslation
 {
     public required string Locale { get; set; }
@@ -99,7 +102,7 @@ public sealed class SpecOptionTranslation
 }
 
 /// <summary>
-/// One product's value for one attribute, in the column that matches <see cref="ProductSpec.Kind"/>
+/// One product's value for one spec, in the column that matches <see cref="ProductSpec.Kind"/>
 /// (a separate table so filters and facet counts can use indexes).
 /// </summary>
 public sealed class ProductSpecValue : BaseEntity

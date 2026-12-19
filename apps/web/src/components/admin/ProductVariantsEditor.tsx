@@ -17,6 +17,7 @@ type VariantsView = components["schemas"]["ProductVariantsView"];
 type Choice = components["schemas"]["VariantOptionInput"];
 type Texts = Dictionary["admin"];
 
+/** Variants vary by at most this many option specs (the API refuses more). */
 export const maxVariantSpecs = 3;
 
 /** A variant row as edited: numbers stay text until saving (Persian digits, commas). */

@@ -38,6 +38,7 @@ public static class Permissions
         InventoryView, InventoryManage, AccountingView, AccountingManage, ReportsView, StaffManage, SettingsManage
     ];
 
+    /// <summary>The authorization policy name endpoints require for a permission (resolved by the permission handler).</summary>
     public static string Policy(string permission) => PolicyPrefix + permission;
 }
 

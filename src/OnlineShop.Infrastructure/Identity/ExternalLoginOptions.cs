@@ -16,6 +16,7 @@ public sealed class ExternalLoginOptions
     public ProviderCredentials Facebook { get; set; } = new();
     public ProviderCredentials Microsoft { get; set; } = new();
 
+    /// <summary>One provider's OAuth app; both values must be set before the provider is offered.</summary>
     public sealed class ProviderCredentials
     {
         /// <summary>OAuth client id (Facebook: App ID).</summary>
@@ -27,6 +28,7 @@ public sealed class ExternalLoginOptions
         public bool IsConfigured => !string.IsNullOrWhiteSpace(ClientId) && !string.IsNullOrWhiteSpace(ClientSecret);
     }
 
+    /// <summary>The credentials of a provider slug from <c>ExternalProviders</c>; throws for an unknown one.</summary>
     public ProviderCredentials For(string provider) => provider switch
     {
         ExternalProviders.Google => Google,
@@ -39,6 +41,7 @@ public sealed class ExternalLoginOptions
 /// <summary>Maps provider slugs to ASP.NET Core authentication scheme names and OAuth callback paths.</summary>
 public static class ExternalSchemes
 {
+    /// <summary>The authentication scheme name registered for a provider slug.</summary>
     public static string For(string provider) => provider switch
     {
         ExternalProviders.Google => "Google",
@@ -47,6 +50,7 @@ public static class ExternalSchemes
         _ => throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unknown external provider.")
     };
 
+    /// <summary>The provider slug of a scheme name, or null when the scheme is not an external login.</summary>
     public static string? ProviderForScheme(string scheme) =>
         ExternalProviders.All.FirstOrDefault(p => string.Equals(For(p), scheme, StringComparison.Ordinal));
 

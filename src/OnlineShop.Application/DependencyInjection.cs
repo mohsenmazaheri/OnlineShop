@@ -15,6 +15,7 @@ using OnlineShop.Application.Staff;
 
 namespace OnlineShop.Application;
 
+/// <summary>Registers the application layer's services, options and validators.</summary>
 public static class DependencyInjection
 {
     /// <summary>
@@ -74,6 +75,7 @@ public static class DependencyInjection
         services.AddScoped<Sales.SalesSettingsService>();
         services.AddScoped<Sales.OfferTermsService>();
         services.AddScoped<Sales.ReturnService>();
+        services.AddScoped<Sales.CreditNoteService>();
         services.AddSingleton<Notifications.IWebPushSender, Notifications.NoWebPushSender>();
         services.AddScoped<Customers.PushSubscriptionService>();
         services.AddOptions<Payments.PaymentOptions>()

@@ -24,8 +24,10 @@ public sealed class ReturnService(
     ShopAlerts alerts,
     ICurrentUser currentUser,
     IEnumerable<IPaymentGateway> gateways,
+    CreditNoteService creditNotes,
     TimeProvider clock)
 {
+    /// <summary>How a return is named to customers and staff ("R-3").</summary>
     public static string ReturnName(long number) => $"R-{number}";
 
     /// <summary>The customer's request (the caller checked that the order is theirs).</summary>
@@ -67,6 +69,7 @@ public sealed class ReturnService(
     public Task<Result<ReturnStatus>> ApproveAsync(long orderNumber, Guid returnId, ReturnAnswerRequest request, CancellationToken cancellationToken = default) =>
         AnswerAsync(orderNumber, returnId, ReturnStatus.Requested, ReturnStatus.Approved, request?.Text, OrderEventKind.ReturnApproved, OrderNotice.ReturnApproved, cancellationToken);
 
+    /// <summary>Turns a requested or approved return down with staff's answer; the customer is told.</summary>
     public async Task<Result<ReturnStatus>> RejectAsync(long orderNumber, Guid returnId, ReturnAnswerRequest request, CancellationToken cancellationToken = default)
     {
         var status = await db.ReturnRequests.AsNoTracking().Where(r => r.Id == returnId).Select(r => (ReturnStatus?)r.Status).FirstOrDefaultAsync(cancellationToken);
@@ -156,6 +159,15 @@ public sealed class ReturnService(
         var amount = request.Amount.ToString(CultureInfo.InvariantCulture);
         db.OrderEvents.Add(new OrderEvent { OrderId = order.Id, Kind = OrderEventKind.Refunded, Text = amount, ActorUserId = currentUser.UserId });
         await db.SaveChangesAsync(cancellationToken);
+        // The refund stands on its own; a credit note that cannot be issued now is issued by the maintenance job.
+        try
+        {
+            await creditNotes.IssueMissingAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            db.ChangeTracker.Clear();
+        }
         await notifier.NotifyAsync(order.Id, OrderNotice.Refunded, amount, null, cancellationToken);
         return refunded + request.Amount;
     }

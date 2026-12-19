@@ -32,6 +32,10 @@ public sealed class ProductImportService(
 
     private StoreOptions Store => store.Value;
 
+    /// <summary>
+    /// Creates or updates products from a CSV or XLSX file keyed by SKU, all in one transaction: any problem (or
+    /// <paramref name="dryRun"/>) rolls everything back and the report lists each row's problems.
+    /// </summary>
     public async Task<Result<ImportReport>> ProductsAsync(Stream upload, long length, bool dryRun, CancellationToken cancellationToken = default)
     {
         var read = await ReadTableAsync(files, upload, length, cancellationToken);

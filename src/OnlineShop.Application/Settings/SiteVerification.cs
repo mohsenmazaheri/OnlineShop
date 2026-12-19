@@ -13,12 +13,14 @@ public sealed record SiteVerification(string? Google, string? Bing)
     public static SiteVerification None { get; } = new(null, null);
 }
 
+/// <summary>Error codes of the site verification codes (translated by the web app under <c>admin.settingsErrors</c>).</summary>
 public static class SiteVerificationErrors
 {
     public const string GoogleInvalid = "settings.verification_google_invalid";
     public const string BingInvalid = "settings.verification_bing_invalid";
 }
 
+/// <summary>What a Search Console or Bing verification code may look like, and how a pasted one is cleaned.</summary>
 public static partial class SiteVerificationRules
 {
     public const int MaxLength = 100;

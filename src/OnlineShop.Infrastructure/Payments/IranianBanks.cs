@@ -30,7 +30,9 @@ internal static class IranianBanks
         return (long)value + 100_000_000_000_000L;
     }
 
+    /// <summary>Now in Iran's time, for the local date and time fields the banks require.</summary>
     public static DateTimeOffset IranNow(TimeProvider clock) => clock.GetUtcNow().ToOffset(IranOffset);
 
+    /// <summary>A number as the banks expect it in text fields (invariant digits, never the server culture's).</summary>
     public static string Text(long value) => value.ToString(CultureInfo.InvariantCulture);
 }

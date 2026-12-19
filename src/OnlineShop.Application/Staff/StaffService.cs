@@ -23,6 +23,7 @@ public sealed class StaffService(
     IStoreSettings settings,
     TimeProvider clock)
 {
+    /// <summary>The staff members and the open invitations.</summary>
     public async Task<StaffOverview> GetOverviewAsync(CancellationToken cancellationToken = default)
     {
         var members = (await staff.ListStaffAsync(cancellationToken))
@@ -39,6 +40,7 @@ public sealed class StaffService(
         return new StaffOverview(members, invitations);
     }
 
+    /// <summary>Invites an email or mobile number with staff roles; nothing is granted until a matching verified account accepts.</summary>
     public async Task<Result<StaffInvitationView>> InviteAsync(string actorId, InviteStaffRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -79,6 +81,7 @@ public sealed class StaffService(
         return ToView(invitation, now);
     }
 
+    /// <summary>Withdraws an open invitation (audited).</summary>
     public async Task<Result<bool>> RevokeInvitationAsync(string actorId, Guid invitationId, CancellationToken cancellationToken = default)
     {
         var invitation = await db.StaffInvitations.SingleOrDefaultAsync(i => i.Id == invitationId, cancellationToken);
@@ -102,6 +105,7 @@ public sealed class StaffService(
             .ToList();
     }
 
+    /// <summary>Grants the invitation's roles to the signed-in account whose verified email or phone it names.</summary>
     public async Task<Result<bool>> AcceptInvitationAsync(string userId, Guid invitationId, CancellationToken cancellationToken = default)
     {
         var account = await staff.FindAsync(userId);
@@ -122,6 +126,7 @@ public sealed class StaffService(
         return true;
     }
 
+    /// <summary>Replaces a member's staff roles; never on yourself, and the shop always keeps one active Admin.</summary>
     public async Task<Result<bool>> ChangeRolesAsync(string actorId, string userId, ChangeStaffRolesRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -136,6 +141,7 @@ public sealed class StaffService(
         return true;
     }
 
+    /// <summary>Locks a member out and ends their sessions (never yourself or the last active Admin).</summary>
     public async Task<Result<bool>> SuspendAsync(string actorId, string userId, CancellationToken cancellationToken = default)
     {
         var check = await CheckTargetAsync(actorId, userId, losesAdmin: _ => true);
@@ -150,6 +156,7 @@ public sealed class StaffService(
         return true;
     }
 
+    /// <summary>Lets a suspended member sign in again.</summary>
     public async Task<Result<bool>> ReactivateAsync(string actorId, string userId, CancellationToken cancellationToken = default)
     {
         var check = await CheckTargetAsync(actorId, userId, losesAdmin: _ => false);
@@ -177,6 +184,7 @@ public sealed class StaffService(
         return true;
     }
 
+    /// <summary>The latest staff changes (at most 500), newest first.</summary>
     public async Task<IReadOnlyList<StaffAuditView>> GetAuditAsync(int take = 100, CancellationToken cancellationToken = default)
     {
         var entries = await db.StaffAuditEntries.AsNoTracking()

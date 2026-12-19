@@ -4,6 +4,7 @@ using OnlineShop.Domain.Content;
 
 namespace OnlineShop.Application.Content;
 
+/// <summary>Error codes of posts and pages (translated by the web app under <c>admin.contentErrors</c>).</summary>
 public static class ContentErrors
 {
     public const string NotFound = "content.not_found";

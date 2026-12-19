@@ -72,6 +72,10 @@ public sealed partial class PaymentService(
     /// <summary>The address the gateway sends the customer back to.</summary>
     public string ReturnUrl(Guid paymentId) => $"{store.Value.PublicUrl.TrimEnd('/')}/api/v1/payments/{paymentId}/return";
 
+    /// <summary>
+    /// Starts a payment attempt for a pending order still in time, with a gateway offered for its currency (at most
+    /// <see cref="Payment.MaxPerOrder"/> attempts); extends the stock hold and the payment deadline by the session time.
+    /// </summary>
     public async Task<Result<PaymentRedirect>> StartAsync(Guid orderId, StartPaymentRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

@@ -35,9 +35,11 @@ public sealed class ProductReview : BaseEntity
 
     public ReviewStatus Status { get; set; }
 
+    /// <summary>The customer had a paid order of the product when writing (shown as "verified buyer").</summary>
     public bool VerifiedBuyer { get; set; }
 
     public DateTime? ModeratedUtc { get; set; }
 
+    /// <summary>The staff member who approved or rejected it.</summary>
     public string? ModeratedBy { get; set; }
 }

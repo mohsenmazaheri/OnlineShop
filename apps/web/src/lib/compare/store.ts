@@ -6,6 +6,7 @@ export type CompareNotice = { kind: "full" } | { kind: "otherCategory"; entry: C
 
 export type CompareState = { list: CompareEntry[]; notice: CompareNotice };
 
+/** localStorage key of a guest's comparison list. */
 export const storageKey = "os_compare";
 const accountPath = "/api/v1/account/compare";
 

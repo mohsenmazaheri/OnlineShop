@@ -5,8 +5,8 @@ namespace OnlineShop.Domain.Sales;
 /// <summary>
 /// A placed order. Everything the customer saw is copied (snapshot): items, prices, shipping method, tax rate, contact
 /// and address, so later changes to the catalog or the address book never change it. Amounts are in
-/// <see cref="Currency"/> (the base currency until phase 8 lets customers pay in another one at
-/// <see cref="ExchangeRate"/>).
+/// <see cref="Currency"/>: the base currency, or an enabled currency that a payment gateway takes, converted at
+/// <see cref="ExchangeRate"/>.
 /// </summary>
 public class Order : BaseEntity
 {

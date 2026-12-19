@@ -9,6 +9,7 @@ public sealed record ItemName(long ProductNumber, string Name, string? VariantLa
 /// <summary>Names of stock items (products and variants, deleted ones too) in one language, with flat queries.</summary>
 public static class ItemNames
 {
+    /// <summary>The names of these items by item id, read once per kind (never one query per row).</summary>
     public static async Task<Dictionary<Guid, ItemName>> LoadAsync(
         IApplicationDbContext db,
         IReadOnlyCollection<StockItem> items,

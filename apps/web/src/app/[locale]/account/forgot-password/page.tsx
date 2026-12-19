@@ -8,6 +8,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/account/
   return accountMetadata(dict.account.forgotTitle);
 }
 
+/** Asks where to send a reset link; the API answers the same whether or not the address belongs to an account. */
 export default async function ForgotPasswordPage({ params }: PageProps<"/[locale]/account/forgot-password">) {
   const locale = routeLocale((await params).locale);
   const dict = await getDictionary(locale);

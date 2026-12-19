@@ -49,6 +49,7 @@ export function CategoryGrid({ locale, categories, heading, emptyText }: Props) 
   );
 }
 
+/** Placeholder of the same size as the grid while categories stream in (no layout shift). */
 export function CategoryGridSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="grid grid-cols-4 gap-x-2 gap-y-4 md:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] md:gap-x-3">

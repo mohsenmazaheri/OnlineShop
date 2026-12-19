@@ -19,6 +19,7 @@ public sealed class ProductAdminService(IApplicationDbContext db, IOptions<Store
 
     private StoreOptions Store => store.Value;
 
+    /// <summary>One page of products (published or not) for the admin, by group and by name, SKU or number.</summary>
     public async Task<ProductPage> ListAsync(string? search, Guid? groupId, int page, string locale, CancellationToken cancellationToken = default)
     {
         page = Math.Max(1, page);
@@ -68,6 +69,7 @@ public sealed class ProductAdminService(IApplicationDbContext db, IOptions<Store
         return new ProductPage(items, total, page, PageSize);
     }
 
+    /// <summary>Everything the product editor shows: every language, specs, images, videos and variants.</summary>
     public async Task<Result<ProductEditView>> GetAsync(long number, CancellationToken cancellationToken = default)
     {
         var product = await db.Products.AsNoTracking()

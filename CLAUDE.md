@@ -9,7 +9,7 @@ images serve every shop.
 
 **Plan and all recorded decisions: [docs/ROADMAP.md](docs/ROADMAP.md)** (Persian). Read it before starting, work on
 one step at a time, mark the status there when a step is done. Done: phases 0, 2–11: 11a (page performance, Lighthouse CI), 11b (large catalogue), 11c (engine facets), 11d (SEO audit, real 404s) 11d2 (audit warnings: shipping/returns JSON-LD, page 404s), 11e (WCAG 2.2 AA, axe audit) and 11f (OWASP Top 10, ZAP
-baseline); 12a (SQL Server), 12b (MySQL), 12c (backups, updates), 12d (guides); 12e (release 1.0) is ready, the tag is pending. Phase 1 has a "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md)
+baseline); 12a (SQL Server), 12b (MySQL), 12c (backups, updates), 12d (guides); 12e (release 1.0) is ready, the tag is pending. v1.1 (open work: the roadmap section «نسخهٔ ۱.۱»): credit notes done. Phase 1 has a "remaining" list. SEO/marketing design: [docs/SEO-MARKETING.md](docs/SEO-MARKETING.md)
 (acceptance checklist at its end). Security: [docs/SECURITY.md](docs/SECURITY.md) (OWASP Top 10 checklist; keep it current).
 
 Key decisions (details in the roadmap):
@@ -220,6 +220,11 @@ After a model change: a migration **for each provider** + `has-pending-model-cha
   ledger `Return` movements). `ReturnService`: customer requests within `SalesSettings.ReturnDays` of `CompletedUtc`
   (quantities ≤ ordered − non-rejected returns), staff approve/reject/receive (receive restocks), `RefundAsync` records
   refunds (paid orders only, total ≤ order total). Addresses are joined with `joinParts` (never `formatList`: it adds "and").
+  **Credit notes** (`CreditNote`, `credit_notes`, own gapless `Number`): `CreditNoteService.IssueMissingAsync` issues
+  one per refund recorded at or after its order's invoice (amount, `TaxShare` = tax/total of the invoice, seller details
+  of that moment); called after `RefundAsync` saves (a clash never loses the refund) and every minute by
+  `SalesMaintenanceWorker`. Never edit one; a new correction is a new refund. Views `OrderQueries.GetCreditNoteAsync`
+  (`RefundView.CreditNote`), pages `…/credit-notes/[credit]` (account, guest link, admin), `CreditNoteDocument`.
 - **Order currency**: an order is in the base currency or an enabled one that an enabled gateway takes
   (`CheckoutService.CurrenciesAsync`, view `currencies` with their gateways). Priced in base first (discount rules,
   thresholds), then `CheckoutService.Converted`: unit prices via `CurrencyConversion.Convert` (must equal web

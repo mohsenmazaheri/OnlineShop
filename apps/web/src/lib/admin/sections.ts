@@ -65,6 +65,7 @@ export function sectionsByGroup(permissions: readonly string[]): { group: AdminG
   return adminGroups.map((group) => ({ group, sections: visible.filter((s) => s.group === group) })).filter((g) => g.sections.length > 0);
 }
 
+/** Address of an admin page: `/{locale}/admin` plus the section path. */
 export function adminHref(locale: string, path = ""): string {
   return `/${locale}/admin${path}`;
 }

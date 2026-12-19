@@ -88,6 +88,7 @@ public sealed class SaveTaxRequestValidator : AbstractValidator<SaveTaxRequest>
 /// <summary>Shipping methods: the admin defines them; checkout offers the active ones that serve the address's country.</summary>
 public sealed class ShippingMethodService(IApplicationDbContext db, IOptions<StoreOptions> store)
 {
+    /// <summary>Every method (active or not) with its translations, in the shop's order.</summary>
     public async Task<IReadOnlyList<ShippingMethodAdminView>> ListAsync(CancellationToken cancellationToken = default)
     {
         var methods = await db.ShippingMethods.AsNoTracking().Include(m => m.Translations)
@@ -95,6 +96,7 @@ public sealed class ShippingMethodService(IApplicationDbContext db, IOptions<Sto
         return methods.Select(View).ToList();
     }
 
+    /// <summary>Adds a shipping method.</summary>
     public async Task<Result<ShippingMethodAdminView>> CreateAsync(SaveShippingMethodRequest request, CancellationToken cancellationToken = default)
     {
         var method = new ShippingMethod { Name = "" };
@@ -106,6 +108,7 @@ public sealed class ShippingMethodService(IApplicationDbContext db, IOptions<Sto
         return View(method);
     }
 
+    /// <summary>Changes a method; placed orders keep their own copy of its name and cost.</summary>
     public async Task<Result<ShippingMethodAdminView>> UpdateAsync(Guid id, SaveShippingMethodRequest request, CancellationToken cancellationToken = default)
     {
         var method = await db.ShippingMethods.Include(m => m.Translations).FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
@@ -186,6 +189,7 @@ public sealed class TaxSettingsService(IApplicationDbContext db)
             .FirstOrDefaultAsync(cancellationToken)
         ?? new TaxView(0, true);
 
+    /// <summary>Saves the shop's tax rate and whether prices include it; placed orders keep theirs.</summary>
     public async Task<TaxView> SaveAsync(SaveTaxRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

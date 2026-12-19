@@ -26,6 +26,10 @@ public sealed partial class ReviewService(IApplicationDbContext db, IAccountIden
     /// <summary>Whether the text holds something that looks like a web address (reviews are not for advertising).</summary>
     public static bool HasLink(string? text) => text is not null && LinkPattern().IsMatch(text);
 
+    /// <summary>
+    /// Writes or rewrites the customer's review of a published product (back to moderation); needs a confirmed email or
+    /// phone, no links and stays within the hourly limit.
+    /// </summary>
     public async Task<Result<MyReview>> SubmitAsync(string userId, long number, ReviewInput input, string locale, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(input);

@@ -15,6 +15,10 @@ public static class ReturnPaths
         return requested is not null && store.LocaleList.Contains(requested) ? requested : store.DefaultLocale;
     }
 
+    /// <summary>
+    /// <paramref name="returnUrl"/> when it is a local path (no scheme, no <c>//</c> or backslash, no control
+    /// characters, ≤ 2048 characters) starting with one of the store's locales; otherwise the locale's home page.
+    /// </summary>
     public static string Sanitize(string? returnUrl, string locale, StoreOptions store)
     {
         ArgumentNullException.ThrowIfNull(store);

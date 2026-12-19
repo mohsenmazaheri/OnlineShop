@@ -9,6 +9,10 @@ namespace OnlineShop.Application.Catalog.Browse;
 /// <summary>Product listings with filters and facets: category, sub-category and brand pages, and search results.</summary>
 public interface IProductBrowse
 {
+    /// <summary>
+    /// One page of a listing with its facets: filters resolved to ids (unknown ones match nothing), counted by the engine
+    /// or in memory with the same answer.
+    /// </summary>
     Task<Result<BrowseResult>> BrowseAsync(BrowseQuery query, string? locale, CancellationToken cancellationToken = default);
 }
 

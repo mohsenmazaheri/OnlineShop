@@ -7,6 +7,7 @@ namespace OnlineShop.Application.Pricing;
 /// </summary>
 public static class CurrencyConversion
 {
+    /// <summary>The base-currency <paramref name="amount"/> in <paramref name="currency"/>, rounded as shown in the storefront.</summary>
     public static decimal Convert(decimal amount, PublicCurrency currency)
     {
         ArgumentNullException.ThrowIfNull(currency);

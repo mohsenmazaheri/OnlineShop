@@ -2,6 +2,7 @@ using OnlineShop.Domain.Common;
 
 namespace OnlineShop.Domain.Customers;
 
+/// <summary>Where a contact message stands in the staff inbox (staff set it; an answer marks it answered).</summary>
 public enum ContactStatus
 {
     New,

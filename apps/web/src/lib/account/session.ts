@@ -377,6 +377,18 @@ export function getAdminInvoice(number: number, fetchImpl: typeof fetch = fetch)
   return getForUser<InvoiceView>(`/api/v1/admin/orders/${number}/invoice`, fetchImpl);
 }
 
+export type CreditNoteView = components["schemas"]["CreditNoteView"];
+
+/** A credit note of one of the customer's orders, or null (no such credit note on it, not theirs, no session). */
+export function getMyCreditNote(number: number, credit: number, fetchImpl: typeof fetch = fetch): Promise<CreditNoteView | null> {
+  return getForUser<CreditNoteView>(`/api/v1/account/orders/${number}/credit-notes/${credit}`, fetchImpl);
+}
+
+/** A credit note of an order for staff (orders.view), or null. */
+export function getAdminCreditNote(number: number, credit: number, fetchImpl: typeof fetch = fetch): Promise<CreditNoteView | null> {
+  return getForUser<CreditNoteView>(`/api/v1/admin/orders/${number}/credit-notes/${credit}`, fetchImpl);
+}
+
 /** The seller's invoice details and the return period (settings.manage), or null. */
 export function getSalesSettings(fetchImpl: typeof fetch = fetch): Promise<SalesSettings | null> {
   return getForUser<SalesSettings>("/api/v1/admin/shipping/sales", fetchImpl);

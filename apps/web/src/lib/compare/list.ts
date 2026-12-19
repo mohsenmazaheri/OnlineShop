@@ -1,5 +1,6 @@
 /** The comparison list's rules, without React or storage (the store and the components use these). */
 
+/** Products on one comparison (API ProductComparisonService.MaxProducts). */
 export const maxCompare = 4;
 
 /** A product on the list: its public number and category slug ("" when not known, e.g. loaded from the account). */
@@ -20,6 +21,7 @@ export function addEntry(list: readonly CompareEntry[], entry: CompareEntry): Ad
   return { kind: "added", list: [...list, entry] };
 }
 
+/** The list without the product. */
 export function removeEntry(list: readonly CompareEntry[], number: number): CompareEntry[] {
   return list.filter((e) => e.n !== number);
 }
@@ -40,6 +42,7 @@ export function mergeLists(account: readonly number[], guest: readonly CompareEn
 /** What the browser keeps: the list, and whether it belongs to a signed-in account (cleared once signed out). */
 export type StoredCompare = { list: CompareEntry[]; account: boolean };
 
+/** The stored guest list, keeping only valid entries up to the limit; an empty list for anything unreadable. */
 export function parseStored(text: string | null): StoredCompare {
   try {
     const value = JSON.parse(text ?? "") as Partial<StoredCompare>;

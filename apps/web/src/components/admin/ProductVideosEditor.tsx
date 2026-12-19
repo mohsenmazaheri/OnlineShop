@@ -16,6 +16,7 @@ import { moveImage } from "./ProductImagesEditor";
 export type ProductVideoView = components["schemas"]["ProductVideoView"];
 type Texts = Dictionary["admin"];
 
+/** Videos per product (API CatalogVideoService.MaxVideosPerProduct). */
 export const maxVideos = 3;
 
 /** "1:05" or "1:02:03" for a duration in seconds. */

@@ -14,6 +14,7 @@ public sealed record CheckoutTotals(decimal Subtotal, decimal Discount, decimal 
 /// </summary>
 public static class CheckoutPricing
 {
+    /// <summary>Rounds an amount to the currency's decimals, half away from zero (as the storefront does).</summary>
     public static decimal Round(decimal amount, int decimals) => Math.Round(amount, decimals, MidpointRounding.AwayFromZero);
 
     /// <summary>Currencies written without minor units unless the shop set them up otherwise (rial, toman, yen, won).</summary>

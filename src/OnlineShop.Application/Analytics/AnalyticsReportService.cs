@@ -7,6 +7,7 @@ using OnlineShop.Domain.Analytics;
 
 namespace OnlineShop.Application.Analytics;
 
+/// <summary>Error codes of the analytics reports (translated by the web app under <c>admin.analyticsErrors</c>).</summary>
 public static class AnalyticsErrors
 {
     public const string RangeInvalid = "analytics.range_invalid";

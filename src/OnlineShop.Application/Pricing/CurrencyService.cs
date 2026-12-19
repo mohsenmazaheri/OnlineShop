@@ -17,6 +17,7 @@ public sealed class CurrencyService(
 {
     private string BaseCode => store.Value.Currency;
 
+    /// <summary>The base currency and the enabled currencies with a rate, plus each language's default, for the storefront.</summary>
     public async Task<CurrencySettings> GetPublicAsync(CancellationToken cancellationToken = default)
     {
         var currencies = await db.Currencies.AsNoTracking()
@@ -42,6 +43,7 @@ public sealed class CurrencyService(
         return new CurrencySettings(BaseCode, currencies, localeDefaults);
     }
 
+    /// <summary>Every currency (enabled or not) and each language's default, for the admin.</summary>
     public async Task<CurrencyAdminOverview> GetAdminAsync(CancellationToken cancellationToken = default)
     {
         var currencies = await db.Currencies.AsNoTracking()
@@ -58,6 +60,7 @@ public sealed class CurrencyService(
             rates.Name);
     }
 
+    /// <summary>Adds a display currency; its code must be new.</summary>
     public async Task<Result<CurrencyView>> CreateAsync(SaveCurrencyRequest request, CancellationToken cancellationToken = default)
     {
         var code = CurrencyCodes.Normalize(request.Code);
@@ -74,6 +77,7 @@ public sealed class CurrencyService(
         return View(currency);
     }
 
+    /// <summary>Changes a currency's symbol, rounding, rate and switches.</summary>
     public async Task<Result<CurrencyView>> UpdateAsync(string code, SaveCurrencyRequest request, CancellationToken cancellationToken = default)
     {
         code = CurrencyCodes.Normalize(code);
@@ -92,6 +96,7 @@ public sealed class CurrencyService(
         return View(currency);
     }
 
+    /// <summary>Sets the currency a language starts with: the base currency or an enabled one, for a language the shop offers.</summary>
     public async Task<Result<LocaleCurrencyView>> SetLocaleDefaultAsync(string locale, SetLocaleCurrencyRequest request, CancellationToken cancellationToken = default)
     {
         if (!store.Value.LocaleList.Contains(locale, StringComparer.Ordinal))

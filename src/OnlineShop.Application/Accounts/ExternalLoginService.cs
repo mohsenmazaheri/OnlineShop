@@ -18,6 +18,10 @@ public sealed class ExternalLoginService(
     ISmsCapability sms,
     IStoreSettings settings)
 {
+    /// <summary>
+    /// Signs in with a provider: the linked account, else the account with the same verified email (linked now), else a
+    /// new account (only while email sign-up is on). Two-step sign-in still applies.
+    /// </summary>
     public async Task<Result<ExternalSignInResult>> SignInAsync(ExternalLoginInfo info, string? locale, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(info);

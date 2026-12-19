@@ -20,6 +20,7 @@ public sealed class Supplier : BaseEntity
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>Where a purchase receipt stands: only a posted one has touched the stock.</summary>
 public enum PurchaseReceiptStatus
 {
     /// <summary>Being written: lines can change; the stock is not touched yet.</summary>

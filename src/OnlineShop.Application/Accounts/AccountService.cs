@@ -192,6 +192,7 @@ public sealed class AccountService(
 
     public async Task<Result<CurrentUser>> GetCurrentAsync(string userId) => await CurrentUserOrNotFound(userId);
 
+    /// <summary>Confirms the email from the emailed link; an invalid or expired link answers <c>account.invalid_token</c>.</summary>
     public async Task<Result<bool>> ConfirmEmailAsync(ConfirmEmailRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -200,6 +201,7 @@ public sealed class AccountService(
             : AppError.Validation(AccountErrors.InvalidToken, "The confirmation link is invalid or has expired.");
     }
 
+    /// <summary>Emails a new confirmation link to the signed-in user (nothing to do when already confirmed).</summary>
     public async Task<Result<bool>> ResendConfirmationAsync(string userId, CancellationToken cancellationToken = default)
     {
         var user = await identity.FindAsync(userId);
@@ -230,6 +232,7 @@ public sealed class AccountService(
         await emailSender.SendAsync(message, cancellationToken);
     }
 
+    /// <summary>Sets the new password from the emailed link, which also confirms the email.</summary>
     public async Task<Result<bool>> ResetPasswordAsync(ResetPasswordRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);

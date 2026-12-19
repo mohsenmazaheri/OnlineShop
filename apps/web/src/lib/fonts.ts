@@ -27,6 +27,7 @@ export const vazirmatn = localFont({
   declarations: [{ prop: "unicode-range", value: "U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F" }],
 });
 
+/** Latin text in every language. */
 export const inter = localFont({
   src: "../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
   weight: "100 900",
@@ -36,6 +37,7 @@ export const inter = localFont({
   adjustFontFallback: "Arial",
 });
 
+/** Armenian letters (hy pages). */
 export const armenian = localFont({
   src: "../../node_modules/@fontsource-variable/noto-sans-armenian/files/noto-sans-armenian-armenian-wght-normal.woff2",
   weight: "100 900",

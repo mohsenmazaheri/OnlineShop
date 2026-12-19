@@ -100,6 +100,7 @@ public sealed record ProductDetail(
     int RatingCount,
     DateTime? SaleEndsUtc);
 
+/// <summary>The storefront's reads of products (cards and the product page); only published products.</summary>
 public interface IProductQueries
 {
     /// <summary>Published products for a list, named in <paramref name="locale"/> (default language as fallback).</summary>
@@ -118,6 +119,7 @@ public interface IProductQueries
     Task<Result<string>> GetSlugAsync(long number, string locale, CancellationToken cancellationToken = default);
 }
 
+/// <summary>EF Core implementation of <see cref="IProductQueries"/>; price and stock always come from the database.</summary>
 public sealed class ProductQueries(IApplicationDbContext db) : IProductQueries
 {
     public const string NotFoundCode = "product.not_found";

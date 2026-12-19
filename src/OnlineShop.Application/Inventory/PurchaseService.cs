@@ -20,8 +20,10 @@ public sealed class PurchaseService(
     IStaffIdentity staff,
     IOptions<StoreOptions> store)
 {
+    /// <summary>The receipt's reference on its ledger lines ("PR-12").</summary>
     public static string Reference(int number) => $"PR-{number}";
 
+    /// <summary>Receipts, newest first, optionally of one status.</summary>
     public async Task<IReadOnlyList<ReceiptSummary>> ListAsync(PurchaseReceiptStatus? status, CancellationToken cancellationToken = default)
     {
         var query = db.PurchaseReceipts.AsNoTracking();
@@ -32,6 +34,7 @@ public sealed class PurchaseService(
         return receipts.Select(r => Summary(r, suppliers, warehouses)).ToList();
     }
 
+    /// <summary>One receipt with its lines named in <paramref name="locale"/>.</summary>
     public async Task<Result<ReceiptView>> GetAsync(int number, string? locale, CancellationToken cancellationToken = default)
     {
         var receipt = await db.PurchaseReceipts.AsNoTracking().Include(r => r.Lines).SingleOrDefaultAsync(r => r.Number == number, cancellationToken);

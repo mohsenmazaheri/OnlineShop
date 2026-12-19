@@ -21,6 +21,8 @@ public static class OrderEndpoints
     private static IResult Invoice(InvoiceView? view) =>
         view is null ? ResultExtensions.ToProblem(AppError.NotFound(OrderErrors.NoInvoice, "No invoice (the order is not paid, or not yours).")) : TypedResults.Ok(view);
 
+    private static IResult CreditNote(CreditNoteView? view) => view is null ? NotFound() : TypedResults.Ok(view);
+
     private static async Task<IResult> RequestReturnAsync(Guid? orderId, RequestReturnRequest request, ReturnService returns, CancellationToken ct) =>
         orderId is { } id ? (await returns.RequestAsync(id, request, ct)).ToHttpResult() : NotFound();
 
@@ -46,6 +48,10 @@ public static class OrderEndpoints
                 Invoice(await orders.GetInvoiceAsync(number, user.GetUserId(), null, staff: false, ct)))
             .WithName("GetMyInvoice").WithSummary("The invoice of one of the customer's paid orders (a printable page in the shop).")
             .Produces<InvoiceView>().ProducesProblem(StatusCodes.Status404NotFound);
+        mine.MapGet("/{number:long}/credit-notes/{credit:long}", async (long number, long credit, ClaimsPrincipal user, OrderQueries orders, CancellationToken ct) =>
+                CreditNote(await orders.GetCreditNoteAsync(number, credit, user.GetUserId(), null, staff: false, ct)))
+            .WithName("GetMyCreditNote").WithSummary("A credit note (money paid back) of one of the customer's orders.")
+            .Produces<CreditNoteView>().ProducesProblem(StatusCodes.Status404NotFound);
         mine.MapPost("/{number:long}/returns", async (long number, RequestReturnRequest request, ClaimsPrincipal user, OrderQueries orders, ReturnService returns, CancellationToken ct) =>
                 await RequestReturnAsync(await orders.FindIdAsync(number, user.GetUserId(), null, ct), request, returns, ct))
             .Validate<RequestReturnRequest>()
@@ -69,6 +75,11 @@ public static class OrderEndpoints
             .WithTags("Orders")
             .WithName("GetInvoiceByLink").WithSummary("The invoice of a paid order through its signed link.")
             .Produces<InvoiceView>().ProducesProblem(StatusCodes.Status404NotFound);
+        app.MapGet("/api/v1/orders/{number:long}/credit-notes/{credit:long}", async (long number, long credit, string? key, OrderQueries orders, CancellationToken ct) =>
+                CreditNote(await orders.GetCreditNoteAsync(number, credit, null, key ?? "", staff: false, ct)))
+            .WithTags("Orders")
+            .WithName("GetCreditNoteByLink").WithSummary("A credit note of an order through the order's signed link.")
+            .Produces<CreditNoteView>().ProducesProblem(StatusCodes.Status404NotFound);
         app.MapPost("/api/v1/orders/{number:long}/returns", async (long number, string? key, RequestReturnRequest request, OrderQueries orders, ReturnService returns, CancellationToken ct) =>
                 await RequestReturnAsync(await orders.FindIdAsync(number, null, key, ct), request, returns, ct))
             .WithTags("Orders")
@@ -97,6 +108,10 @@ public static class OrderEndpoints
                 Invoice(await orders.GetInvoiceAsync(number, null, null, staff: true, ct)))
             .WithName("GetInvoice").WithSummary("The invoice of a paid order.")
             .Produces<InvoiceView>().ProducesProblem(StatusCodes.Status404NotFound);
+        admin.MapGet("/{number:long}/credit-notes/{credit:long}", async (long number, long credit, OrderQueries orders, CancellationToken ct) =>
+                CreditNote(await orders.GetCreditNoteAsync(number, credit, null, null, staff: true, ct)))
+            .WithName("GetCreditNote").WithSummary("A credit note (money paid back) of an order.")
+            .Produces<CreditNoteView>().ProducesProblem(StatusCodes.Status404NotFound);
 
         var manage = admin.MapGroup("/{number:long}").RequireAuthorization(Permissions.Policy(Permissions.OrdersManage));
         // Sending orders out and taking returned parcels in: warehouse work, its own permission.

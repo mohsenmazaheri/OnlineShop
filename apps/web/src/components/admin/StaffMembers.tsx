@@ -14,9 +14,9 @@ import { RoleCheckboxes, roleName } from "./RoleCheckboxes";
 type Member = components["schemas"]["StaffMember"];
 type Texts = Dictionary["admin"];
 
-/** Team members with their roles and status; actions for everyone except the signed-in administrator. */
 type Props = { locale: string; texts: Texts; members: readonly Member[]; currentUserId: string };
 
+/** Team members with their roles and status; actions for everyone except the signed-in administrator. */
 export function StaffMembers({ locale, texts, members, currentUserId }: Props) {
   const router = useRouter();
   const { busy, submit, formError } = useApiForm(texts.errors);

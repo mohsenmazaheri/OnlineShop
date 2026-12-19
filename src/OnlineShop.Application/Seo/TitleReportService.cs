@@ -23,6 +23,10 @@ public sealed class TitleReportService(IApplicationDbContext db, IStoreSettings 
 
     public const int MaxItems = 100;
 
+    /// <summary>
+    /// Published products whose search-result title, with the shop name appended, is longer than <see cref="Limit"/>
+    /// characters, per indexed language.
+    /// </summary>
     public async Task<LongTitleReport> LongTitlesAsync(CancellationToken cancellationToken = default)
     {
         var options = store.Value;

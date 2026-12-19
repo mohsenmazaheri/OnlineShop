@@ -9,6 +9,7 @@ export type ReportGrouping = "Month" | "Day";
 /** The filters a report reads (empty: the API's default). */
 export type ReportFilters = { from: string; to: string; asOf: string; accountId: string; groupBy: ReportGrouping | "" };
 
+/** True for a report the pages know (guards the dynamic route segment). */
 export function isReportKind(value: unknown): value is ReportKind {
   return typeof value === "string" && (reportKinds as readonly string[]).includes(value);
 }

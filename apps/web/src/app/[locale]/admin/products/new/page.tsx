@@ -29,6 +29,7 @@ async function NewProduct({ locale, texts }: { locale: Locale; texts: Dictionary
   );
 }
 
+/** Creates a product (catalog.manage); the editor gets the catalogue tree, specs and brands to choose from. */
 export default async function NewProductPage({ params }: PageProps<"/[locale]/admin/products/new">) {
   const locale = routeLocale((await params).locale);
   const dict = await getDictionary(locale);

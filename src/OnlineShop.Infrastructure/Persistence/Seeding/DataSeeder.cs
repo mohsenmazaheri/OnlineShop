@@ -29,6 +29,7 @@ public sealed partial class DataSeeder(
 
     private readonly SeedOptions _options = options.Value;
 
+    /// <summary>Runs at every start; each step only adds what is missing, so a later start changes nothing the admin set.</summary>
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
         if (_options.MigrateOnStartup)

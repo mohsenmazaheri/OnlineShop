@@ -47,4 +47,5 @@ export function PeriodForm({ texts, from, to, children }: { texts: Texts; from?:
   );
 }
 
+/** The period form's input style, for extra selects a report adds inside {@link PeriodForm}. */
 export const periodSelect = input;

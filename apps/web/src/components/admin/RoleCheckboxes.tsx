@@ -4,6 +4,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 export const staffRoles = ["Admin", "Manager", "Warehouse", "Accountant"] as const;
 export type StaffRole = (typeof staffRoles)[number];
 
+/** The translated name of a staff role; the role key itself when the dictionary has none. */
 export function roleName(texts: Dictionary["admin"], role: string): string {
   return (texts.roles as Record<string, string>)[role] ?? role;
 }

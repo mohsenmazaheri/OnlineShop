@@ -40,11 +40,13 @@ public enum ImageFormat
     Gif,
 }
 
+/// <summary>Recognises an uploaded image by its first bytes (never by its name or declared type).</summary>
 public static class ImageSignatures
 {
     /// <summary>Bytes needed to recognise every accepted format.</summary>
     public const int HeaderLength = 12;
 
+    /// <summary>JPEG, PNG, WebP or GIF by their magic bytes; anything else is unknown (and refused).</summary>
     public static ImageFormat Detect(ReadOnlySpan<byte> header)
     {
         if (header.Length >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)
@@ -74,12 +76,14 @@ public sealed record StoredVideo(string Key, string Url, long SizeBytes, double?
 /// <summary>Decodes an image and re-encodes it as WebP in each size (stripping metadata); errors carry media.* codes.</summary>
 public interface IImageProcessor
 {
+    /// <summary>Re-encodes the image in every size; refuses images above <paramref name="maxPixels"/> before decoding them fully.</summary>
     Common.Result<ProcessedImage> Process(Stream image, long maxPixels);
 }
 
 /// <summary>Where uploaded files live (local disk; an S3-compatible store can implement the same interface).</summary>
 public interface IFileStorage
 {
+    /// <summary>Writes a small file (an image size) at <paramref name="path"/>.</summary>
     Task SaveAsync(string path, byte[] content, CancellationToken cancellationToken = default);
 
     /// <summary>Writes a large file (a video) without holding it in memory.</summary>
@@ -100,11 +104,13 @@ public static partial class MediaUrls
 
     public const string Prefix = "/api/v1/media/";
 
+    /// <summary>The address of one stored size of an image.</summary>
     public static string For(string key, int size) => $"{Prefix}{key}/{size}.webp";
 
     /// <summary>A product video is stored as it was uploaded (MP4, checked, not re-encoded).</summary>
     public const string VideoFile = "video.mp4";
 
+    /// <summary>The address of a stored video.</summary>
     public static string Video(string key) => $"{Prefix}{key}/{VideoFile}";
 
     /// <summary>The content type a stored file is served with.</summary>

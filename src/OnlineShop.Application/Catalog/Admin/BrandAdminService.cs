@@ -18,6 +18,7 @@ public sealed class BrandAdminService(IApplicationDbContext db, MediaService med
 
     private StoreOptions Store => store.Value;
 
+    /// <summary>Every brand with all its translations and how many products use it.</summary>
     public async Task<BrandList> ListAsync(CancellationToken cancellationToken = default)
     {
         var brands = await db.Brands.AsNoTracking().ToListAsync(cancellationToken);
@@ -34,6 +35,7 @@ public sealed class BrandAdminService(IApplicationDbContext db, MediaService med
         return new BrandList(Store.DefaultLocale, Store.LocaleList, views);
     }
 
+    /// <summary>Adds a brand; its slug comes from the default-language name and must be free.</summary>
     public async Task<Result<BrandView>> CreateAsync(SaveBrandRequest request, CancellationToken cancellationToken = default)
     {
         var brand = new Brand { Name = "" };
@@ -45,6 +47,7 @@ public sealed class BrandAdminService(IApplicationDbContext db, MediaService med
         return View(brand, 0);
     }
 
+    /// <summary>Renames a brand; changed addresses get a 301 from the old ones.</summary>
     public async Task<Result<BrandView>> UpdateAsync(Guid id, SaveBrandRequest request, CancellationToken cancellationToken = default)
     {
         var brand = await db.Brands.SingleOrDefaultAsync(b => b.Id == id, cancellationToken);
@@ -57,6 +60,7 @@ public sealed class BrandAdminService(IApplicationDbContext db, MediaService med
         return View(brand, await db.Products.CountAsync(p => p.BrandId == id, cancellationToken));
     }
 
+    /// <summary>Deletes a brand no product uses (<c>catalog.has_products</c> otherwise) and its logo file.</summary>
     public async Task<Result<bool>> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var brand = await db.Brands.SingleOrDefaultAsync(b => b.Id == id, cancellationToken);
@@ -90,6 +94,7 @@ public sealed class BrandAdminService(IApplicationDbContext db, MediaService med
         return brand.LogoUrl;
     }
 
+    /// <summary>Drops the logo and deletes its stored files after saving.</summary>
     public async Task<Result<bool>> RemoveLogoAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var brand = await db.Brands.SingleOrDefaultAsync(b => b.Id == id, cancellationToken);

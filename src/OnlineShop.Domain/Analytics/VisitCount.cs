@@ -22,6 +22,7 @@ public sealed class VisitCount
     public long Visits { get; set; }
 }
 
+/// <summary>The values of <see cref="VisitCount.Kind"/>.</summary>
 public static class VisitKinds
 {
     public const string Page = "page";

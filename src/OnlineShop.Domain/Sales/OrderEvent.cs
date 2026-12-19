@@ -2,6 +2,7 @@ using OnlineShop.Domain.Common;
 
 namespace OnlineShop.Domain.Sales;
 
+/// <summary>What an order history entry records (the customer sees the entries that are not internal).</summary>
 public enum OrderEventKind
 {
     /// <summary>The customer placed the order.</summary>
@@ -60,5 +61,6 @@ public sealed class OrderEvent : BaseEntity
 
     public string? ActorUserId { get; set; }
 
+    /// <summary>Shown to staff only (staff notes); public entries are shown to the customer too.</summary>
     public bool IsInternal { get; set; }
 }

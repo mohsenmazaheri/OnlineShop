@@ -28,6 +28,7 @@ public sealed class CompareListService(IApplicationDbContext db, TimeProvider cl
 {
     public const string TooManyCode = "account.compare_too_many";
 
+    /// <summary>The customer's saved comparison, in their order (products no longer published are left out).</summary>
     public async Task<CompareListView> GetAsync(string userId, CancellationToken cancellationToken = default)
     {
         var numbers = await db.CompareItems.AsNoTracking()

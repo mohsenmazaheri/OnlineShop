@@ -49,6 +49,7 @@ public sealed partial class WishlistAlertService(
 
     private StoreOptions Store => store.Value;
 
+    /// <summary>Whether the customer gets wishlist alerts, and whether they could (a confirmed email is needed).</summary>
     public async Task<WishlistAlertView> GetAsync(string userId, CancellationToken cancellationToken = default)
     {
         var user = await identity.FindAsync(userId);
@@ -56,6 +57,7 @@ public sealed partial class WishlistAlertService(
         return new WishlistAlertView(on, user is { EmailConfirmed: true, Email: not null });
     }
 
+    /// <summary>Turns the alerts on (only with a confirmed email) or off.</summary>
     public async Task<Result<WishlistAlertView>> SetAsync(string userId, WishlistAlertRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

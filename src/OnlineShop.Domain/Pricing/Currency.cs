@@ -5,8 +5,8 @@ namespace OnlineShop.Domain.Pricing;
 /// <summary>
 /// A currency the storefront can show prices in. Prices are stored in the shop's base currency
 /// (<c>Store:Currency</c>); <see cref="Rate"/> converts them for display, then the result is rounded to
-/// <see cref="RoundingStep"/>. Which currencies a customer can actually pay in is decided by the payment gateways
-/// (phase 8).
+/// <see cref="RoundingStep"/>. A customer can pay in it only when an enabled payment gateway takes it (otherwise
+/// orders are in the base currency).
 /// </summary>
 public sealed class Currency : BaseEntity
 {

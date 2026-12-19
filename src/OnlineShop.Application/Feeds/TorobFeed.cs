@@ -39,6 +39,7 @@ public sealed class TorobFeed(IFeedCatalog catalog, FeedMarkets markets, ITorobT
 
     public FeedKind Kind => FeedKind.Api;
 
+    /// <summary>Answers Torob's API v3 request; only with a valid signed token for this shop's host (401 otherwise).</summary>
     public async Task<FeedResult> RespondAsync(FeedRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

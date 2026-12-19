@@ -24,6 +24,10 @@ using OnlineShop.Infrastructure.Identity;
 
 namespace OnlineShop.Infrastructure.Persistence;
 
+/// <summary>
+/// The one EF Core context: Identity tables, every Application entity and the Data Protection keys. The model is
+/// written for PostgreSQL; <see cref="SqlServerModel"/> and <see cref="MySqlModel"/> adapt it on the other providers.
+/// </summary>
 public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<AppUser>(options), IApplicationDbContext, IDataProtectionKeyContext
 {
@@ -60,6 +64,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ReturnRequest> ReturnRequests => Set<ReturnRequest>();
     public DbSet<ReturnLine> ReturnLines => Set<ReturnLine>();
     public DbSet<Refund> Refunds => Set<Refund>();
+
+    public DbSet<CreditNote> CreditNotes => Set<CreditNote>();
 
     public DbSet<Payment> Payments => Set<Payment>();
 
@@ -1128,6 +1134,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.HasOne<ReturnRequest>().WithMany().HasForeignKey(x => x.ReturnRequestId).OnDelete(DeleteBehavior.SetNull);
             e.Property(x => x.GatewayReference).HasMaxLength(200);
             e.HasOne<Payment>().WithMany().HasForeignKey(x => x.PaymentId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<CreditNote>(e =>
+        {
+            e.ToTable("credit_notes");
+            e.HasIndex(x => x.Number).IsUnique();
+            // One credit note per refund (a second issuer finds it taken).
+            e.HasIndex(x => x.RefundId).IsUnique();
+            e.HasIndex(x => x.OrderId);
+            e.Property(x => x.SellerName).HasMaxLength(200);
+            e.Property(x => x.SellerAddress).HasMaxLength(500);
+            e.Property(x => x.SellerTaxNumber).HasMaxLength(100);
+            // Financial records: never deleted with what they document.
+            e.HasOne<Order>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Invoice>().WithMany().HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Refund>().WithMany().HasForeignKey(x => x.RefundId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<LedgerAccount>(e =>
         {

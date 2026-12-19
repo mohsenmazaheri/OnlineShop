@@ -77,6 +77,16 @@ public sealed class ReturnApiTests(CatalogAdminApiTests.AdminFactory factory) : 
         var after = await ReadAsync<OrderView>(await guest.GetAsync($"{orderUrl}?key={key}"));
         Assert.Equal((100m, 100m, ReturnStatus.Received), (after.RefundedTotal, after.Refundable, after.Returns[0].Status));
         Assert.Null(after.Refunds[0].Note);
+
+        // The refund got a credit note: the guest through the link, staff, nobody without the key.
+        var credit = Assert.IsType<long>(after.Refunds[0].CreditNote);
+        var note = await ReadAsync<CreditNoteView>(await guest.GetAsync($"{orderUrl}/credit-notes/{credit}?key={key}"));
+        Assert.Equal((invoice.Number, 100m, "Sara Trading", (long?)request.Number), (note.InvoiceNumber, note.Amount, note.SellerName, note.ReturnNumber));
+        Assert.Equal((1, 100m), (Assert.Single(note.Lines).Quantity, note.Lines[0].LineTotal));
+        Assert.Equal(note.Number, (await ReadAsync<CreditNoteView>(await admin.GetAsync($"/api/v1/admin/orders/{placed.Number}/credit-notes/{credit}"))).Number);
+        Assert.Equal(HttpStatusCode.NotFound, (await guest.GetAsync($"{orderUrl}/credit-notes/{credit}?key=x")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/v1/admin/orders/{placed.Number}/credit-notes/{credit + 1000}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync($"/api/v1/account/orders/{placed.Number}/credit-notes/{credit}")).StatusCode);
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         Assert.Equal(4, await db.Products.Where(p => p.PublicNumber == product.Number).Select(p => p.Stock).SingleAsync());

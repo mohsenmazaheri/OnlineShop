@@ -2,6 +2,7 @@ using OnlineShop.Domain.Common;
 
 namespace OnlineShop.Domain.Audit;
 
+/// <summary>What happened to the audited row (a soft delete counts as <see cref="Deleted"/>).</summary>
 public enum AuditAction
 {
     Created,

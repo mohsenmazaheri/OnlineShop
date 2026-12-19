@@ -53,6 +53,7 @@ export type Branding = {
   heroImageUrl: string | null;
 };
 
+/** The look before the admin changes anything, also used when the API is unreachable. */
 export const defaultBranding: Branding = { primaryColor: "#0f766e", corners: "Soft", font: "Vazirmatn", homeLayout: "Classic", logoUrl: null, heroImageUrl: null };
 
 /** Validates API branding: anything unknown falls back to the default (the colour ends up in CSS, so it must be #rrggbb). */

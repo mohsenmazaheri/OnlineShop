@@ -18,6 +18,10 @@ public sealed class PaymentOptions
     public TestGatewayOptions Test { get; set; } = new();
 }
 
+/// <summary>
+/// The built-in test gateway (<c>Payments:Test</c>): a fake bank page for trying checkout; only offered when enabled
+/// and the shop runs locally in Development.
+/// </summary>
 public sealed class TestGatewayOptions
 {
     public bool Enabled { get; set; }
@@ -32,6 +36,7 @@ public static class PaymentErrors
     public const string GatewayFailed = "payment.gateway_failed";
 }
 
+/// <summary>How the browser goes to the gateway's page.</summary>
 public enum PaymentRedirectMethod
 {
     Get,
@@ -62,6 +67,7 @@ public sealed record GatewayStartResult(string? Reference, PaymentRedirect? Redi
 /// <summary>What a gateway needs to confirm a payment: the attempt and the fields it sent back with the customer.</summary>
 public sealed record GatewayVerifyRequest(Guid PaymentId, string? Reference, decimal Amount, string Currency, IReadOnlyDictionary<string, string> Callback);
 
+/// <summary>What the gateway said when asked to confirm a payment.</summary>
 public enum GatewayOutcome
 {
     /// <summary>The gateway confirmed the money for this amount.</summary>
@@ -96,10 +102,16 @@ public interface IPaymentGateway
     /// <summary>Configured (credentials present) and switched on.</summary>
     bool IsEnabled { get; }
 
+    /// <summary>Whether the gateway can take payments in this currency (orders in others never offer it).</summary>
     bool Supports(string currency);
 
+    /// <summary>Registers the payment with the gateway; no money moves yet.</summary>
     Task<GatewayStartResult> StartAsync(GatewayStartRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Asks the gateway, on the server, whether the money arrived for this amount and currency, and confirms it. Never
+    /// trusts the fields the browser brought back on their own.
+    /// </summary>
     Task<GatewayVerifyResult> VerifyAsync(GatewayVerifyRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>The gateway can pay money back through its API (otherwise staff refund by hand).</summary>
@@ -115,6 +127,7 @@ public interface IPaymentGateway
 /// <param name="TransactionId">The gateway's id of the confirmed payment (PaymentIntent, capture …).</param>
 public sealed record GatewayRefundRequest(Guid PaymentId, string IdempotencyKey, string? TransactionId, string? Reference, decimal Amount, string Currency);
 
+/// <summary>What the gateway said to a refund.</summary>
 public enum RefundOutcome
 {
     /// <summary>The money goes back.</summary>

@@ -7,15 +7,18 @@ export const themePreferences = ["system", "light", "dark"] as const;
 export type ThemePreference = (typeof themePreferences)[number];
 export type Theme = "light" | "dark";
 
+/** localStorage key of the visitor's theme choice. */
 export const themeStorageKey = "theme";
 
 /** Browser chrome colour (meta theme-color) per theme; matches --surface in globals.css. */
 export const themeColors: Record<Theme, string> = { light: "#ffffff", dark: "#1c1c22" };
 
+/** A stored preference, "system" for anything unknown. */
 export function parsePreference(value: string | null | undefined): ThemePreference {
   return themePreferences.includes(value as ThemePreference) ? (value as ThemePreference) : "system";
 }
 
+/** The theme to show: the system's for "system", else the chosen one. */
 export function resolveTheme(preference: ThemePreference, systemPrefersDark: boolean): Theme {
   if (preference === "system") return systemPrefersDark ? "dark" : "light";
   return preference;

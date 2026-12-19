@@ -7,6 +7,7 @@ namespace OnlineShop.Application.Inventory;
 /// <summary>The shop's suppliers. One with purchase receipts is never deleted (the receipts point at it), only deactivated.</summary>
 public sealed class SupplierService(IApplicationDbContext db)
 {
+    /// <summary>Suppliers, active ones first, with their receipt counts.</summary>
     public async Task<IReadOnlyList<SupplierView>> ListAsync(CancellationToken cancellationToken = default)
     {
         var receipts = await db.PurchaseReceipts.AsNoTracking()
@@ -38,6 +39,7 @@ public sealed class SupplierService(IApplicationDbContext db)
         return View(supplier, await db.PurchaseReceipts.CountAsync(r => r.SupplierId == id, cancellationToken));
     }
 
+    /// <summary>Deletes a supplier without receipts; one with receipts is deactivated instead (<c>inventory.supplier_used</c>).</summary>
     public async Task<Result<bool>> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var supplier = await db.Suppliers.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);

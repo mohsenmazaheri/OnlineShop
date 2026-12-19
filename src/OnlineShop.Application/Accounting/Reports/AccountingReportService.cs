@@ -36,6 +36,7 @@ public sealed class AccountingReportService(IApplicationDbContext db, IOptions<S
 
     private static AppError PeriodInvalid() => AppError.Validation(AccountingErrors.PeriodInvalid, "Choose a period that starts before it ends (at most ten years).");
 
+    /// <summary>Income and expenses of the period (posted lines only); the period's months follow the locale's calendar.</summary>
     public async Task<Result<ProfitAndLoss>> ProfitAndLossAsync(ReportQuery query, string? locale = null, CancellationToken cancellationToken = default)
     {
         if (Period(query, locale) is not { } period)
@@ -50,6 +51,10 @@ public sealed class AccountingReportService(IApplicationDbContext db, IOptions<S
         return new ProfitAndLoss(period.From, period.To, Currency, income, totalIncome, expenses, totalExpenses, cogs, totalIncome - cogs, totalIncome - totalExpenses);
     }
 
+    /// <summary>
+    /// Balances of assets, liabilities and equity at the end of <paramref name="asOf"/> (today by default); the profit
+    /// not yet closed into equity is shown as its own line, so the two sides agree.
+    /// </summary>
     public async Task<BalanceSheet> BalanceSheetAsync(DateOnly? asOf = null, CancellationToken cancellationToken = default)
     {
         var day = asOf ?? Today;

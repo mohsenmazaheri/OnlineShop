@@ -32,6 +32,7 @@ export function currencyCookieValue(locale: string, code: string): string {
   return `${locale}:${code.toUpperCase()}`;
 }
 
+/** Reads the `os_currency` cookie ("fa:IRT"); null when it is missing or malformed. */
 export function parseCurrencyCookie(value: string | null | undefined): { locale: string; code: string } | null {
   const match = /^([a-z]{2}):([A-Z]{3})$/.exec(value ?? "");
   return match ? { locale: match[1], code: match[2] } : null;

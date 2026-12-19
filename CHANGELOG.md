@@ -30,7 +30,15 @@ Fixes from the QA review ([docs/QA-REPORT.md](docs/QA-REPORT.md), Persian):
 - Demo shops: product images have alternative texts, long product names have short search titles, and a demo shop
   without shipping methods gets three (standard, express, pick-up) in every language.
 
-Upgrade notes: a database migration adds the order alerts setting (applied on start). Customers who signed up with an
+New:
+
+- **Credit notes:** every refund of an invoiced order gets a printable credit note with its own gapless numbers, the
+  invoice it corrects, the returned items and the tax inside the amount paid back. Customers, guests (through the order
+  link) and staff open it from the refund on the order page.
+
+Upgrade notes: database migrations add the order alerts setting and the credit notes table (applied on start). Refunds
+recorded before the upgrade get their credit notes, numbered from 1 in the order they were recorded, within a minute
+of the start. Customers who signed up with an
 email and never confirmed it get the confirmation link again at their next sign-in (or confirm by resetting the
 password); staff, phone and external-login accounts are not affected.
 

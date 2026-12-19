@@ -88,9 +88,9 @@ async function Products({ list, locale, dict, variant }: { list: ProductListName
 
 /**
  * Home page laid out after the "home page design" canvas (Digikala-style structure, our own palette and texts):
- * banner, shortcuts, special offers (with their countdown), categories, new arrivals, benefits. Best sellers wait for
- * real orders (phase 7). The order of the sections follows the layout template chosen in the
- * admin panel (Classic, Catalog, Showcase), read per request.
+ * banner, shortcuts, special offers (with their countdown), categories, new arrivals, benefits (no best-sellers rail
+ * yet). The order of the sections follows the layout template chosen in the admin panel (Classic, Catalog,
+ * Showcase), read per request.
  */
 async function HomeSections({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const store = await loadStore();

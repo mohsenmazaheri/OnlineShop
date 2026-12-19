@@ -185,6 +185,9 @@ transfer) that is never changed afterwards; a mistake is corrected with a new mo
 - **Returns:** customers ask within the return period; you approve or reject, then mark the goods **received** (they go
   back into stock). **Refunds** are recorded on the order; with Stripe or PayPal the money goes back through the
   gateway, with other gateways you pay it back yourself and record it.
+- **Credit notes:** every refund of an invoiced order gets a credit note (its own gapless numbers) naming the invoice it
+  corrects, the returned items and the tax inside the amount. Open it from the refund on the order page and print it
+  or save it as PDF; the customer sees the same document.
 
 An unpaid order is canceled after the payment time set by the system administrator (15 minutes by default; shops that
 confirm bank transfers by hand set it longer).

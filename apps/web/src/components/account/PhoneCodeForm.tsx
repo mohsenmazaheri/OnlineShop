@@ -27,6 +27,10 @@ type Props = {
 /** WebOTP (Chrome on Android): reads the code from the incoming SMS ("@domain #code") and fills it in. */
 type OtpCredential = Credential & { code: string };
 
+/**
+ * Two steps: the phone number, then the SMS code (filled in by WebOTP where the browser offers it). Resending waits
+ * for the delay the API gives.
+ */
 export function PhoneCodeForm({ locale, texts, mode, returnTo, onTwoFactorRequired }: Props) {
   const router = useRouter();
   const { busy, submit, formError, fieldError } = useApiForm(texts.errors);

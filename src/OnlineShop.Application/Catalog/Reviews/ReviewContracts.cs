@@ -3,6 +3,7 @@ using OnlineShop.Domain.Catalog;
 
 namespace OnlineShop.Application.Catalog.Reviews;
 
+/// <summary>Error codes of reviews (translated by the web app under <c>reviews.errors</c>).</summary>
 public static class ReviewErrors
 {
     public const string NotFound = "review.not_found";

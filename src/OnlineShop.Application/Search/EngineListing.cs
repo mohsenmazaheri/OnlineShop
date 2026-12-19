@@ -20,6 +20,10 @@ public sealed partial class EngineListing(
     /// <summary>The engines' default index.max_result_window: no page may end beyond it.</summary>
     public const int MaxWindow = 10_000;
 
+    /// <summary>
+    /// Counts in the engine while it can serve and the page lies within its result window; null hands the listing to the
+    /// database (also when the engine fails now).
+    /// </summary>
     public async Task<ListingCounts?> TryCountAsync(ListingRequest request, string locale, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

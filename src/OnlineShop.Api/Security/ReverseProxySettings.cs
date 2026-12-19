@@ -11,6 +11,10 @@ public static class ReverseProxySettings
 {
     public const string SectionName = "ReverseProxy";
 
+    /// <summary>
+    /// Trusts X-Forwarded-For/Proto only from the <c>KnownProxies</c> addresses (and loopback), or from any host when
+    /// <c>TrustForwardedHeadersFromAnyHost</c> is set (only where the API is unreachable from the internet).
+    /// </summary>
     public static void Apply(ForwardedHeadersOptions options, IConfiguration section)
     {
         ArgumentNullException.ThrowIfNull(options);

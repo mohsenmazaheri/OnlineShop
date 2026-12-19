@@ -22,8 +22,10 @@ public sealed class CartService(IApplicationDbContext db, IOptions<StoreOptions>
     public static string NewGuestToken() =>
         Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
+    /// <summary>How a guest cart's cookie token is stored (SHA-256): a stolen database row cannot be used as a cookie.</summary>
     public static string HashToken(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
+    /// <summary>The owner's cart with live prices and availability (an empty view when there is none).</summary>
     public async Task<CartView> GetAsync(CartOwner owner, string locale, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -67,6 +69,10 @@ public sealed class CartService(IApplicationDbContext db, IOptions<StoreOptions>
         await db.Carts.Where(c => c.Id == cartId).ExecuteDeleteAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Adds a published product or variant (a product with variants needs one), creating the cart when needed; the
+    /// quantity is refused beyond what is available (stock minus reservations).
+    /// </summary>
     public async Task<Result<CartView>> AddAsync(CartOwner owner, AddToCartRequest request, string locale, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(owner);

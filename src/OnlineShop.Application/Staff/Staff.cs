@@ -56,6 +56,7 @@ public sealed record StaffAccount(
     bool TwoFactorEnabled,
     bool Suspended)
 {
+    /// <summary>Has at least one staff role (customers have none).</summary>
     public bool IsStaff => Roles.Any(r => AppRoles.Staff.Contains(r, StringComparer.Ordinal));
 
     public IReadOnlyList<string> StaffRoles => Roles.Where(r => AppRoles.Staff.Contains(r, StringComparer.Ordinal)).ToList();
@@ -69,6 +70,7 @@ public interface IStaffIdentity
     /// <summary>Every account that has at least one staff role (erased accounts excluded).</summary>
     Task<IReadOnlyList<StaffAccount>> ListStaffAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>The account with its roles and state; null when unknown.</summary>
     Task<StaffAccount?> FindAsync(string userId);
 
     /// <summary>Accounts whose email (any confirmation state) or phone equals the identifier.</summary>
@@ -107,6 +109,7 @@ public static class StaffErrors
     public const string NotSuspended = "staff.not_suspended";
 }
 
+/// <summary>The validation rule for a list of staff roles: at least one, each a known staff role.</summary>
 internal static class StaffRoleRules
 {
     public static IRuleBuilderOptions<T, IReadOnlyList<string>> ValidStaffRoles<T>(this IRuleBuilder<T, IReadOnlyList<string>> rule) =>

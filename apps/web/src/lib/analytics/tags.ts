@@ -10,6 +10,7 @@ export type MarketingTags = {
   matomoSiteId: string | null;
 };
 
+/** No marketing tags (the API is unreachable or the shop set none). */
 export const noTags: MarketingTags = { gtmId: null, ga4Id: null, metaPixelId: null, matomoUrl: null, matomoSiteId: null };
 
 type TagsLike = { [K in keyof MarketingTags]?: string | null } | null | undefined;
@@ -40,6 +41,7 @@ export function toMarketingTags(value: TagsLike): MarketingTags {
   };
 }
 
+/** True when at least one tag is set (nothing to load otherwise). */
 export function hasTags(tags: MarketingTags): boolean {
   return Boolean(tags.gtmId || tags.ga4Id || tags.metaPixelId || tags.matomoUrl);
 }
@@ -61,6 +63,7 @@ export function tagsAllowedOn(path: string): boolean {
   return !/^\/[a-z]{2}\/admin(\/|$)/.test(path);
 }
 
+/** The hosts the set tags load from, per CSP directive, so the proxy widens the CSP by exactly these. */
 export function tagSources(tags: MarketingTags): { script: string[]; connect: string[]; img: string[] } {
   const script = new Set<string>();
   const connect = new Set<string>();

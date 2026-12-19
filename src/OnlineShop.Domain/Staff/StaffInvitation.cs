@@ -2,6 +2,7 @@ using OnlineShop.Domain.Common;
 
 namespace OnlineShop.Domain.Staff;
 
+/// <summary>An invitation's state, worked out by <see cref="StaffInvitation.StatusAt"/> (never stored).</summary>
 public enum StaffInvitationStatus
 {
     Pending,
@@ -17,6 +18,7 @@ public enum StaffInvitationStatus
 /// </summary>
 public class StaffInvitation : BaseEntity
 {
+    /// <summary>How long an invitation can be accepted.</summary>
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
 
     /// <summary>Email as typed (trimmed); null for a phone invitation.</summary>
@@ -43,6 +45,7 @@ public class StaffInvitation : BaseEntity
 
     public IReadOnlyList<string> RoleList => Roles.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
+    /// <summary>The state at <paramref name="nowUtc"/>: accepted and revoked win over expired.</summary>
     public StaffInvitationStatus StatusAt(DateTime nowUtc) =>
         AcceptedUtc is not null ? StaffInvitationStatus.Accepted
         : RevokedUtc is not null ? StaffInvitationStatus.Revoked

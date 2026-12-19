@@ -48,6 +48,7 @@ public sealed class OrderQueries(
         return PageAsync(orders, query.Page, cancellationToken);
     }
 
+    /// <summary>The customer's own order (anyone else's is null, as unknown); internal history is left out.</summary>
     public async Task<OrderView?> GetForCustomerAsync(string userId, long number, CancellationToken cancellationToken = default)
     {
         var order = await db.Orders.AsNoTracking().Include(o => o.Items)
@@ -64,6 +65,7 @@ public sealed class OrderQueries(
         return order is null || !links.IsValid(order.Id, token) ? null : await ViewAsync(order, staff: false, cancellationToken);
     }
 
+    /// <summary>Any order with its full history, internal notes included.</summary>
     public async Task<OrderView?> GetForStaffAsync(long number, CancellationToken cancellationToken = default)
     {
         var order = await db.Orders.AsNoTracking().Include(o => o.Items).FirstOrDefaultAsync(o => o.Number == number, cancellationToken);
@@ -94,6 +96,49 @@ public sealed class OrderQueries(
         return invoice is null
             ? null
             : new InvoiceView(invoice.Number, invoice.IssuedUtc, invoice.SellerName, invoice.SellerAddress, invoice.SellerTaxNumber, invoice.Note, view);
+    }
+
+    /// <summary>
+    /// A credit note of the customer's own order, a guest's through the order's link, or any for staff (null: no such
+    /// credit note on this order, or not theirs).
+    /// </summary>
+    public async Task<CreditNoteView?> GetCreditNoteAsync(
+        long number, long creditNumber, string? userId, string? token, bool staff, CancellationToken cancellationToken = default)
+    {
+        var view = staff ? await GetForStaffAsync(number, cancellationToken)
+            : userId is not null ? await GetForCustomerAsync(userId, number, cancellationToken)
+            : await GetWithTokenAsync(number, token ?? "", cancellationToken);
+        if (view is null)
+            return null;
+        var note = await db.CreditNotes.AsNoTracking()
+            .Where(c => c.Number == creditNumber && db.Orders.Any(o => o.Id == c.OrderId && o.Number == number))
+            .FirstOrDefaultAsync(cancellationToken);
+        if (note is null)
+            return null;
+        var invoice = await db.Invoices.AsNoTracking().Where(i => i.Id == note.InvoiceId)
+            .Select(i => new { i.Number, i.IssuedUtc }).FirstAsync(cancellationToken);
+        var refund = await db.Refunds.AsNoTracking().Where(r => r.Id == note.RefundId)
+            .Select(r => new { r.Method, r.ReturnRequestId }).FirstAsync(cancellationToken);
+
+        long? returnNumber = null;
+        IReadOnlyList<CreditNoteLine> lines = [];
+        if (refund.ReturnRequestId is { } returnId)
+        {
+            returnNumber = await db.ReturnRequests.AsNoTracking().Where(r => r.Id == returnId).Select(r => (long?)r.Number).FirstOrDefaultAsync(cancellationToken);
+            var returned = await db.ReturnRequests.AsNoTracking().Where(r => r.Id == returnId).SelectMany(r => r.Lines)
+                .Select(l => new { l.OrderItemId, l.Quantity }).ToListAsync(cancellationToken);
+            var orderLines = view.Lines.ToDictionary(l => l.Id);
+            lines = returned.Where(l => orderLines.ContainsKey(l.OrderItemId))
+                .Select(l =>
+                {
+                    var line = orderLines[l.OrderItemId];
+                    return new CreditNoteLine(line.Name, line.VariantLabel, line.Sku, l.Quantity, line.UnitPrice, line.UnitPrice * l.Quantity);
+                })
+                .ToList();
+        }
+        return new CreditNoteView(
+            note.Number, note.IssuedUtc, invoice.Number, invoice.IssuedUtc, note.SellerName, note.SellerAddress, note.SellerTaxNumber,
+            note.Amount, note.Tax, refund.Method, returnNumber, lines, view);
     }
 
     private async Task<OrderPage> PageAsync(IQueryable<Order> orders, int page, CancellationToken cancellationToken)
@@ -143,6 +188,8 @@ public sealed class OrderQueries(
         var returns = await db.ReturnRequests.AsNoTracking().Include(r => r.Lines).Where(r => r.OrderId == order.Id)
             .OrderBy(r => r.CreatedUtc).ToListAsync(cancellationToken);
         var refunds = await db.Refunds.AsNoTracking().Where(r => r.OrderId == order.Id).OrderBy(r => r.CreatedUtc).ToListAsync(cancellationToken);
+        var creditNotes = await db.CreditNotes.AsNoTracking().Where(c => c.OrderId == order.Id)
+            .ToDictionaryAsync(c => c.RefundId, c => c.Number, cancellationToken);
         // Customers see the payments that went through; staff every attempt with why it failed.
         var names = gateways.ToDictionary(g => g.Key, g => g.Name, StringComparer.Ordinal);
         var refunding = gateways.Where(g => g.IsEnabled && g.CanRefund).Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
@@ -176,7 +223,8 @@ public sealed class OrderQueries(
                 staff && steps.Approve, staff && steps.Reject, staff && steps.Receive);
         }).ToList();
         var refundViews = refunds
-            .Select(r => new RefundView(r.CreatedUtc, r.Amount, r.Method, staff ? r.Note : null, r.ReturnRequestId is { } id ? returnNumbers.GetValueOrDefault(id) : null))
+            .Select(r => new RefundView(r.CreatedUtc, r.Amount, r.Method, staff ? r.Note : null, r.ReturnRequestId is { } id ? returnNumbers.GetValueOrDefault(id) : null,
+                creditNotes.TryGetValue(r.Id, out var credit) ? credit : null))
             .ToList();
         var refunded = refunds.Sum(r => r.Amount);
         var refundable = invoice is null ? 0 : Math.Max(0, order.Total - refunded);

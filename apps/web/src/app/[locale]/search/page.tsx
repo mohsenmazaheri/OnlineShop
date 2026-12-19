@@ -77,7 +77,7 @@ async function Results({ locale, dict, searchParams }: { locale: Locale; dict: D
   );
 }
 
-/** Instead of an empty page: the newest products (best sellers once there are orders, phase 7). */
+/** Instead of an empty page: the newest products. */
 async function Newest({ locale, dict, money }: { locale: Locale; dict: Dictionary; money: Parameters<typeof ProductRail>[0]["money"] }) {
   const products = await getProducts("Newest", locale, 8).catch(() => []);
   return <ProductRail id="newest" heading={dict.listing.newestTitle} products={products} locale={locale} money={money} texts={dict.product} variant="grid" />;

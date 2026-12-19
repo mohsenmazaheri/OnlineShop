@@ -43,7 +43,7 @@ public static class CheckoutEndpoints
             })
             .Validate<PlaceOrderRequest>()
             .RequireRateLimiting(CheckoutRateLimitPolicy)
-            .WithName("PlaceOrder").WithSummary("Place the order: reserves the stock, counts the discount code and empties the cart. Payment follows (phase 8).")
+            .WithName("PlaceOrder").WithSummary("Place the order: reserves the stock, counts the discount code and empties the cart. The order then waits for its payment.")
             .Produces<PlacedOrderView>();
 
         var shipping = app.MapGroup("/api/v1/admin/shipping").WithTags("Admin: shipping and tax")

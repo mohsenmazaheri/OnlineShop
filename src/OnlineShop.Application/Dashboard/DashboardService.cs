@@ -25,6 +25,7 @@ public sealed class DashboardService(IApplicationDbContext db, IOptions<StoreOpt
     public static IReadOnlyList<string> Parts { get; } =
         [Permissions.ReportsView, Permissions.OrdersView, Permissions.InventoryView, Permissions.ReviewsModerate];
 
+    /// <summary>The dashboard's parts the staff member may see; each part without its permission is null.</summary>
     public async Task<DashboardView> GetAsync(IReadOnlySet<string> permissions, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(permissions);

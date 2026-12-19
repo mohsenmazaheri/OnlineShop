@@ -88,11 +88,13 @@ public sealed class SetLocaleCurrencyRequestValidator : AbstractValidator<SetLoc
     }
 }
 
+/// <summary>The checks and spelling of currency codes typed by staff.</summary>
 public static class CurrencyCodes
 {
     /// <summary>Three ASCII letters (normalised to upper case by the service).</summary>
     public static bool IsValid(string? code) =>
         code is { Length: 3 } && code.All(char.IsAsciiLetter);
 
+    /// <summary>The stored spelling of a code: trimmed, upper case.</summary>
     public static string Normalize(string code) => code.Trim().ToUpperInvariant();
 }

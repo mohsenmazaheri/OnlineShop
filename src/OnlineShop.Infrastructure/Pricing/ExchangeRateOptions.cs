@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace OnlineShop.Infrastructure.Pricing;
 
+/// <summary>Where automatic display-currency rates come from (<c>ExchangeRates:Provider</c>).</summary>
 public enum ExchangeRateProvider
 {
     /// <summary>No automatic rates; the admin enters every rate.</summary>

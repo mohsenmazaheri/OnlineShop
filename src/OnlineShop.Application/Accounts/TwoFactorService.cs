@@ -46,6 +46,7 @@ public sealed class TwoFactorService(
         return new RecoveryCodes(await twoFactor.EnableAsync(userId));
     }
 
+    /// <summary>Turns two-step sign-in off with a current code; staff who must keep it are refused.</summary>
     public async Task<Result<bool>> DisableAsync(string userId, string code)
     {
         var (enabled, _) = await twoFactor.GetStatusAsync(userId);
@@ -60,6 +61,7 @@ public sealed class TwoFactorService(
         return true;
     }
 
+    /// <summary>Replaces the recovery codes (the old ones stop working); needs a current authenticator code.</summary>
     public async Task<Result<RecoveryCodes>> RegenerateRecoveryCodesAsync(string userId, string code)
     {
         var (enabled, _) = await twoFactor.GetStatusAsync(userId);
@@ -71,12 +73,14 @@ public sealed class TwoFactorService(
         return new RecoveryCodes(await twoFactor.RegenerateRecoveryCodesAsync(userId));
     }
 
+    /// <summary>Completes a sign-in that asked for the second step, with an authenticator code.</summary>
     public async Task<Result<CurrentUser>> SignInWithAuthenticatorAsync(TwoFactorSignInRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
         return await CompleteAsync(await twoFactor.AuthenticatorSignInAsync(Clean(request.Code), request.RememberMe, request.RememberDevice));
     }
 
+    /// <summary>Completes a sign-in with a one-time recovery code (logged as a security event).</summary>
     public async Task<Result<CurrentUser>> SignInWithRecoveryCodeAsync(RecoveryCodeSignInRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);

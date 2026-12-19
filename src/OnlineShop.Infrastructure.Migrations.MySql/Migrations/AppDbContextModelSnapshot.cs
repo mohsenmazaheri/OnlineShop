@@ -3435,6 +3435,94 @@ namespace OnlineShop.Infrastructure.Migrations.MySql.Migrations
                     b.ToTable("cart_items", (string)null);
                 });
 
+            modelBuilder.Entity("OnlineShop.Domain.Sales.CreditNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_utc");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<DateTime>("IssuedUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("issued_utc");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("modified_utc");
+
+                    b.Property<long>("Number")
+                        .HasColumnType("bigint")
+                        .HasColumnName("number");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid>("RefundId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("refund_id");
+
+                    b.Property<string>("SellerAddress")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("seller_address")
+                        .UseCollation("utf8mb4_bin");
+
+                    b.Property<string>("SellerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("seller_name")
+                        .UseCollation("utf8mb4_bin");
+
+                    b.Property<string>("SellerTaxNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("seller_tax_number")
+                        .UseCollation("utf8mb4_bin");
+
+                    b.Property<decimal>("Tax")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("tax");
+
+                    b.HasKey("Id")
+                        .HasName("pk_credit_notes");
+
+                    b.HasIndex("InvoiceId")
+                        .HasDatabaseName("ix_credit_notes_invoice_id");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_credit_notes_number");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_credit_notes_order_id");
+
+                    b.HasIndex("RefundId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_credit_notes_refund_id");
+
+                    b.ToTable("credit_notes", (string)null);
+                });
+
             modelBuilder.Entity("OnlineShop.Domain.Sales.DiscountCode", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6482,6 +6570,30 @@ namespace OnlineShop.Infrastructure.Migrations.MySql.Migrations
                     b.Navigation("Cart");
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("OnlineShop.Domain.Sales.CreditNote", b =>
+                {
+                    b.HasOne("OnlineShop.Domain.Sales.Invoice", null)
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_credit_notes_invoices_invoice_id");
+
+                    b.HasOne("OnlineShop.Domain.Sales.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_credit_notes_orders_order_id");
+
+                    b.HasOne("OnlineShop.Domain.Sales.Refund", null)
+                        .WithMany()
+                        .HasForeignKey("RefundId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_credit_notes_refunds_refund_id");
                 });
 
             modelBuilder.Entity("OnlineShop.Domain.Sales.Invoice", b =>

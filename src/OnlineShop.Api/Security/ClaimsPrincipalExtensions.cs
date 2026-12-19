@@ -2,6 +2,7 @@ using System.Security.Claims;
 
 namespace OnlineShop.Api.Security;
 
+/// <summary>Reads the current user from the claims; the only source of a user id in endpoints.</summary>
 public static class ClaimsPrincipalExtensions
 {
     /// <summary>

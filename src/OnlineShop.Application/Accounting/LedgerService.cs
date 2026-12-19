@@ -85,6 +85,7 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
         return result;
     }
 
+    /// <summary>Adds an account to the chart (unique code; a child sits under a header of the same type).</summary>
     public async Task<Result<Guid>> CreateAccountAsync(SaveAccountRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -97,6 +98,7 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
         return account.Id;
     }
 
+    /// <summary>Changes an account with the same rules as creating one.</summary>
     public async Task<Result<Guid>> UpdateAccountAsync(Guid id, SaveAccountRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -176,6 +178,7 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
 
     // ---- Journal --------------------------------------------------------------------------------------------------
 
+    /// <summary>Saves staff's entry as a draft: not in the books (and not numbered) until it is posted.</summary>
     public async Task<Result<Guid>> CreateDraftAsync(SaveEntryRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -188,6 +191,7 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
         return entry.Id;
     }
 
+    /// <summary>Replaces a draft's date, description and lines; a posted entry answers <c>accounting.not_draft</c>.</summary>
     public async Task<Result<Guid>> UpdateDraftAsync(Guid id, SaveEntryRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -206,6 +210,7 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
         return entry.Id;
     }
 
+    /// <summary>Deletes a draft for good (it never was in the books); a posted entry is reversed instead.</summary>
     public async Task<Result<bool>> DeleteDraftAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var status = await db.JournalEntries.Where(e => e.Id == id).Select(e => (JournalEntryStatus?)e.Status).FirstOrDefaultAsync(cancellationToken);
@@ -428,6 +433,7 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
 
     // ---- Reading --------------------------------------------------------------------------------------------------
 
+    /// <summary>One page of entries (drafts and posted), filtered by dates, account, status and text.</summary>
     public async Task<EntryPage> ListEntriesAsync(EntryListQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -478,6 +484,7 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
         return new EntryPage(items, total, page, PageSize);
     }
 
+    /// <summary>An entry with its lines and the entry it reverses or that reversed it; null when unknown.</summary>
     public async Task<EntryView?> GetEntryAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var entry = await db.JournalEntries.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
@@ -529,6 +536,7 @@ public sealed class LedgerService(IApplicationDbContext db, ICurrentUser current
 
     // ---- Settings -------------------------------------------------------------------------------------------------
 
+    /// <summary>The lock date, the base currency and the start of automatic entries (defaults before the first save).</summary>
     public async Task<AccountingSettingsView> SettingsAsync(CancellationToken cancellationToken = default)
     {
         var settings = await db.AccountingSettings.AsNoTracking().FirstOrDefaultAsync(cancellationToken);

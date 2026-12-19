@@ -69,6 +69,7 @@ public sealed class CustomerAdminService(IApplicationDbContext db, ICustomerDire
     /// <summary>The newest orders shown with a customer.</summary>
     public const int OrdersShown = 50;
 
+    /// <summary>One page of customer accounts (no staff, no erased ones) by name, email or phone, with their order counts.</summary>
     public async Task<CustomerListPage> ListAsync(string? query, int page, CancellationToken cancellationToken = default)
     {
         page = Math.Clamp(page, 1, 10_000);
@@ -84,6 +85,7 @@ public sealed class CustomerAdminService(IApplicationDbContext db, ICustomerDire
             page, PageSize, total);
     }
 
+    /// <summary>A customer's account details and latest orders; staff accounts answer not found.</summary>
     public async Task<Result<CustomerDetails>> GetAsync(string userId, CancellationToken cancellationToken = default)
     {
         if (await directory.FindAsync(userId, cancellationToken) is not { } customer)

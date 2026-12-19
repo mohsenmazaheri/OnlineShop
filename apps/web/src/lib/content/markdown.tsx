@@ -9,6 +9,7 @@ export type Block =
   | { kind: "h2" | "h3" | "p" | "quote"; text: string }
   | { kind: "ul" | "ol"; items: string[] };
 
+/** Splits a body into blocks at blank lines; inline marks are handled when rendering. */
 export function parseBlocks(source: string): Block[] {
   return source
     .replace(/\r\n?/g, "\n")

@@ -11,6 +11,7 @@ public sealed record SubCategorySummary(Guid Id, string Name, string Slug);
 /// <param name="ImageUrl">Tile image (site-relative path or absolute URL); null when the category has none.</param>
 public sealed record CategorySummary(Guid Id, string Name, string Slug, string? ImageUrl, IReadOnlyList<SubCategorySummary> SubCategories);
 
+/// <summary>The storefront's reads of the category tree.</summary>
 public interface ICategoryQueries
 {
     /// <summary>
@@ -19,9 +20,11 @@ public interface ICategoryQueries
     /// </summary>
     Task<IReadOnlyList<CategorySummary>> GetMenuAsync(string? locale = null, CancellationToken cancellationToken = default);
 
+    /// <summary>One category by its default-language slug, named in <paramref name="locale"/>; not found otherwise.</summary>
     Task<Result<CategorySummary>> GetBySlugAsync(string slug, string? locale = null, CancellationToken cancellationToken = default);
 }
 
+/// <summary>EF Core implementation of <see cref="ICategoryQueries"/>: projections only, names translated in SQL.</summary>
 public sealed class CategoryQueries(IApplicationDbContext db) : ICategoryQueries
 {
     public const string NotFoundCode = "category.not_found";

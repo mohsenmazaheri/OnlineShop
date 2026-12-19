@@ -6,8 +6,9 @@ import { trustBadgeHosts } from "@/lib/store/trust-badges";
  *
  * The CSP cannot use nonces: they require dynamic rendering of every page, which rules out the static
  * shells/ISR we rely on for speed and SEO. Inline scripts are therefore allowed ('unsafe-inline'),
- * while everything else is locked to our own origin — no third-party scripts, fonts or CDNs
- * (consent-gated marketing tags will extend script-src explicitly in phase 10).
+ * while everything else is locked to our own origin — no third-party scripts, fonts or CDNs. The only exceptions are
+ * the hosts of the shop's consent-gated marketing tags ({@link tagSources}), trust-seal images and the bank pages
+ * that take a posted form ({@link paymentFormTargets}).
  */
 export type HeaderOptions = {
   /** Development server: allow eval and websockets for hot reload. */
@@ -24,6 +25,7 @@ export type HeaderOptions = {
  */
 export const paymentFormTargets = ["https://bpm.shaparak.ir"];
 
+/** The CSP: everything from the shop itself, plus trust-seal image hosts and the hosts of the shop's marketing tags. */
 export function contentSecurityPolicy({ isDev, https, tags }: HeaderOptions): string {
   const tagHosts = tags ? tagSources(tags) : { script: [], connect: [], img: [] };
   const directives: Record<string, string[]> = {
@@ -49,6 +51,7 @@ export function contentSecurityPolicy({ isDev, https, tags }: HeaderOptions): st
   return policy.join("; ");
 }
 
+/** Every security header the proxy sets on a response (HSTS only over https). */
 export function securityHeaders(options: HeaderOptions): { key: string; value: string }[] {
   const headers = [
     { key: "Content-Security-Policy", value: contentSecurityPolicy(options) },

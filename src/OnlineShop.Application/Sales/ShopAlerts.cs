@@ -37,6 +37,7 @@ public sealed partial class ShopAlerts(
     IStoreSettings settings,
     ILogger<ShopAlerts> logger)
 {
+    /// <summary>Emails the alert about the order; does nothing while alerts are off, and only logs a failure.</summary>
     public async Task SendAsync(long number, ShopAlert alert, string? detail = null, CancellationToken cancellationToken = default)
     {
         var values = settings.Values;

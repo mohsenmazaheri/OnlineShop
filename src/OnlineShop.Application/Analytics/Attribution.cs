@@ -15,7 +15,9 @@ public sealed record AttributionInput(TouchInput? First, TouchInput? Last);
 /// <summary>A cleaned touch with its channel.</summary>
 public sealed record Touch(string? Source, string? Medium, string? Campaign, string? Referrer, TrafficChannel Channel)
 {
+    /// <summary>A visit with neither campaign nor referring site.</summary>
     public static readonly Touch Direct = new(null, null, null, null, TrafficChannel.Direct);
+    /// <summary>Nothing was kept (no consent, or nothing sent): the order stores no origin.</summary>
     public static readonly Touch Unknown = new(null, null, null, null, TrafficChannel.Unknown);
 }
 

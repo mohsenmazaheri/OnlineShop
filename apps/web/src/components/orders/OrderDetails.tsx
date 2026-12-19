@@ -5,6 +5,7 @@ import type { OrderView } from "@/lib/account/session";
 import { productPath } from "@/lib/catalog/product-path";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { regionName } from "@/lib/i18n/display-names";
+import { fillText } from "@/lib/i18n/fill";
 import { formatDate } from "@/lib/i18n/format-date";
 import { joinParts } from "@/lib/i18n/format-list";
 import { formatMoney, formatNumber } from "@/lib/i18n/format-money";
@@ -23,6 +24,8 @@ type Props = {
   staff?: boolean;
   /** The invoice page of this view (customer, guest link or staff); shown once the order is paid. */
   invoiceHref?: string;
+  /** The page of a credit note of this order in the same view. */
+  creditNoteHref?: (credit: number) => string;
   /** The customer's return form, shown under the lines while a return may be asked for. */
   returnForm?: ReactNode;
   /** The messages between the customer and the shop, with the form to write one (left out where nobody may write). */
@@ -71,7 +74,7 @@ export function OrderStatusBadge({ status, texts }: { status: OrderView["status"
  * One order: status, lines, amounts, delivery and the history. Server-rendered and presentation only; the pages load
  * the order (the customer's own, a guest's signed link, or any for staff).
  */
-export function OrderDetails({ order, locale, texts, staff = false, invoiceHref, returnForm, conversation }: Props) {
+export function OrderDetails({ order, locale, texts, staff = false, invoiceHref, creditNoteHref, returnForm, conversation }: Props) {
   const { messages, events } = splitHistory(order.history);
   // A shop-defined currency (IRT) is written with the symbol the shop gave it ("تومان").
   const money = (amount: number) => formatMoney(amount, order.currency, locale, { symbol: order.currencySymbol });
@@ -145,6 +148,11 @@ export function OrderDetails({ order, locale, texts, staff = false, invoiceHref,
                     {formatDate(refund.atUtc, locale, true)}
                     {staff && refund.note && ` · ${refund.note}`}
                   </span>
+                  {refund.creditNote != null && creditNoteHref && (
+                    <a href={creditNoteHref(refund.creditNote)} className="block text-xs font-medium text-primary hover:underline">
+                      {fillText(texts.creditNoteLink, { number: formatOrderNumber(refund.creditNote, locale) }, locale)}
+                    </a>
+                  )}
                 </span>
                 <span className="font-bold">{money(refund.amount)}</span>
               </p>

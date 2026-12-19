@@ -5,10 +5,12 @@
  */
 const personal = /^\/[a-z]{2}\/(account|admin|order)(\/|$)/;
 
+/** True for a storefront page under a locale that is not personal (account, admin, order pages are never counted). */
 export function shouldCount(path: string): boolean {
   return /^\/[a-z]{2}(\/|$)/.test(path) && !personal.test(path);
 }
 
+/** The POST body for one view; only the landing page sends the referrer. */
 export function pageViewBody(path: string, referrer: string, landing: boolean): { path: string; referrer: string | null; landing: boolean } {
   return { path, referrer: landing && referrer ? referrer : null, landing };
 }

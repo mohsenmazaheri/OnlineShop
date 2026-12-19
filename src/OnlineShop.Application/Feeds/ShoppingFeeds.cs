@@ -146,6 +146,7 @@ public abstract class ShoppingFeed(IFeedCatalog catalog, FeedMarkets markets, Se
 
     public FeedKind Kind => FeedKind.File;
 
+    /// <summary>The XML file for the address's language and currency; 404 for a pair the shop does not offer.</summary>
     public async Task<FeedResult> RespondAsync(FeedRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -157,6 +158,7 @@ public abstract class ShoppingFeed(IFeedCatalog catalog, FeedMarkets markets, Se
     }
 }
 
+/// <summary>The Google Merchant Center product feed (RSS 2.0 with the <c>g:</c> namespace).</summary>
 public sealed class GoogleShoppingFeed(IFeedCatalog catalog, FeedMarkets markets, Settings.IStoreSettings settings, IOptions<StoreOptions> store, TimeProvider clock)
     : ShoppingFeed(catalog, markets, settings, store, clock)
 {
@@ -167,6 +169,7 @@ public sealed class GoogleShoppingFeed(IFeedCatalog catalog, FeedMarkets markets
     protected override ShoppingDialect Dialect => ShoppingDialect.Google;
 }
 
+/// <summary>The Meta (Facebook, Instagram) catalog feed: Google's format; an item without brand, GTIN or MPN gets the shop's name as brand.</summary>
 public sealed class MetaCatalogFeed(IFeedCatalog catalog, FeedMarkets markets, Settings.IStoreSettings settings, IOptions<StoreOptions> store, TimeProvider clock)
     : ShoppingFeed(catalog, markets, settings, store, clock)
 {

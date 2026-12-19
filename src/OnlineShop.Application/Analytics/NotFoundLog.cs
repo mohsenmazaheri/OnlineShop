@@ -26,6 +26,7 @@ public sealed partial class NotFoundLog(INotFoundCounter counter, IApplicationDb
     public const int KeepDays = 90;
     public const int ListCount = 200;
 
+    /// <summary>Counts a 404 reported by the storefront; bots and unusable paths are ignored (false).</summary>
     public async Task<bool> RecordAsync(NotFoundRequest request, string? userAgent, string shopHost, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -36,6 +37,7 @@ public sealed partial class NotFoundLog(INotFoundCounter counter, IApplicationDb
         return true;
     }
 
+    /// <summary>The most hit addresses, each marked when a redirect already covers it.</summary>
     public async Task<IReadOnlyList<NotFoundRow>> ListAsync(CancellationToken cancellationToken = default)
     {
         var rows = await db.NotFoundHits.AsNoTracking().OrderByDescending(h => h.Hits).ThenByDescending(h => h.LastSeenUtc).Take(ListCount)

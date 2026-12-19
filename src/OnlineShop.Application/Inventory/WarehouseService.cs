@@ -12,6 +12,7 @@ namespace OnlineShop.Application.Inventory;
 /// </summary>
 public sealed class WarehouseService(IApplicationDbContext db, StockLedger ledger)
 {
+    /// <summary>Warehouses, the default first, with their stock totals (the default warehouse is created when missing).</summary>
     public async Task<IReadOnlyList<WarehouseView>> ListAsync(CancellationToken cancellationToken = default)
     {
         await ledger.DefaultWarehouseIdAsync(cancellationToken);
@@ -30,6 +31,7 @@ public sealed class WarehouseService(IApplicationDbContext db, StockLedger ledge
             .ToList();
     }
 
+    /// <summary>Adds a warehouse (unique code); making it the default takes that from the old one.</summary>
     public async Task<Result<WarehouseView>> CreateAsync(SaveWarehouseRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -44,6 +46,7 @@ public sealed class WarehouseService(IApplicationDbContext db, StockLedger ledge
         return await ViewAsync(warehouse.Id, cancellationToken);
     }
 
+    /// <summary>Changes a warehouse; there is always exactly one active default.</summary>
     public async Task<Result<WarehouseView>> UpdateAsync(Guid id, SaveWarehouseRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

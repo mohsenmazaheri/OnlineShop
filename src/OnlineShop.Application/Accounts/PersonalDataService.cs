@@ -18,6 +18,7 @@ public sealed class PersonalDataService(
     TimeProvider clock,
     IOptions<AuthOptions> auth)
 {
+    /// <summary>Everything the shop holds about the customer, for the GDPR download (every personal table must be here).</summary>
     public async Task<Result<PersonalDataExport>> ExportAsync(string userId, CancellationToken cancellationToken = default)
     {
         var account = await data.GetAccountDataAsync(userId);

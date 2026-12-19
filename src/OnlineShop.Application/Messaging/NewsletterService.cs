@@ -149,6 +149,7 @@ public sealed partial class NewsletterService(
 
     private string UnsubscribeToken(Guid subscriberId) => tokens.Create(UnsubscribePurpose, subscriberId.ToString("N"));
 
+    /// <summary>The newsletter state of the account's email, for the account page (nothing without an email).</summary>
     public async Task<AccountNewsletterView> AccountAsync(string userId, CancellationToken cancellationToken = default)
     {
         var user = await identity.FindAsync(userId);
@@ -195,6 +196,7 @@ public sealed partial class NewsletterService(
         return await AccountAsync(userId, cancellationToken);
     }
 
+    /// <summary>One page of subscribers by status and address, with the count of each status.</summary>
     public async Task<SubscriberPage> ListAsync(NewsletterStatus? status, string? query, int page, CancellationToken cancellationToken = default)
     {
         var all = db.NewsletterSubscribers.AsNoTracking();

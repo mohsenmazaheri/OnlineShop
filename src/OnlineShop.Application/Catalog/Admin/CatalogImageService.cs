@@ -16,6 +16,7 @@ public sealed class CatalogImageService(IApplicationDbContext db, MediaService m
 
     private StoreOptions Store => store.Value;
 
+    /// <summary>Stores an uploaded photo (checked and re-encoded by the media service) as the product's last image, up to the limit.</summary>
     public async Task<Result<ProductImageView>> AddProductImageAsync(long number, Stream upload, long length, CancellationToken cancellationToken = default)
     {
         var product = await db.Products.Include(p => p.Images).SingleOrDefaultAsync(p => p.PublicNumber == number, cancellationToken);
@@ -64,6 +65,7 @@ public sealed class CatalogImageService(IApplicationDbContext db, MediaService m
         return product.Images.OrderBy(i => i.SortOrder).Select(i => ToView(i, Store)).ToList();
     }
 
+    /// <summary>Removes one of the product's images and deletes its files after saving.</summary>
     public async Task<Result<bool>> DeleteProductImageAsync(long number, Guid imageId, CancellationToken cancellationToken = default)
     {
         var image = await db.ProductImages.SingleOrDefaultAsync(i => i.Id == imageId && i.Product.PublicNumber == number, cancellationToken);
@@ -92,6 +94,7 @@ public sealed class CatalogImageService(IApplicationDbContext db, MediaService m
         return category.ImageUrl;
     }
 
+    /// <summary>Drops the category's tile image and deletes its files after saving.</summary>
     public async Task<Result<bool>> RemoveCategoryImageAsync(Guid categoryId, CancellationToken cancellationToken = default)
     {
         var category = await db.Categories.SingleOrDefaultAsync(c => c.Id == categoryId, cancellationToken);

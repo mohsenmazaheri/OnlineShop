@@ -21,6 +21,10 @@ public sealed class ProductTextSearch(IApplicationDbContext db, IProductSearch e
 {
     public const int MaxResults = 1000;
 
+    /// <summary>
+    /// Products matching a typed text, best first: an exact code match on top, then the engine's matches with synonyms
+    /// and keyboard-layout fixes, and a suggestion when nothing was found.
+    /// </summary>
     public async Task<TextSearchOutcome> SearchAsync(string text, string locale, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -54,6 +58,7 @@ public sealed class ProductTextSearch(IApplicationDbContext db, IProductSearch e
 /// </summary>
 public sealed class SearchTermLog(IApplicationDbContext db, TimeProvider clock)
 {
+    /// <summary>Counts the search (normalized) and whether it found nothing, for suggestions and the search-terms report.</summary>
     public async Task RecordAsync(string locale, string text, bool found, CancellationToken cancellationToken = default)
     {
         var term = SearchText.Normalize(text);

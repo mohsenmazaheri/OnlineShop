@@ -17,6 +17,7 @@ public sealed class ConfiguredSmsCapability(IOptions<SmsOptions> options, IStore
     public bool IsEnabled => IsConfigured && settings.Values.SmsEnabled;
 }
 
+/// <summary>Phone number forms of the Iranian SMS providers.</summary>
 internal static class IranianNumbers
 {
     /// <summary>Iranian providers expect the national form (09121234567) rather than E.164 (+989121234567).</summary>

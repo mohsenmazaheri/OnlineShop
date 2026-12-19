@@ -28,6 +28,7 @@ public sealed class ProductVideo : BaseEntity
     public ICollection<VideoTitleTranslation> TitleTranslations { get; set; } = new List<VideoTitleTranslation>();
 }
 
+/// <summary>A video's title in one more language.</summary>
 public sealed class VideoTitleTranslation
 {
     public required string Locale { get; set; }

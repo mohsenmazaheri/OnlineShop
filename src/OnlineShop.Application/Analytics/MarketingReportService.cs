@@ -31,6 +31,10 @@ public sealed class MarketingReportService(IApplicationDbContext db, StoreTime t
     /// <summary>Orders count as paid once paid and not canceled (shipped and completed ones too).</summary>
     private static readonly OrderStatus[] Paid = [OrderStatus.Paid, OrderStatus.Shipped, OrderStatus.Completed];
 
+    /// <summary>
+    /// Orders and sales per channel and campaign in shop days (the last 30 by default), by the first or the last touch;
+    /// a period backwards or longer than the analytics limit answers <c>analytics.range_invalid</c>.
+    /// </summary>
     public async Task<Result<ChannelReport>> ChannelsAsync(DateOnly? from, DateOnly? to, bool firstTouch, CancellationToken cancellationToken = default)
     {
         var last = to ?? time.Today;

@@ -78,6 +78,7 @@ public sealed class PayPalAccessTokens(TimeProvider clock) : IDisposable
     }
 }
 
+/// <summary>Null-safe reads of PayPal's JSON answers (a missing field and an explicit null mean the same).</summary>
 internal static class PayPalJson
 {
     public static JsonElement? Field(JsonElement element, string name) =>

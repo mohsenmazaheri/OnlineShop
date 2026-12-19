@@ -9,6 +9,7 @@ import { FormAlert } from "./FormParts";
 
 type Texts = Dictionary["account"];
 
+/** Signs out on the API, then goes to the locale's home page and refreshes the server-rendered parts. */
 export function LogoutButton({ locale, texts }: { locale: string; texts: Texts }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -27,6 +28,7 @@ export function LogoutButton({ locale, texts }: { locale: string; texts: Texts }
   );
 }
 
+/** Asks the API to send the email confirmation link again and shows whether it went. */
 export function ResendConfirmationButton({ texts }: { texts: Texts }) {
   const [state, setState] = useState<"idle" | "busy" | "sent" | { error: string }>("idle");
 

@@ -2,6 +2,7 @@ using OnlineShop.Domain.Common;
 
 namespace OnlineShop.Domain.Staff;
 
+/// <summary>A change to the shop's staff, as recorded in the staff audit log.</summary>
 public enum StaffAuditAction
 {
     Invited,

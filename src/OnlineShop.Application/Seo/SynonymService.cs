@@ -14,12 +14,14 @@ public sealed class SynonymService(IApplicationDbContext db, IOptions<StoreOptio
     public const int MaxTerms = 20;
     public const int MaxTermLength = 50;
 
+    /// <summary>Every synonym group, by language.</summary>
     public async Task<SynonymList> ListAsync(CancellationToken cancellationToken = default)
     {
         var rows = await db.SearchSynonyms.AsNoTracking().OrderBy(s => s.Locale).ThenBy(s => s.Terms).ToListAsync(cancellationToken);
         return new SynonymList(store.Value.LocaleList, rows.Select(View).ToList());
     }
 
+    /// <summary>Adds a group of words searched as one another (normalized, each word in at most one group per language).</summary>
     public async Task<Result<SynonymView>> CreateAsync(SaveSynonymRequest request, CancellationToken cancellationToken = default)
     {
         var terms = await ValidateAsync(request, null, cancellationToken);
@@ -31,6 +33,7 @@ public sealed class SynonymService(IApplicationDbContext db, IOptions<StoreOptio
         return View(row);
     }
 
+    /// <summary>Changes a synonym group with the same rules as adding one.</summary>
     public async Task<Result<SynonymView>> UpdateAsync(Guid id, SaveSynonymRequest request, CancellationToken cancellationToken = default)
     {
         var row = await db.SearchSynonyms.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);

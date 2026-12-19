@@ -121,5 +121,6 @@ public static class ReportTexts
     /// <summary>Every key (tests check that each has all languages).</summary>
     public static IReadOnlyCollection<string> Keys => Words.Keys;
 
+    /// <summary>How many languages a word has (a test checks every word has all of them).</summary>
     public static int LanguageCount(string key) => Words[key].Length;
 }

@@ -4,12 +4,12 @@ namespace OnlineShop.Infrastructure.Identity;
 
 /// <summary>
 /// A customer or staff account. Identified by email or mobile number (at least one, both unique);
-/// <see cref="IdentityUser.UserName"/> is an internal random value and never shown or used to sign in.
+/// <see cref="IdentityUser{TKey}.UserName"/> is an internal random value and never shown or used to sign in.
 /// </summary>
 public class AppUser : IdentityUser
 {
     /// <summary>
-    /// <see cref="IdentityUser.LockoutEnd"/> of an account locked for good (suspended or erased). Not
+    /// <see cref="IdentityUser{TKey}.LockoutEnd"/> of an account locked for good (suspended or erased). Not
     /// <see cref="DateTimeOffset.MaxValue"/>: its last fraction of a second rounds past the year 9999 in MySQL's datetime(6).
     /// </summary>
     public static readonly DateTimeOffset LockedForGood = new(9999, 12, 31, 0, 0, 0, TimeSpan.Zero);

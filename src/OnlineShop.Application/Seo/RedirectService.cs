@@ -76,6 +76,7 @@ public sealed class RedirectService(IApplicationDbContext db, TimeProvider time)
     public async Task<IReadOnlyList<RedirectRule>> RulesAsync(CancellationToken cancellationToken = default) =>
         await db.Redirects.AsNoTracking().OrderBy(r => r.FromPath).Select(r => new RedirectRule(r.FromPath, r.ToPath, r.Kind)).ToListAsync(cancellationToken);
 
+    /// <summary>Adds a redirect after the path rules (no <c>/</c>, <c>/api</c>, <c>/_next</c>, no chains or loops).</summary>
     public async Task<Result<RedirectView>> CreateAsync(SaveRedirectRequest request, CancellationToken cancellationToken = default)
     {
         var rule = await ValidateAsync(request, null, cancellationToken);
@@ -87,6 +88,7 @@ public sealed class RedirectService(IApplicationDbContext db, TimeProvider time)
         return View(row);
     }
 
+    /// <summary>Changes a redirect with the same rules as adding one.</summary>
     public async Task<Result<RedirectView>> UpdateAsync(Guid id, SaveRedirectRequest request, CancellationToken cancellationToken = default)
     {
         var row = await db.Redirects.SingleOrDefaultAsync(r => r.Id == id, cancellationToken);

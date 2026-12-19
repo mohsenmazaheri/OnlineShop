@@ -68,6 +68,11 @@ export function orderHref(locale: string, path: string): string {
   return `/${locale}/${path.replace(/^\/+/, "")}`;
 }
 
+/** A document number from the address ("1002"), or null for anything else (signs, letters, more than 15 digits). */
+export function wholeNumber(raw: string): number | null {
+  return /^\d{1,15}$/.test(raw) ? Number(raw) : null;
+}
+
 /** An order number in the reader's digits, never grouped ("۱۰۰۲", "1002"). */
 export function formatOrderNumber(number: number, locale: string): string {
   return new Intl.NumberFormat(locale, { useGrouping: false }).format(number);

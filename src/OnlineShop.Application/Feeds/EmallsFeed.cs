@@ -27,6 +27,7 @@ public sealed class EmallsFeed(IFeedCatalog catalog, FeedMarkets markets, IOptio
 
     public FeedKind Kind => FeedKind.Api;
 
+    /// <summary>Answers Emalls' page request like its WordPress plugin; a token must be present but is not checked with Emalls.</summary>
     public async Task<FeedResult> RespondAsync(FeedRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

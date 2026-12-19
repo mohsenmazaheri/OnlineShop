@@ -191,6 +191,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{number}/credit-notes/{credit}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A credit note of an order through the order's signed link. */
+        get: operations["GetCreditNoteByLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{number}/returns": {
         parameters: {
             query?: never;
@@ -943,7 +960,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Place the order: reserves the stock, counts the discount code and empties the cart. Payment follows (phase 8). */
+        /** Place the order: reserves the stock, counts the discount code and empties the cart. The order then waits for its payment. */
         post: operations["PlaceOrder"];
         delete?: never;
         options?: never;
@@ -1110,6 +1127,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/orders/{number}/credit-notes/{credit}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A credit note (money paid back) of one of the customer's orders. */
+        get: operations["GetMyCreditNote"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/orders/{number}/returns": {
         parameters: {
             query?: never;
@@ -1187,6 +1221,23 @@ export interface paths {
         };
         /** The invoice of a paid order. */
         get: operations["GetInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{number}/credit-notes/{credit}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A credit note (money paid back) of an order. */
+        get: operations["GetCreditNote"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4686,6 +4737,39 @@ export interface components {
             /** @default false */
             add: boolean;
         };
+        CreditNoteLine: {
+            name: string;
+            variantLabel: null | string;
+            sku: string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: double */
+            unitPrice: number;
+            /** Format: double */
+            lineTotal: number;
+        };
+        CreditNoteView: {
+            /** Format: int64 */
+            number: number;
+            /** Format: date-time */
+            issuedUtc: string;
+            /** Format: int64 */
+            invoiceNumber: number;
+            /** Format: date-time */
+            invoiceIssuedUtc: string;
+            sellerName: string;
+            sellerAddress: null | string;
+            sellerTaxNumber: null | string;
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            tax: number;
+            method: string;
+            /** Format: int64 */
+            returnNumber: null | number;
+            lines: components["schemas"]["CreditNoteLine"][];
+            order: components["schemas"]["OrderView"];
+        };
         CurrencyAdminOverview: {
             base: string;
             currencies: components["schemas"]["CurrencyView"][];
@@ -5996,6 +6080,8 @@ export interface components {
             note: null | string;
             /** Format: int64 */
             returnNumber: null | number;
+            /** Format: int64 */
+            creditNote?: null | number;
         };
         RegisterRequest: {
             email: null | string;
@@ -7415,6 +7501,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvoiceView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCreditNoteByLink: {
+        parameters: {
+            query?: {
+                key?: string;
+            };
+            header?: never;
+            path: {
+                number: number;
+                credit: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditNoteView"];
                 };
             };
             /** @description Not Found */
@@ -9329,6 +9449,38 @@ export interface operations {
             };
         };
     };
+    GetMyCreditNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+                credit: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditNoteView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     RequestMyReturn: {
         parameters: {
             query?: never;
@@ -9461,6 +9613,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvoiceView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCreditNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+                credit: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditNoteView"];
                 };
             };
             /** @description Not Found */

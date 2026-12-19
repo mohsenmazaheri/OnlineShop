@@ -26,6 +26,7 @@ export const privatePaths = ["/api/", "/*/account", "/*/cart", "/*/checkout", "/
  */
 export const crawlableApiPaths = ["/api/v1/media/", "/api/v1/feeds/"];
 
+/** robots.txt: everything disallowed outside production, else the private paths and the sitemap index. */
 export function buildRobots(env: Env = process.env): MetadataRoute.Robots {
   if (!indexingAllowed(env)) {
     return { rules: { userAgent: "*", disallow: "/" } };
