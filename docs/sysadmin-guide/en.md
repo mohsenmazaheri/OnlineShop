@@ -73,6 +73,8 @@ backups). After a change: `docker compose ... up -d` (only the changed container
 | External sign-in | `GOOGLE_*`, `FACEBOOK_*`, `MICROSOFT_*` | Optional; leave empty for a shop hosted in Iran. |
 | Web Push | `WEBPUSH_*` | Optional; generate the keys once (comment in the file) and keep them. |
 | Search | `SEARCH_*` | Optional; see [deploy/README.md](../../deploy/README.md#search-engine-optional). |
+| Image search | `IMAGE_SEARCH`, `IMAGE_SEARCH_MODELS` | `true` offers the photo button in the search box once the model file is in `IMAGE_SEARCH_MODELS` (default `./models` beside the compose file). Below. |
+| AI assistant | `ASSISTANT_PROVIDER`, `ASSISTANT_URL`, `ASSISTANT_MODEL`, `ASSISTANT_MAX_CONCURRENT`, `ASSISTANT_TIMEOUT_SECONDS`, `ASSISTANT_CUSTOMER_QUESTIONS`, `ASSISTANT_GUEST_QUESTIONS`, `ASSISTANT_SHOP_QUESTIONS`, `OLLAMA_IMAGE`, `OLLAMA_KEEP_ALIVE` | `ASSISTANT_PROVIDER=Ollama` switches the assistant on; the questions are limits a day. Below. |
 | Backups | `BACKUP_TIME`, `BACKUP_KEEP_DAYS`, `BACKUP_DIR` | Section 5. |
 | Web | `WEB_PORT`, `WEB_BIND`, `REVALIDATE_SECRET` | `REVALIDATE_SECRET`: a long random value. |
 | Images | `REGISTRY`, `IMAGE_TAG`, `POSTGRES_IMAGE` | `IMAGE_TAG` pins the release (e.g. `1.0.0`); section 6. |
@@ -104,6 +106,51 @@ templates, or are left out.
 
 Register the redirect address `https://<domain>/api/v1/account/external/<google|facebook|microsoft>/oauth-callback` in
 the provider's console and set the client id and secret. A provider without keys is never offered.
+
+### Image search
+
+Image search runs an open vision model (CLIP ViT-B/32, MIT licence) on the shop's own server; no outside service is
+used, so it also works in Iran. The shop never downloads the model by itself: put the file in `deploy/models` once
+(the commands and the SHA-256 checksum are in `deploy/models/README.md`), set `IMAGE_SEARCH=true` and restart the API
+(`docker compose … up -d api`).
+
+- **Memory and processor:** the file is about 89 MB; the API needs about 300–500 MB more once the first photo is
+  searched. A photo takes a fraction of a second of processor time; at most two are worked on at once, and each visitor
+  may send 10 a minute (`RateLimiting__ImageSearchPermitPerWindow`).
+- **Product pictures** get their vectors in the background: a few hundred a minute after a restart, then new pictures
+  within a minute. The API log says "Made the image search vectors of N product images". A new model file makes them
+  all again.
+- **Off or missing:** without the file the API log says "Image search is off: no vision model at …" and the
+  photo button does not appear. Nothing else changes.
+
+### AI assistant
+
+The assistant answers customers from the shop's own data. An open model runs on your server through Ollama; no question leaves it, no
+account or key is needed, and it also works in Iran. The parts are free software: the agent (Microsoft Agent Framework) and Ollama under the
+MIT licence, the default model Qwen3.5 4B under Apache 2.0.
+
+1. Set `ASSISTANT_PROVIDER=Ollama` in `deploy/.env`, and `COMPOSE_PROFILES=assistant` (with an NVIDIA card and the NVIDIA Container
+   Toolkit: `assistant-gpu`), so that every start includes the model server.
+2. Start it and download the model once (about 3.3 GB; with the card the service is called `ollama-gpu`):
+
+```bash
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env exec ollama ollama pull qwen3.5:4b
+```
+
+3. The admin panel's **AI assistant** page says "Ready" when the model answers, or what is missing. Ask some questions in each language of the
+   shop before customers do.
+
+- **Hardware:** Plan about 5 GB of memory on top of the shop's own. Measured with the default model: with an NVIDIA RTX 3050 laptop card (4 GB of its memory used) an answer takes 2 to 5 seconds; without a card, on an 8-core Core i5 laptop, about 20 to 45 seconds (estimated from its reading and writing speed). A card is strongly recommended. Loading the model takes up to a minute after a start, then it stays in memory.
+- **Languages:** tried in all five. Persian, English, German and Arabic read well; Armenian answers have the right facts, but clumsy sentences.
+- **Several questions at once** wait for each other. `ASSISTANT_MAX_CONCURRENT=2` answers two at a time and needs more memory.
+- **Limits a day:** 60 questions for a customer, 20 for a guest, 2000 for the whole shop; besides, 8 a minute and 200 a day for each account
+  or address.
+- **Privacy:** Ollama has no password: never publish its port. Conversations are deleted after 30 days.
+- **Your reverse proxy** must not buffer the answers (`X-Accel-Buffering: no` is sent, which nginx follows).
+- **A server without internet:** pull the model on another computer and copy its `models` folder into the `ollama` volume
+  (`/root/.ollama/models`). The model is not part of the backups.
+- **A demo shop** without a model answers from a small script with the shop's real products and prices.
 
 ## 4. Several shops on one server
 

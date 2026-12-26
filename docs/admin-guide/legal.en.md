@@ -65,12 +65,19 @@ wishlists and compare lists, newsletter and push subscriptions, and security log
 - **Customers' rights** are built in: on the Account page customers download all their data and delete their
   account. Deleting erases the personal data; orders and invoices remain as financial records without it. Check how
   long your tax law requires invoice details to be kept.
-- **Cookies:** the shop's own cookies are needed for signing in, the cart, the chosen currency and the cookie choice
-  itself. Statistics and marketing tags (Google, Meta, Matomo) load only after consent when the cookie banner is on;
+- **Cookies:** the shop's own cookies are needed for signing in, the cart, a guest's conversation with the assistant, the
+  chosen currency and the cookie choice itself. Statistics and marketing tags (Google, Meta, Matomo) load only after consent when the cookie banner is on;
   turn it on for visitors from the EU. The shop's own visit counter uses no cookies and stores nothing about visitors.
 - **Service providers** that receive personal data, to name in the privacy policy (with data processing agreements):
   the hosting company, the email service, the SMS provider, the payment gateways, the browser push services (Web
   Push), the marketing tags you enabled and the newsletter service you export to.
+- **AI assistant** (if it is on): questions and answers are stored on your own server and the model runs there too; no AI
+  company receives them. A conversation is deleted after 30 days, with the account, or earlier when the customer starts
+  over; the figures that stay carry no name. Write in the privacy page what is stored, why and for how long, and name the
+  cookie `os_assistant` (it recognises a guest's conversation for two days). The window tells visitors that a computer
+  answers and can be wrong, as the EU's AI rules on transparency ask; do not write a greeting that sounds like a person.
+- **Image search** (if it is on): the photo goes only to your shop's own server, is compared with the product pictures and
+  is not stored; you may say so in the privacy page.
 - **Backups** hold personal data too: the system administrator keeps them encrypted and limited.
 - **Data breaches:** in the EU a breach must be reported to the authority within 72 hours; keep the system
   administrator's contact at hand.

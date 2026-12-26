@@ -33,6 +33,9 @@
     <PackageVersion Include="libphonenumber-csharp" Version="9.0.43" />
     <!-- Images: decode JPEG/PNG/WebP/GIF, re-encode WebP (MIT). Linux natives without extra system packages. -->
     <PackageVersion Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <!-- AI assistant: Microsoft Agent Framework and the Ollama client (both MIT). -->
+    <PackageVersion Include="Microsoft.Agents.AI" Version="1.25.0" />
+    <PackageVersion Include="OllamaSharp" Version="5.5.3" />
     <PackageVersion Include="SkiaSharp" Version="4.157.0" />
     <PackageVersion Include="Svg.Skia" Version="6.0.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.157.0" />

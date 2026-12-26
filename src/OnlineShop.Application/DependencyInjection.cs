@@ -96,6 +96,13 @@ public static class DependencyInjection
         services.AddScoped<Messaging.NewsletterService>();
         services.AddScoped<Messaging.WishlistAlertService>();
         services.AddScoped<Messaging.ContactService>();
+        // AI assistant: the model behind it is the infrastructure's (IAssistantAgent).
+        services.AddOptions<Assistant.AssistantOptions>().Bind(configuration.GetSection(Assistant.AssistantOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddScoped<Assistant.AssistantSources>();
+        services.AddScoped<Assistant.AssistantToolbox>();
+        services.AddScoped<Assistant.AssistantService>();
+        services.AddScoped<Assistant.AssistantDeskService>();
+        services.AddScoped<Assistant.AssistantMaintenanceService>();
         services.AddScoped<Sales.OrderMessageService>();
         services.AddScoped<Search.ProductTextSearch>();
         services.AddScoped<Search.SearchTermLog>();

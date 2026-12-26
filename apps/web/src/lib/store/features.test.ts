@@ -4,6 +4,7 @@ import { featureOn, toFeatures } from "./features";
 describe("optional features", () => {
   it("keeps the keys this build knows, once each", () => {
     expect(toFeatures(["imageSearch", "teleport", "imageSearch", 3, null])).toEqual(["imageSearch"]);
+    expect(toFeatures(["assistant", "imageSearch"])).toEqual(["assistant", "imageSearch"]);
     expect(toFeatures(null)).toEqual([]);
     expect(toFeatures(undefined)).toEqual([]);
   });

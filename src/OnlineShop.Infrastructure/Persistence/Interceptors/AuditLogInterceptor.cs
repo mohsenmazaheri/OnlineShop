@@ -25,6 +25,8 @@ public sealed class AuditLogInterceptor(IAuditActor actor, TimeProvider clock) :
     {
         nameof(AuditEntry), "StaffAuditEntry", "SearchOutboxEntry", "SearchEngineOutboxEntry", "SearchDocument", "SearchTermStat",
         "DataProtectionKey", "AppUser", "PhoneVerificationCode",
+        // Written by visitors; staff only read them.
+        "AssistantConversation", "AssistantMessage", "AssistantDay",
     };
 
     /// <summary>Kinds holding personal data: which properties changed is kept, their values are not.</summary>

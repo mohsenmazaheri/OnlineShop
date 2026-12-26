@@ -30,7 +30,8 @@ public sealed record PersonalDataExport(
     NewsletterData? Newsletter = null,
     bool WishlistAlerts = false,
     IReadOnlyList<ContactMessageData>? ContactMessages = null,
-    IReadOnlyList<OrderConversationData>? OrderMessages = null);
+    IReadOnlyList<OrderConversationData>? OrderMessages = null,
+    IReadOnlyList<AssistantData>? AssistantConversations = null);
 
 /// <summary>The account email's place on the newsletter list.</summary>
 public sealed record NewsletterData(string Email, string Status, DateTime RequestedUtc, DateTime? ConfirmedUtc, DateTime? UnsubscribedUtc);
@@ -40,6 +41,11 @@ public sealed record ContactMessageData(long Number, DateTime SentUtc, string Su
 
 /// <summary>A message about an order, by the customer or the shop.</summary>
 public sealed record OrderConversationData(long OrderNumber, DateTime SentUtc, bool FromShop, string Text);
+
+/// <summary>A conversation with the shop's AI assistant (kept some weeks).</summary>
+public sealed record AssistantData(DateTime StartedUtc, IReadOnlyList<AssistantMessageData> Messages);
+
+public sealed record AssistantMessageData(DateTime SentUtc, bool FromAssistant, string Text, bool? Helpful);
 
 /// <summary>A browser that receives notifications: its push service (the host) and since when.</summary>
 public sealed record NotificationDeviceData(string PushService, string Locale, DateTime SubscribedUtc);

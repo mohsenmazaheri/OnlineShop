@@ -751,6 +751,221 @@ namespace OnlineShop.Infrastructure.Migrations.SqlServer.Migrations
                     b.ToTable("visit_counts", (string)null);
                 });
 
+            modelBuilder.Entity("OnlineShop.Domain.Assistant.AssistantConversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("BusyUntilUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("busy_until_utc");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("created_utc");
+
+                    b.Property<string>("CustomerId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("customer_id")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateTime?>("EndedUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("ended_utc");
+
+                    b.Property<string>("GuestTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("guest_token_hash")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<DateTime>("LastMessageUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("last_message_utc");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("int")
+                        .HasColumnName("last_number");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)")
+                        .HasColumnName("locale")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("modified_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_assistant_conversations");
+
+                    b.HasIndex("GuestTokenHash")
+                        .HasDatabaseName("ix_assistant_conversations_guest_token_hash");
+
+                    b.HasIndex("LastMessageUtc")
+                        .HasDatabaseName("ix_assistant_conversations_last_message_utc");
+
+                    b.HasIndex("CustomerId", "LastMessageUtc")
+                        .HasDatabaseName("ix_assistant_conversations_customer_id_last_message_utc");
+
+                    b.ToTable("assistant_conversations", (string)null);
+                });
+
+            modelBuilder.Entity("OnlineShop.Domain.Assistant.AssistantDay", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<long>("AnswerMilliseconds")
+                        .HasColumnType("bigint")
+                        .HasColumnName("answer_milliseconds");
+
+                    b.Property<int>("Answers")
+                        .HasColumnType("int")
+                        .HasColumnName("answers");
+
+                    b.Property<int>("Failed")
+                        .HasColumnType("int")
+                        .HasColumnName("failed");
+
+                    b.Property<int>("Helpful")
+                        .HasColumnType("int")
+                        .HasColumnName("helpful");
+
+                    b.Property<long>("InputTokens")
+                        .HasColumnType("bigint")
+                        .HasColumnName("input_tokens");
+
+                    b.Property<int>("NotHelpful")
+                        .HasColumnType("int")
+                        .HasColumnName("not_helpful");
+
+                    b.Property<long>("OutputTokens")
+                        .HasColumnType("bigint")
+                        .HasColumnName("output_tokens");
+
+                    b.Property<int>("Questions")
+                        .HasColumnType("int")
+                        .HasColumnName("questions");
+
+                    b.Property<int>("Unanswered")
+                        .HasColumnType("int")
+                        .HasColumnName("unanswered");
+
+                    b.HasKey("Day")
+                        .HasName("pk_assistant_days");
+
+                    b.ToTable("assistant_days", (string)null);
+                });
+
+            modelBuilder.Entity("OnlineShop.Domain.Assistant.AssistantMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)")
+                        .HasColumnName("body")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("created_utc");
+
+                    b.Property<bool>("FromCustomer")
+                        .HasColumnType("bit")
+                        .HasColumnName("from_customer");
+
+                    b.Property<bool?>("Helpful")
+                        .HasColumnType("bit")
+                        .HasColumnName("helpful");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<DateTime?>("ModifiedUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("modified_utc");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int")
+                        .HasColumnName("number");
+
+                    b.Property<bool>("OfferHuman")
+                        .HasColumnType("bit")
+                        .HasColumnName("offer_human");
+
+                    b.Property<string>("Products")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("products")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<bool>("Unanswered")
+                        .HasColumnType("bit")
+                        .HasColumnName("unanswered");
+
+                    b.HasKey("Id")
+                        .HasName("pk_assistant_messages");
+
+                    b.HasIndex("CreatedUtc")
+                        .HasDatabaseName("ix_assistant_messages_created_utc");
+
+                    b.HasIndex("ConversationId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_assistant_messages_conversation_id_number");
+
+                    b.ToTable("assistant_messages", (string)null);
+                });
+
+            modelBuilder.Entity("OnlineShop.Domain.Assistant.AssistantText", b =>
+                {
+                    b.Property<string>("Locale")
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)")
+                        .HasColumnName("locale")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Greeting")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("greeting")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Knowledge")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("nvarchar(3000)")
+                        .HasColumnName("knowledge")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.HasKey("Locale")
+                        .HasName("pk_assistant_texts");
+
+                    b.ToTable("assistant_texts", (string)null);
+                });
+
             modelBuilder.Entity("OnlineShop.Domain.Audit.AuditEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5242,6 +5457,25 @@ namespace OnlineShop.Infrastructure.Migrations.SqlServer.Migrations
                         .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_ledger_accounts_ledger_accounts_parent_id");
+                });
+
+            modelBuilder.Entity("OnlineShop.Domain.Assistant.AssistantConversation", b =>
+                {
+                    b.HasOne("OnlineShop.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_assistant_conversations_users_customer_id");
+                });
+
+            modelBuilder.Entity("OnlineShop.Domain.Assistant.AssistantMessage", b =>
+                {
+                    b.HasOne("OnlineShop.Domain.Assistant.AssistantConversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_assistant_messages_assistant_conversations_conversation_id");
                 });
 
             modelBuilder.Entity("OnlineShop.Domain.Catalog.Brand", b =>

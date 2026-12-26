@@ -126,6 +126,23 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 
+    // Asking the AI assistant: every answer keeps the model busy for seconds. Its daily limits count a guest by the
+    // cookie; the day's window here also holds for one who throws the cookie away.
+    options.AddPolicy(AssistantEndpoints.RateLimitPolicy, context =>
+        RateLimitPartition.Get(RateLimitPartitions.AuthKey(context), _ => RateLimiter.CreateChained(
+            new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = builder.Configuration.GetValue("RateLimiting:AssistantPermitPerWindow", 8),
+                Window = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:WindowSeconds", 60)),
+                QueueLimit = 0
+            }),
+            new FixedWindowRateLimiter(new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = builder.Configuration.GetValue("RateLimiting:AssistantPermitPerDay", 200),
+                Window = TimeSpan.FromDays(1),
+                QueueLimit = 0
+            }))));
+
     // Product feeds (per address): Torob reads 100 items a call, so a whole catalogue takes many calls in a row.
     options.AddPolicy(FeedEndpoints.FeedRateLimitPolicy, context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -223,6 +240,7 @@ app.MapStoreSettingsEndpoints();
 app.MapAnalyticsEndpoints();
 app.MapFeedEndpoints();
 app.MapMessageEndpoints();
+app.MapAssistantEndpoints();
 
 // Build-time OpenAPI generation starts the app without a database: skip migrations and seeding there.
 if (!isOpenApiGeneration)

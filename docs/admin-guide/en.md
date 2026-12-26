@@ -209,6 +209,30 @@ confirm bank transfers by hand set it longer).
 Customers can download all their data and delete their account themselves; an erased customer's orders stay (they
 are financial records) without the personal data.
 
+### AI assistant
+
+Your system administrator sets up the model on your own server. A round button in the shop then opens the **Shop
+assistant**: it answers day and night, in the customer's language, about products, prices, stock, delivery, returns, your
+content pages and, for a signed-in customer, their own orders. It only reads: it cannot change a cart, an order or anything else.
+
+- **Contact the shop** in its window always leads to the contact form.
+- **AI assistant** (Sales group; Administrator and Shop manager) shows the questions of the last 30 days. **Unanswered**
+  lists what the assistant found nothing about, **Did not help** what customers marked so. A question that comes up often
+  belongs on a content page or into the facts.
+- **Greeting and facts** (Administrator), for each language: the greeting that opens the window, and facts that stand
+  nowhere else in the shop (gift wrapping, repairs, opening hours). Every visitor may be told them, so write nothing internal.
+- **It can be wrong.** Prices and stock under an answer come from the shop itself, but the sentences are written by a
+  computer. The window says so. Read the questions now and then, above all in the first weeks.
+- **Limits:** a guest and a customer may ask a limited number of questions a day (set by your system administrator).
+- Conversations are deleted after 30 days; the figures of the report stay. Read the [legal guide](legal.en.md) before you
+  switch it on.
+
+### Image search
+
+Also set up by your system administrator: a photo button in the search box lists the products that look like a customer's
+photo. It compares with your product pictures, so clear pictures on a plain background are found best. New pictures count
+after about a minute.
+
 ## 8. Accounting
 
 Optional; the shop keeps its books in the base currency.

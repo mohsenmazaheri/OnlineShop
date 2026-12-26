@@ -464,6 +464,7 @@
     "navCurrencies": "Währungen",
     "navFeeds": "Produkt-Feeds",
     "navMessages": "Nachrichten",
+    "navAssistant": "KI-Assistent",
     "navCustomers": "Kunden",
     "navNewsletter": "Newsletter",
     "currenciesTitle": "Währungen",
@@ -892,6 +893,7 @@
       "analytics": "Aufrufe und Besuche, Umsatz nach Kanal und Kampagne, Suchbegriffe und nicht gefundene Adressen.",
       "customers": "Kundenkonten, ihre Bestellungen und Adressen",
       "messages": "Nachrichten aus dem Kontaktformular und Antworten per E-Mail",
+      "assistant": "Sehen, was Kunden fragen, und dem Assistenten die Fakten des Shops geben",
       "newsletter": "Newsletter-Adressen und ihr Export"
     },
     "navInventory": "Bestand",
@@ -1704,6 +1706,52 @@
       "not_found": "Dieser Kunde wurde nicht gefunden.",
       "already_suspended": "Das Konto ist bereits gesperrt.",
       "not_suspended": "Das Konto ist nicht gesperrt."
+    },
+    "assistant": {
+      "title": "KI-Assistent",
+      "intro": "Der Assistent antwortet nur aus den Daten des Shops: Produkte, Preise, Bestand, Lieferung, Rückgabe, Inhaltsseiten und, für angemeldete Kunden, deren eigene Bestellungen. Er ändert nichts.",
+      "tabsLabel": "Seiten des Assistenten",
+      "tabs": {
+        "questions": "Fragen und Bericht",
+        "texts": "Begrüßung und Fakten"
+      },
+      "off": "Der Assistent ist gerade aus: Kunden sehen ihn nicht.",
+      "health": {
+        "Ready": "Bereit. Modell: {model}",
+        "Unreachable": "Der Server des Modells antwortet nicht. Kunden werden gebeten, es erneut zu versuchen oder mit einem Menschen zu sprechen.",
+        "ModelMissing": "Das Modell {model} ist noch nicht auf dem Server. Laden Sie es, wie im Systemhandbuch beschrieben.",
+        "Demo": "Diese Demo antwortet mit einem kleinen Skript statt mit einem Modell. Produkte, Preise und Regeln in den Antworten sind echt."
+      },
+      "report": "Die letzten {days} Tage",
+      "questions": "Fragen",
+      "answered": "Beantwortet",
+      "unanswered": "Nichts gefunden",
+      "failed": "Ohne Antwort",
+      "helpful": "Hilfreiche Antworten",
+      "average": "Durchschnittliche Antwortzeit",
+      "seconds": "{count} s",
+      "tokens": "Tokens (gelesen / geschrieben)",
+      "filter": "Anzeigen",
+      "filters": {
+        "All": "Alle",
+        "Unanswered": "Unbeantwortet",
+        "NotHelpful": "Nicht hilfreich"
+      },
+      "empty": "Hier gibt es keine Fragen.",
+      "notAnswered": "Unbeantwortet",
+      "helped": "Hat geholfen",
+      "notHelped": "Hat nicht geholfen",
+      "hint": "Eine Frage, die oft kommt und unbeantwortet bleibt, gehört in „Begrüßung und Fakten“ oder auf eine Inhaltsseite.",
+      "conversation": "Gespräch vom {date}",
+      "guest": "Gast",
+      "customer": "Kunde",
+      "backToList": "Alle Fragen",
+      "kept": "Gespräche werden nach 30 Tagen gelöscht.",
+      "textsIntro": "Die Begrüßung öffnet das Fenster. Fakten sind, was der Assistent sonst nirgends findet: Öffnungszeiten an Feiertagen, Geschenkverpackung, Reparaturen. Schreiben Sie kurze, einfache Sätze; jeder Besucher kann sie erfahren.",
+      "greeting": "Begrüßung (leer: die eingebaute)",
+      "knowledge": "Fakten für den Assistenten",
+      "save": "Speichern",
+      "saved": "Gespeichert."
     }
   },
   "footer": {
@@ -2253,6 +2301,48 @@
       "pages": "Seite {page} von {pages}",
       "newer": "Neuere",
       "older": "Ältere"
+    }
+  },
+  "assistant": {
+    "title": "Shop-Assistent",
+    "open": "Den Assistenten fragen",
+    "close": "Chatfenster schließen",
+    "greeting": "Hallo! Ich bin der automatische Assistent des Shops. Fragen Sie mich nach Produkten, Preisen, Lieferung oder Rückgabe.",
+    "starters": [
+      "Welche Smartphones haben Sie?",
+      "Wie lange dauert die Lieferung?",
+      "Kann ich etwas zurückgeben?"
+    ],
+    "startersLabel": "Beispiele",
+    "write": "Ihre Frage",
+    "send": "Fragen",
+    "you": "Sie",
+    "assistant": "Assistent",
+    "log": "Gespräch mit dem Assistenten",
+    "loading": "Einen Moment…",
+    "writing": "Der Assistent sieht nach…",
+    "person": "Shop kontaktieren",
+    "again": "Neu beginnen",
+    "againConfirm": "Dieses Gespräch leeren und neu beginnen?",
+    "unknown": "Das weiß ich nicht. Unser Team hilft Ihnen gern weiter.",
+    "products": "Produkte in dieser Antwort",
+    "outOfStock": "Nicht auf Lager",
+    "helpful": "Hat diese Antwort geholfen?",
+    "yes": "Ja",
+    "no": "Nein",
+    "thanks": "Danke für Ihre Rückmeldung.",
+    "kept": "Die Antworten schreibt ein Computer, sie können falsch sein; es gelten Preis und Bestand auf der Produktseite. Bitte schreiben Sie keine Passwörter oder Kartennummern. Gespräche werden nach 30 Tagen gelöscht.",
+    "errors": {
+      "generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "network": "Der Shop ist nicht erreichbar. Prüfen Sie Ihre Internetverbindung.",
+      "too_many_requests": "Das war schnell. Bitte fragen Sie in einer Minute noch einmal.",
+      "unavailable": "Der Assistent ist gerade nicht verfügbar.",
+      "question_required": "Schreiben Sie Ihre Frage (höchstens 500 Zeichen).",
+      "limit": "Der Assistent nimmt heute keine weiteren Fragen an. Unser Team hilft Ihnen weiterhin.",
+      "busy": "Ihre letzte Frage wird noch beantwortet.",
+      "failed": "Der Assistent konnte gerade nicht antworten. Versuchen Sie es erneut oder sprechen Sie mit einem Menschen.",
+      "not_found": "Diese Antwort wurde nicht gefunden; laden Sie die Seite neu.",
+      "text_too_long": "Der Text ist zu lang (Begrüßung höchstens 300, Fakten höchstens 3000 Zeichen)."
     }
   }
 }

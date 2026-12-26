@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Options;
+using OnlineShop.Application.Assistant;
 using OnlineShop.Application.Common;
 using OnlineShop.Application.Features;
 using OnlineShop.Application.Search;
@@ -17,8 +18,9 @@ public sealed class StoreFeaturesTests
         public bool IsShowcase => showcase;
     }
 
-    private static StoreFeatures Features(bool showcase = false, bool image = false, bool imageModel = false) =>
-        new(new Place(showcase), Options.Create(new ImageSearchOptions { Enabled = image }), new FakeImageEmbedder { IsAvailable = imageModel });
+    private static StoreFeatures Features(bool showcase = false, bool image = false, bool imageModel = false, bool assistant = false) =>
+        new(new Place(showcase), Options.Create(new ImageSearchOptions { Enabled = image }), new FakeImageEmbedder { IsAvailable = imageModel },
+            Options.Create(new AssistantOptions { Provider = assistant ? AssistantOptions.Ollama : AssistantOptions.None }));
 
     [Theory]
     [InlineData(false, false, true, false)] // off by default
@@ -29,11 +31,18 @@ public sealed class StoreFeaturesTests
     public void Image_search_needs_the_switch_and_the_model_file(bool enabled, bool showcase, bool model, bool on) =>
         Assert.Equal(on, Features(showcase, enabled, model).IsOn(Feature.ImageSearch));
 
+    [Theory]
+    [InlineData(false, false, false)] // off by default
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)] // a showcase without a model answers with a script
+    public void The_assistant_needs_a_model_except_in_a_showcase(bool model, bool showcase, bool on) =>
+        Assert.Equal(on, Features(showcase, assistant: model).IsOn(Feature.Assistant));
+
     [Fact]
     public void The_storefront_gets_the_keys_of_the_features_that_are_on()
     {
         Assert.Empty(Features().OnKeys());
-        Assert.Equal(["imageSearch"], Features(image: true, imageModel: true).OnKeys());
+        Assert.Equal(["imageSearch", "assistant"], Features(image: true, imageModel: true, assistant: true).OnKeys());
     }
 
     [Fact]

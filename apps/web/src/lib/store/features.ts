@@ -2,7 +2,7 @@
  * Optional features of the shop as the API reports them in `/store`: only those the operator turned on and that can run.
  * Keys this web build does not know are dropped.
  */
-export const featureKeys = ["imageSearch"] as const;
+export const featureKeys = ["imageSearch", "assistant"] as const;
 
 export type FeatureKey = (typeof featureKeys)[number];
 

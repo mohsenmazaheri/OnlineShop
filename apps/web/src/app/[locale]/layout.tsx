@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
+import { AssistantLauncher } from "@/components/assistant/AssistantLauncher";
 import { CompareBar } from "@/components/compare/CompareBar";
 import { BottomNav, BottomNavBar } from "@/components/layout/BottomNav";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -18,6 +19,8 @@ import { getFooterPages } from "@/lib/api/storefront";
 import { CookieBanner } from "@/components/consent/CookieBanner";
 import { StoreAnalytics } from "@/components/analytics/StoreAnalytics";
 import { legalHref } from "@/lib/content/legal";
+import { loadDisplayCurrency } from "@/lib/currency/load";
+import { featureOn } from "@/lib/store/features";
 import { loadStore } from "@/lib/store/load";
 import { themeScript } from "@/lib/theme";
 import "../globals.css";
@@ -104,6 +107,14 @@ async function StoreCookieBanner({ locale, dict }: { locale: Locale; dict: Dicti
   return <CookieBanner required texts={dict.consent} privacyHref={legalHref(locale, pages, "Privacy")} />;
 }
 
+/** The AI assistant's button, where the shop has it turned on. */
+async function StoreAssistant({ locale, dict }: { locale: Locale; dict: Dictionary }) {
+  const store = await loadStore();
+  if (!featureOn(store, "assistant")) return null;
+  const { money } = await loadDisplayCurrency(locale, store.currency);
+  return <AssistantLauncher locale={locale} timeZone={store.timeZone} texts={dict.assistant} money={money} />;
+}
+
 export default async function LocaleLayout({ children, params }: LayoutProps<"/[locale]">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -141,6 +152,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         {/* The bar reads the URL to mark the current tab: inside Suspense, with the unmarked bar as the fallback. */}
         <Suspense fallback={<BottomNavBar locale={locale} texts={dict.header} active={null} />}>
           <BottomNav locale={locale} texts={dict.header} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <StoreAssistant locale={locale} dict={dict} />
         </Suspense>
         <Suspense fallback={null}>
           <StoreServiceWorker />

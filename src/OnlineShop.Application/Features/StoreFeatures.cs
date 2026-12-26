@@ -1,17 +1,21 @@
 using System.Text.Json;
 using Microsoft.Extensions.Options;
+using OnlineShop.Application.Assistant;
 using OnlineShop.Application.Search;
 
 namespace OnlineShop.Application.Features;
 
 /// <summary>
-/// Parts of the shop that need more than the shop itself (a model file): off unless the operator turns
+/// Parts of the shop that need more than the shop itself (a model file, a language model): off unless the operator turns
 /// them on. The key in <c>/store</c> is the name in camelCase.
 /// </summary>
 public enum Feature
 {
     /// <summary>Finding products that look like a photo (a vision model on the shop's own server).</summary>
     ImageSearch,
+
+    /// <summary>The AI shopping assistant (a language model on the shop's own server).</summary>
+    Assistant,
 }
 
 /// <summary>Where the shop runs.</summary>
@@ -39,12 +43,14 @@ public interface IStoreFeatures
 }
 
 /// <summary>Decides from the operator's configuration; cheap, because every page asks.</summary>
-public sealed class StoreFeatures(IShopEnvironment environment, IOptions<ImageSearchOptions> image, IImageEmbedder embedder) : IStoreFeatures
+public sealed class StoreFeatures(IShopEnvironment environment, IOptions<ImageSearchOptions> image, IImageEmbedder embedder, IOptions<AssistantOptions> assistant) : IStoreFeatures
 {
     public bool IsOn(Feature feature) => feature switch
     {
         // Without the model file there is nothing to run, whatever the switch says.
         Feature.ImageSearch => (environment.IsShowcase || image.Value.Enabled) && embedder.IsAvailable,
+        // A showcase without a model answers with a script over its catalogue.
+        Feature.Assistant => environment.IsShowcase || assistant.Value.IsConfigured,
         _ => false,
     };
 

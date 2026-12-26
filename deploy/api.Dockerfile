@@ -22,12 +22,15 @@ RUN dotnet publish src/OnlineShop.Api/OnlineShop.Api.csproj -c Release -o /app -
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=build /app .
+# The demo catalogue's pictures (site paths /demo/…), read only by image search to make their vectors.
+COPY apps/web/public/demo /app/site/demo
 # Uploaded images live here (a volume in docker-compose); owned by the app user so it can write.
 RUN mkdir -p /app/App_Data/media && chown -R $APP_UID /app/App_Data
 
 # Runs as the image's built-in non-root user; listens on 8080 inside the container network only.
 USER $APP_UID
 ENV ASPNETCORE_HTTP_PORTS=8080 \
-    DOTNET_RUNNING_IN_CONTAINER=true
+    DOTNET_RUNNING_IN_CONTAINER=true \
+    ImageSearch__SiteFilesPath=site
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "OnlineShop.Api.dll"]

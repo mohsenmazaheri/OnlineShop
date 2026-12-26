@@ -135,6 +135,28 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env --profile sea
   own `SEARCH_INDEX_PREFIX`. Elasticsearch's licence (Elastic License / SSPL / AGPL) is the operator's responsibility.
 - Never publish the bundled engine's port: its security plugin is off because only the API can reach it.
 
+## AI assistant (optional)
+
+The assistant answers from the shop's own data with an open model that [Ollama](https://github.com/ollama/ollama) (MIT) runs on this server.
+Default model: Qwen3.5 4B (Apache 2.0, a download of about 3.3 GB).
+
+```bash
+# deploy/.env: ASSISTANT_PROVIDER=Ollama
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env --profile assistant up -d            # processor only
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env --profile assistant-gpu up -d        # NVIDIA card (NVIDIA Container Toolkit on the host)
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env exec ollama ollama pull qwen3.5:4b   # once; the GPU service is called ollama-gpu
+```
+
+- Give the profile with every later `up` too (or set `COMPOSE_PROFILES=assistant` in `deploy/.env`; `update.sh` then starts it as well).
+- Plan about 5 GB of memory on top of the shop's own. Measured with the default model: with an NVIDIA RTX 3050 laptop card (4 GB of its memory used) an answer takes 2 to 5 seconds; without a card, on an 8-core Core i5 laptop, about 20 to 45 seconds (estimated from its reading and writing speed). A card is strongly recommended. Loading the model takes up to a minute after a start, then it stays in memory.
+- The model server has no password, so its port is never published. A machine of its own works too: `ASSISTANT_URL=http://10.0.0.5:11434`,
+  reachable only on the private network.
+- Without internet on the server (or in Iran): pull the model on another computer and copy its `models` folder into the `ollama` volume
+  (`/root/.ollama/models`); the image comes through `OLLAMA_IMAGE` like the others.
+- The model is not in the backup sets: download it again on a new server.
+- Another model: `ASSISTANT_MODEL`; it must be able to use tools and know the shop's languages. Read its licence, and try the questions of
+  your customers before you offer it.
+
 ## Images and Iran
 
 Releases are published to GitHub Container Registry as `ghcr.io/mohsenmazaheri/onlineshop-api` and `onlineshop-web`,

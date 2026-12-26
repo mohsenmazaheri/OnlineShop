@@ -339,6 +339,14 @@ public static class DependencyInjection
         services.AddHostedService<Search.ImageVectorWorker>();
         services.AddHostedService<Sales.SalesMaintenanceWorker>();
         services.AddHostedService<Notifications.WishlistAlertWorker>();
+        // The assistant's model: Ollama when it is configured, else the demo's script (offered only in a showcase).
+        services.AddHttpClient(Assistant.OllamaAssistantAgent.HttpClientName, c => c.Timeout = Timeout.InfiniteTimeSpan);
+        services.AddSingleton<Assistant.OllamaAssistantAgent>();
+        services.AddSingleton<Assistant.ScriptedAssistantAgent>();
+        services.AddSingleton<Application.Assistant.IAssistantAgent>(sp => sp.GetRequiredService<IOptions<Application.Assistant.AssistantOptions>>().Value.IsConfigured
+            ? sp.GetRequiredService<Assistant.OllamaAssistantAgent>()
+            : sp.GetRequiredService<Assistant.ScriptedAssistantAgent>());
+        services.AddHostedService<Assistant.AssistantMaintenanceWorker>();
         services.AddHostedService<Accounting.AccountingWorker>();
         services.AddHostedService<Settings.StoreSettingsWorker>();
         // Payment gateways (each one is offered only when configured).
