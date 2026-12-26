@@ -24,6 +24,15 @@ describe("HeroBanner", () => {
     expect(screen.getByText("Plants and pots")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Browse" }).getAttribute("href")).toBe("/en#categories");
   });
+
+  it("shows the banner picture as decoration and keeps the words clear of it on a phone", () => {
+    const { container } = render(<HeroBanner title="Garden" text="Plants and pots" badge="Welcome" cta="Browse" ctaHref="/en" imageUrl="/demo/brand/hero/1200.webp" />);
+
+    const picture = container.querySelector("img");
+    expect(picture?.getAttribute("src")).toBe("/demo/brand/hero/1200.webp");
+    expect(picture?.getAttribute("alt")).toBe("");
+    expect(screen.getByText("Plants and pots").className).toContain("max-md:max-w-");
+  });
 });
 
 describe("QuickLinks", () => {

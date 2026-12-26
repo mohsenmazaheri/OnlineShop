@@ -1,0 +1,12 @@
+{
+  "name": "onlineshop-demo-banner",
+  "private": true,
+  "type": "module",
+  "description": "Draws the banner picture of the demo shop (path traced three.js scene). Not part of any image or build.",
+  "scripts": { "draw": "node render.mjs" },
+  "dependencies": {
+    "three": "0.170.0",
+    "three-gpu-pathtracer": "0.0.23",
+    "three-mesh-bvh": "0.7.8"
+  }
+}

@@ -1,0 +1,216 @@
+<!doctype html>
+<!-- The demo shop's banner as a three.js scene, lit by path tracing. Drawn by render.mjs on a transparent ground. -->
+<body style="margin:0;background:transparent">
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/examples/":"/three/examples/","three-mesh-bvh":"/three-mesh-bvh/src/index.js","three-gpu-pathtracer":"/three-gpu-pathtracer/src/index.js"}}</script>
+<script type="module">
+import * as T from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { GradientEquirectTexture, ShapedAreaLight, WebGLPathTracer } from "three-gpu-pathtracer";
+
+const query = new URLSearchParams(location.search);
+const width = Number(query.get("width")), height = Number(query.get("height")), samples = Number(query.get("samples"));
+
+const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(width, height);
+renderer.setClearColor(0, 0);
+renderer.toneMapping = T.NeutralToneMapping;
+renderer.toneMappingExposure = 1.12;
+document.body.append(renderer.domElement);
+const gpu = renderer.getContext().getExtension("WEBGL_debug_renderer_info");
+console.info(renderer.getContext().getParameter(gpu.UNMASKED_RENDERER_WEBGL));
+
+const scene = new T.Scene();
+const camera = new T.PerspectiveCamera(22, width / height, 0.1, 100);
+camera.position.set(0, 3.7, 13.6);
+camera.lookAt(0, 1.3, 0);
+
+// ---- Materials and shapes ----
+const matt = (color, more = {}) => new T.MeshPhysicalMaterial({ color, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.25, ...more });
+const cream = matt(0xfff3e0), ink = matt(0x14323a, { roughness: 0.35 }), amber = matt(0xffa012), coral = matt(0xff5a3c), mint = matt(0x5fd9c6);
+const pad = matt(0x0c2026, { roughness: 0.85, clearcoat: 0 });
+const gold = new T.MeshPhysicalMaterial({ color: 0xffc25a, metalness: 1, roughness: 0.22 });
+const steel = new T.MeshPhysicalMaterial({ color: 0xd9dfe2, metalness: 1, roughness: 0.25 });
+
+const add = (parent, geometry, material, x = 0, y = 0, z = 0) => {
+  const mesh = new T.Mesh(geometry, material);
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+  return mesh;
+};
+const group = (x, y, z, turn = 0, scale = 1) => {
+  const g = new T.Group();
+  g.position.set(x, y, z);
+  g.rotation.y = turn;
+  g.scale.setScalar(scale);
+  scene.add(g);
+  return g;
+};
+/** A flat outline with rounded corners. */
+const outline = (points, radius) => {
+  const shape = new T.Shape(), n = points.length;
+  const towards = (from, to, r) => { const d = Math.hypot(to[0] - from[0], to[1] - from[1]); return [from[0] + ((to[0] - from[0]) / d) * r, from[1] + ((to[1] - from[1]) / d) * r]; };
+  points.forEach((corner, i) => {
+    const r = Array.isArray(radius) ? radius[i] : radius;
+    const a = towards(corner, points[(i + n - 1) % n], r), c = towards(corner, points[(i + 1) % n], r);
+    if (i) shape.lineTo(...a); else shape.moveTo(...a);
+    shape.quadraticCurveTo(...corner, ...c);
+  });
+  shape.closePath();
+  return shape;
+};
+const plate = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+const solid = (shape, depth, bevel) => {
+  const g = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 10, curveSegments: 32 });
+  g.translate(0, 0, -depth / 2);
+  return g;
+};
+/** A disc with soft edges, standing on y = 0. */
+const disc = (radius, h, edge) => {
+  const points = [new T.Vector2(0, 0), new T.Vector2(radius - edge, 0)];
+  for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + (i / 10) * (Math.PI / 2); points.push(new T.Vector2(radius - edge + Math.cos(a) * edge, edge + Math.sin(a) * edge)); }
+  for (let i = 0; i <= 10; i++) { const a = (i / 10) * (Math.PI / 2); points.push(new T.Vector2(radius - edge + Math.cos(a) * edge, h - edge + Math.sin(a) * edge)); }
+  points.push(new T.Vector2(0, h));
+  return new T.LatheGeometry(points, 128);
+};
+
+// ---- The stage ----
+add(scene, disc(4.35, 0.32, 0.1), cream, 0, -0.32, 0).scale.z = 0.62;
+add(scene, disc(1.3, 0.5, 0.09), mint, -2.55, 0, -0.25);
+add(scene, disc(1.42, 0.34, 0.09), mint, 2.15, 0, -0.45);
+
+// ---- The phone, showing a small shop ----
+{
+  const screen = document.createElement("canvas");
+  screen.width = 660; screen.height = 1400;
+  const c = screen.getContext("2d");
+  const box = (x, y, w, h, r, fill) => { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+  box(0, 0, 660, 1400, 0, "#f7faf9");
+  box(245, 34, 170, 46, 23, "#0b1b20");
+  box(40, 122, 480, 78, 39, "#e2ebe9"); c.lineWidth = 9; c.strokeStyle = "#5d7a78"; c.beginPath(); c.arc(86, 159, 15, 0, 7); c.moveTo(97, 171); c.lineTo(110, 184); c.stroke();
+  box(540, 122, 78, 78, 39, "#ffa012");
+  box(40, 232, 580, 300, 44, "#0f8f82"); c.save(); c.beginPath(); c.roundRect(40, 232, 580, 300, 44); c.clip();
+  c.fillStyle = "#19b8a6"; c.beginPath(); c.arc(560, 270, 170, 0, 7); c.fill(); c.fillStyle = "#ffa012"; c.beginPath(); c.arc(505, 440, 105, 0, 7); c.fill(); c.restore();
+  box(82, 292, 250, 34, 17, "#ffffff"); box(82, 346, 180, 24, 12, "#a9e4dc"); box(82, 420, 170, 62, 31, "#ffffff");
+  const tiles = [["#ffe3d8", "#ff5a3c"], ["#dff5f1", "#0f8f82"], ["#fff0d2", "#ffa012"], ["#e1e9f7", "#3f6fd1"]];
+  tiles.forEach(([ground, mark], i) => {
+    const x = 40 + (i % 2) * 300, y = 570 + Math.floor(i / 2) * 370;
+    box(x, y, 280, 340, 36, "#ffffff"); box(x + 16, y + 16, 248, 210, 26, ground);
+    c.fillStyle = mark; c.beginPath();
+    if (i === 0) c.roundRect(x + 85, y + 80, 110, 105, 16); else if (i === 1) c.arc(x + 140, y + 121, 58, 0, 7); else if (i === 2) c.roundRect(x + 100, y + 55, 80, 135, 30); else c.roundRect(x + 70, y + 75, 140, 92, 18);
+    c.fill();
+    if (i === 0) { c.lineWidth = 11; c.strokeStyle = mark; c.beginPath(); c.arc(x + 140, y + 82, 30, Math.PI, 0); c.stroke(); }
+    box(x + 24, y + 246, 170, 22, 11, "#c9d6d4"); box(x + 24, y + 284, 96, 28, 14, "#14323a");
+  });
+  box(230, 1352, 200, 14, 7, "#14323a");
+  const picture = new T.CanvasTexture(screen);
+  picture.colorSpace = T.SRGBColorSpace; picture.anisotropy = 16;
+  const phone = group(-0.38, 0.03, 0.55, 0.3);
+  const body = new T.Group(); phone.add(body); body.position.y = 1.63; body.rotation.x = -0.09;
+  add(body, solid(outline(plate(1.56, 3.24), 0.27), 0.1, 0.05), steel);
+  add(body, solid(outline(plate(1.5, 3.18), 0.245), 0.012, 0.006), matt(0x05090b, { roughness: 0.12 }), 0, 0, 0.1);
+  const face = new T.ShapeGeometry(outline(plate(1.4, 3.08), 0.2), 24), at = face.attributes.position, uv = face.attributes.uv;
+  for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / 1.4 + 0.5, at.getY(i) / 3.08 + 0.5);
+  add(body, face, new T.MeshPhysicalMaterial({ color: 0x777777, map: picture, emissive: 0xffffff, emissiveMap: picture, emissiveIntensity: 0.62, roughness: 0.2 }), 0, 0, 0.1125);
+}
+
+// ---- The bag ----
+{
+  const bag = group(2.12, 0.34, -0.4, -0.3, 0.98);
+  add(bag, solid(outline([[-1.2, 0], [1.2, 0], [1.04, 2.2], [-1.04, 2.2]], [0.24, 0.24, 0.1, 0.1]), 0.86, 0.1), amber);
+  add(bag, solid(outline([[-1.075, 1.86], [1.075, 1.86], [1.05, 2.215], [-1.05, 2.215]], 0.05), 0.9, 0.1), matt(0xffb740));
+  class Handle extends T.Curve {
+    getPoint(t) {
+      const leg = 0.2;
+      if (t < leg) return new T.Vector3(-0.5, 1.95 + (t / leg) * 0.62, 0);
+      if (t > 1 - leg) return new T.Vector3(0.5, 1.95 + ((1 - t) / leg) * 0.62, 0);
+      const a = ((t - leg) / (1 - 2 * leg)) * Math.PI;
+      return new T.Vector3(-0.5 * Math.cos(a), 2.57 + 0.5 * Math.sin(a), 0);
+    }
+  }
+  for (const z of [0.56, -0.56]) {
+    add(bag, new T.TubeGeometry(new Handle(), 160, 0.075, 24), cream, 0, 0, z);
+    for (const x of [-0.5, 0.5]) add(bag, new T.SphereGeometry(0.115, 40, 24), gold, x, 1.95, z);
+  }
+  // A heart on the front.
+  const heart = new T.Shape();
+  heart.moveTo(0, -0.34); heart.bezierCurveTo(-0.62, 0.04, -0.44, 0.44, -0.2, 0.4); heart.bezierCurveTo(-0.08, 0.38, 0, 0.28, 0, 0.2);
+  heart.bezierCurveTo(0, 0.28, 0.08, 0.38, 0.2, 0.4); heart.bezierCurveTo(0.44, 0.44, 0.62, 0.04, 0, -0.34);
+  add(bag, solid(heart, 0.05, 0.035), cream, 0, 0.98, 0.555).scale.setScalar(1.12);
+}
+
+// ---- The headphones ----
+{
+  const set = group(-2.6, 0.44, -0.2, 0.52, 1.02);
+  const band = new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({ length: 41 }, (_, i) => { const a = Math.PI * (1.06 - (i / 40) * 1.12); return new T.Vector3(Math.cos(a) * 0.98, 1.12 + Math.sin(a) * 1.12, 0); })), 160, 0.1, 24);
+  add(set, band, ink).scale.z = 1.9;
+  const cushion = new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({ length: 21 }, (_, i) => { const a = Math.PI * (0.78 - (i / 20) * 0.56); return new T.Vector3(Math.cos(a) * 0.9, 1.12 + Math.sin(a) * 1.02, 0); })), 90, 0.1, 24);
+  add(set, cushion, pad).scale.z = 1.7;
+  for (const side of [-1, 1]) {
+    const cup = new T.Group(); set.add(cup);
+    cup.position.set(side * 0.98, 0.62, 0); cup.rotation.z = -side * 0.09;
+    const shell = add(cup, disc(0.58, 0.3, 0.12), ink, side * 0.02); shell.rotation.z = -side * Math.PI / 2; shell.scale.set(1.06, 1, 0.9);
+    const ring = add(cup, new T.TorusGeometry(0.4, 0.03, 20, 90), gold, side * 0.318); ring.rotation.y = Math.PI / 2;
+    const dot = add(cup, disc(0.36, 0.05, 0.02), amber, side * 0.3); dot.rotation.z = -side * Math.PI / 2;
+    const ear = add(cup, new T.TorusGeometry(0.39, 0.17, 28, 90), pad, -side * 0.09); ear.rotation.y = Math.PI / 2; ear.scale.set(0.92, 1.08, 1);
+    add(cup, new T.CapsuleGeometry(0.065, 0.42, 8, 20), steel, side * 0.03, 0.62);
+  }
+}
+
+// ---- The gift ----
+{
+  const gift = group(3.42, 0, 0.95, 0.38, 0.86);
+  add(gift, new RoundedBoxGeometry(1.1, 0.82, 1.1, 8, 0.06), coral, 0, 0.41);
+  add(gift, new RoundedBoxGeometry(1.22, 0.24, 1.22, 8, 0.06), coral, 0, 0.88);
+  for (const [w, d] of [[0.2, 1.245], [1.245, 0.2]]) { add(gift, new RoundedBoxGeometry(w, 0.25, d, 4, 0.02), cream, 0, 0.885); add(gift, new RoundedBoxGeometry(w, 0.8, d - 0.115, 4, 0.02), cream, 0, 0.42); }
+  for (const side of [-1, 1]) { const loop = add(gift, new T.TorusGeometry(0.2, 0.065, 20, 60), cream, side * 0.2, 1.13); loop.scale.set(1.15, 0.8, 1.6); loop.rotation.z = side * 0.42; }
+  add(gift, new T.SphereGeometry(0.1, 32, 20), cream, 0, 1.06);
+}
+
+// ---- Small things: a card, coins and balls ----
+{
+  const card = group(-1.72, 0.52, 1.52, 0.42);
+  card.rotation.set(-0.5, 0.42, 0.2);
+  add(card, solid(outline(plate(1.32, 0.83), 0.11), 0.03, 0.014), coral);
+  add(card, solid(outline(plate(0.22, 0.17), 0.035), 0.012, 0.005), gold, -0.42, 0.08, 0.034);
+  add(card, solid(outline(plate(0.62, 0.055), 0.027), 0.01, 0.004), cream, -0.24, -0.24, 0.032);
+  add(card, new T.CylinderGeometry(0.1, 0.1, 0.012, 60), cream, 0.44, 0.22, 0.034).rotation.x = Math.PI / 2;
+  const coin = disc(0.25, 0.08, 0.03);
+  add(scene, coin, gold, 0.98, 0, 1.5); add(scene, coin, gold, 1.02, 0.08, 1.48); add(scene, coin, gold, 0.95, 0.16, 1.51);
+  const upright = add(scene, coin, gold, 1.62, 0.25, 1.62); upright.rotation.set(Math.PI / 2 - 0.12, 0, -0.55);
+  add(scene, new T.SphereGeometry(0.2, 48, 32), mint, -3.55, 0.2, 0.95);
+  add(scene, new T.SphereGeometry(0.13, 48, 32), amber, -3.12, 0.13, 1.35);
+  add(scene, new T.SphereGeometry(0.15, 48, 32), coral, 0.7, 3.52, -0.6);
+  add(scene, new T.SphereGeometry(0.1, 48, 32), cream, -1.5, 3.42, -0.4);
+  add(scene, new T.SphereGeometry(0.17, 48, 32), mint, 3.75, 3.1, -0.6);
+}
+
+// ---- Light: a soft sky and two large soft boxes ----
+const sky = new GradientEquirectTexture();
+sky.topColor.set(0xffffff); sky.bottomColor.set(0x7fb8b0); sky.exponent = 1.2; sky.update();
+scene.environment = sky; scene.environmentIntensity = 0.85;
+const softBox = (color, power, w, h, from, to) => { const light = new ShapedAreaLight(color, power, w, h); light.position.set(...from); light.lookAt(...to); scene.add(light); };
+softBox(0xfff4e6, 9.5, 5, 5, [-5.5, 8, 6.5], [0, 0.8, 0]);
+softBox(0xd6fff8, 4, 3, 6, [8, 4, -3], [0, 1.2, 0]);
+
+scene.updateMatrixWorld(true);
+if (query.has("draft")) {
+  // The arrangement only, in a second: no path tracing, no shadows.
+  const sun = new T.DirectionalLight(0xffffff, 2.2); sun.position.set(-5, 8, 7); scene.add(sun);
+  renderer.render(scene, camera);
+  document.title = "ok";
+  throw new Error("draft drawn");
+}
+const tracer = new WebGLPathTracer(renderer);
+tracer.bounces = 7;
+tracer.filterGlossyFactor = 0.4;
+tracer.tiles.set(2, 2);
+tracer.renderDelay = 0; tracer.minSamples = 0; tracer.fadeDuration = 0; tracer.rasterizeScene = false; tracer.synchronizeRenderSize = true;
+tracer.setScene(scene, camera);
+const step = () => {
+  tracer.renderSample();
+  document.title = `${Math.floor(tracer.samples)}`;
+  if (tracer.samples >= samples) document.title = "ok"; else requestAnimationFrame(step);
+};
+step();
+</script>

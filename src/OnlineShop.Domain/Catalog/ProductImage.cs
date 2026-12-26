@@ -9,7 +9,7 @@ public class ProductImage : BaseEntity
     public required string Url { get; set; }
     public int SortOrder { get; set; }
 
-    /// <summary>Pixel size of the stored image (unknown for demo illustrations).</summary>
+    /// <summary>Pixel size of the stored image (unknown for demo pictures).</summary>
     public int? Width { get; set; }
     public int? Height { get; set; }
 

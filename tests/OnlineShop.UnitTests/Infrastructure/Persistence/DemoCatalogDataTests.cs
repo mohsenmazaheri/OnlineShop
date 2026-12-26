@@ -1,4 +1,5 @@
 using OnlineShop.Application.Catalog;
+using OnlineShop.Application.Media;
 using OnlineShop.Domain.Catalog;
 using OnlineShop.Infrastructure.Persistence.Seeding.Demo;
 
@@ -117,12 +118,19 @@ public sealed class DemoCatalogDataTests
     }
 
     [Fact]
-    public void Every_image_exists_in_the_web_app()
+    public void Every_image_exists_in_the_web_app_in_every_size()
     {
         var publicFolder = Path.Combine(RepositoryRoot(), "apps", "web", "public");
-        var images = Products.Select(p => p.Image).Concat(DemoCatalogData.Categories.Select(c => c.Image));
+        var images = Products.SelectMany(p => p.Images).Concat(DemoCatalogData.Categories.Select(c => c.Image)).Append(DemoCatalogData.Hero).ToList();
 
-        Assert.All(images, url => Assert.True(File.Exists(Path.Combine(publicFolder, url.TrimStart('/'))), $"missing {url}"));
+        Assert.All(images, url => Assert.All(MediaUrls.Sizes, size =>
+        {
+            var path = Path.Combine(publicFolder, url[1..url.LastIndexOf('/')], $"{size}.webp");
+            Assert.True(File.Exists(path), $"missing {path}");
+        }));
+        // Nothing is left over: every picture in the folder belongs to something.
+        var folders = Directory.GetFiles(Path.Combine(publicFolder, "demo"), "1200.webp", SearchOption.AllDirectories);
+        Assert.Equal(images.Distinct().Count(), folders.Length);
     }
 
     private static string RepositoryRoot()

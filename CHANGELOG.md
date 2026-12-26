@@ -6,6 +6,22 @@ How to make a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Unreleased
 
+New, both off until the operator turns them on, both on the shop's own server (no outside AI service):
+
+- **AI shopping assistant:** answers questions about products, prices, stock, delivery, returns and the customer's own
+  orders in all five languages, only from the shop's data. An open-source model runs through Ollama (`ASSISTANT_PROVIDER`,
+  compose profiles `assistant` and `assistant-gpu`, about 5 GB of memory). Admin page with the questions, a report and the
+  shop's own facts. Conversations are deleted after 30 days. New tables `assistant_conversations`, `assistant_messages`,
+  `assistant_days`, `assistant_texts`.
+- **Image search:** a photo button in the search box lists the products that look like a photo. A vision model (CLIP
+  ViT-B/32, about 89 MB) runs in the API; the photo is shrunk in the browser and never stored. Needs the model file
+  (`deploy/models/README.md`) and `IMAGE_SEARCH=true`. New table `product_image_vectors`.
+- **Demo shop:** photos instead of drawings for every product and category (Unsplash, sources in
+  `apps/web/public/demo/CREDITS.md`) and a three-dimensional banner. A running demo shop changes over once at its next start; real
+  shops are not touched.
+- **Fixed:** the cart no longer shows a product's deleted picture.
+- The migrations for every database apply by themselves.
+
 Fixes from the QA review ([docs/QA-REPORT.md](docs/QA-REPORT.md), Persian):
 
 - **Rate limit:** pages rendered by the web server no longer share one API limit (busy shops showed "shop unavailable").

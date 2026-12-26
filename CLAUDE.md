@@ -90,7 +90,9 @@ After a model change: a migration **for each provider** + `has-pending-model-cha
   Visual Studio. The user sets secrets in their own terminal.
 - `DemoUserSeeder` (`customer@`/`admin@shop.localhost`, password in `appsettings.Development.json`) runs only in
   Development **and** with a local `Store:PublicUrl`; keep both guards. `DemoCatalogSeeder` (~22 products, all five
-  languages, SVGs in `apps/web/public/demo/`, EUR prices converted) only when `DemoCatalog:Enabled` (dev, or
+  languages, EUR prices converted; photos in
+  `apps/web/public/demo/{products,categories,brand}/{name}/{1200,600,300}.webp` = the sizes of uploads, sources in its `CREDITS.md`, web
+  `isShopImage`; the banner is drawn by `scripts/demo-banner`, a path traced three.js scene) only when `DemoCatalog:Enabled` (dev, or
   `DEMO_CATALOG=true` demo deployments; never a real shop); runs once (`DEMO-*` SKUs; later starts only fill what demo products lack: brands, image alt texts, short `MetaTitles`;
   a shop without shipping methods gets the demo `ShippingMethods`); edit `DemoCatalogData`.
 - No Docker locally (CI builds images). .NET SDK 11.0.100 builds the net10.0 projects; builds fail during VS installs.
@@ -301,6 +303,29 @@ After a model change: a migration **for each provider** + `has-pending-model-cha
   unit tests; `ContainingEvery` LIKE prefilter in the database, word-start check in memory); words offered back come from
   `SearchText.Words` (no punctuation). `ProductTextSearch`: code lookup → `ExactNumber`, synonyms,
   `KeyboardLayouts` (on the raw text), "did you mean"; `SearchTermLog`; `SearchSuggestionService`.
+- **Optional features** (`Application/Features`): a `Feature` value (key = camelCase name). **Ask only
+  `IStoreFeatures.IsOn(Feature.X)`** = the operator's configuration, or a showcase (local development, demo catalogue).
+  `/store.features` lists what is on → web `featureOn(store, key)` (`lib/store/features.ts`). Off = the endpoints answer 404.
+- **Image search** (`ImageSearch:Enabled` **and** the model file `ImageSearch:ModelPath`): CLIP ViT-B/32 image encoder (ONNX,
+  8-bit) run by `ClipImageEmbedder` (`Microsoft.ML.OnnxRuntime`) behind `IImageEmbedder`; `ModelId` = start of the file's
+  SHA-256 (a new file remakes every vector); `IsAvailable` only looks whether the file is there (every `/store` asks). The
+  shop never downloads it (`deploy/models/README.md`). Vectors in `product_image_vectors`, made by `ImageVectorService` from
+  `ImageVectorWorker` (every minute, no outbox). `POST /catalog/image-search` (multipart `file`): vectors compared in memory on
+  every database (`ImageVectorIndex`), best image per product; the photo is never stored or logged; codes `image_search.*` →
+  web `header.imageErrors`. Web: `ImageSearch` in `SearchSuggest`, `lib/search/photo.ts` shrinks the photo in the browser.
+  Real-model test only with `IMAGESEARCH_TEST_MODEL`; other tests use `FakeImageEmbedder`.
+- **AI assistant** (`Application/Assistant`, `AssistantEndpoints`, codes `assistant.*` → web `assistant.errors`; on with
+  `Assistant:Provider=Ollama`): an open model on the shop's own server, **no outside AI service**. `IAssistantAgent` =
+  `OllamaAssistantAgent` (Microsoft Agent Framework + OllamaSharp) or `ScriptedAssistantAgent` (tests, showcases without a
+  model; the tools it asks are real). **The model reaches the shop only through `AssistantToolbox`/`AssistantDesk` (one
+  question's tools), which only read**; the customer's id comes from the session, never through the model; never add a writing
+  tool. `AssistantAnswer` streams whole sentences without HTML, links or amounts no tool gave (`AssistantMoney`); product cards
+  under an answer are read live. **Only `AssistantService` writes** `assistant_conversations`/`assistant_messages` (personal data:
+  export + erasure, deleted after 30 days by `AssistantMaintenanceWorker`); `assistant_days` = figures without names. Owner =
+  session, else the HttpOnly `os_assistant` (SHA-256 stored), claimed at sign-in. `POST /assistant/messages` streams server-sent
+  events. A change of `AssistantInstructions` or a tool needs `AssistantQualityTests` against a real model
+  (`INTEGRATIONTESTS__ASSISTANTURL`; never in CI). Web: `components/assistant/*`, `lib/assistant/assistant.ts`,
+  `/admin/assistant` (customers.view; texts settings.manage). Compose profiles `assistant`, `assistant-gpu`.
 - **External engine** (`Search:Provider` OpenSearch/Elasticsearch, `Search:Engine`): one REST client
   (`HttpSearchEngine`, bodies in `SearchEngineRequests`), alias `{prefix}-{locale}` → index `{alias}-{17-digit stamp}`.
   `IProductSearch` is then `EngineProductSearch` (engine while `SearchEngineHealth.CanServe`, else the

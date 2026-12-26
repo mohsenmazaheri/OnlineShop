@@ -1,5 +1,5 @@
 import { isLocale, supportedLocales, type Locale } from "@/lib/i18n/config";
-import { isMediaUrl } from "@/lib/media/image";
+import { isShopImage } from "@/lib/media/image";
 import { toFeatures, type FeatureKey } from "./features";
 import { toTrustBadges, type TrustBadge } from "./trust-badges";
 import { noTags, toMarketingTags, type MarketingTags } from "@/lib/analytics/tags";
@@ -68,8 +68,8 @@ export function toBranding(value: Partial<Record<keyof Branding, unknown>> | nul
     font: pick(value?.font, ["Vazirmatn", "System"] as const, defaultBranding.font),
     homeLayout: pick(value?.homeLayout, ["Classic", "Catalog", "Showcase"] as const, defaultBranding.homeLayout),
     // Only the API's own media addresses: nothing else is ever put into an <img>.
-    logoUrl: isMediaUrl(value?.logoUrl as string) ? (value!.logoUrl as string) : null,
-    heroImageUrl: isMediaUrl(value?.heroImageUrl as string) ? (value!.heroImageUrl as string) : null,
+    logoUrl: isShopImage(value?.logoUrl as string) ? (value!.logoUrl as string) : null,
+    heroImageUrl: isShopImage(value?.heroImageUrl as string) ? (value!.heroImageUrl as string) : null,
   };
 }
 
