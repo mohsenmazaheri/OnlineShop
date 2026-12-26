@@ -5,8 +5,7 @@ using OnlineShop.Application.Assistant;
 namespace OnlineShop.Api.Common;
 
 /// <summary>
-/// What the stream tells the browser: <c>text</c> (sentences as they come), <c>restart</c> (forget the text so far),
-/// <c>done</c> with the finished message (it replaces the text) or <c>error</c> with its code.
+/// A stream event: <c>text</c> (more sentences), <c>restart</c> (forget the text so far), <c>done</c> (the finished message replaces it) or <c>error</c> (its code).
 /// </summary>
 public sealed record AssistantEvent(string Type, string? Text = null, AssistantMessageView? Message = null, string? Code = null);
 

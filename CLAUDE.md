@@ -77,7 +77,8 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 ```
 
 After a model change: a migration **for each provider** + `has-pending-model-changes` reports none for each. After an API contract change: build,
-`npm run gen:api`, commit `openapi/*.json` and `schema.d.ts` (CI checks both).
+`npm run gen:api`, commit `openapi/*.json` and `schema.d.ts` (CI checks both). The `<summary>` of a type in the contract stays on one line: a break
+inside it is written as `\r\n` on Windows and `\n` on Linux, and the check fails.
 
 ## Local environment (this machine)
 

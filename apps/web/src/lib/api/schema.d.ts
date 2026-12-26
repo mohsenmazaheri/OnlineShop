@@ -4352,10 +4352,7 @@ export interface components {
             startedUtc: string;
             messages: components["schemas"]["AssistantMessageData"][];
         };
-        /**
-         * @description What the stream tells the browser: `text` (sentences as they come), `restart` (forget the text so far),
-         *     `done` with the finished message (it replaces the text) or `error` with its code.
-         */
+        /** @description A stream event: `text` (more sentences), `restart` (forget the text so far), `done` (the finished message replaces it) or `error` (its code). */
         AssistantEvent: {
             type: string;
             text?: null | string;
