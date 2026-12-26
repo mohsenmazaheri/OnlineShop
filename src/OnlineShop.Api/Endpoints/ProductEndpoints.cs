@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using OnlineShop.Api.Common;
 using OnlineShop.Application.Catalog;
@@ -13,6 +14,9 @@ public sealed record ProductSlugResponse(string Slug);
 /// <summary>Public product endpoints (no authentication). Only published products are visible.</summary>
 public static class ProductEndpoints
 {
+    /// <summary>Photo searches per client address and window (each runs the vision model).</summary>
+    public const string ImageSearchRateLimitPolicy = "image-search";
+
     public static IEndpointRouteBuilder MapProductEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/v1/catalog/products").WithTags("Storefront");
@@ -54,6 +58,23 @@ public static class ProductEndpoints
             .WithTags("Storefront")
             .WithName("SuggestSearch")
             .WithSummary("Suggestions while typing (from two characters): products, categories, brands and popular searches.");
+
+        // Image search: multipart "file"; the photo is only read, never stored. The Origin
+        // check (OriginCheckMiddleware) protects it like every other POST.
+        app.MapPost("/api/v1/catalog/image-search", async (IFormFile file, string? locale, ImageSearchService images, CancellationToken ct) =>
+            {
+                await using var stream = file.OpenReadStream();
+                return (await images.SearchAsync(stream, file.Length, locale, ct)).ToHttpResult();
+            })
+            .DisableAntiforgery()
+            .RequireRateLimiting(ImageSearchRateLimitPolicy)
+            .WithMetadata(new RequestSizeLimitAttribute(MediaEndpoints.MaxRequestBytes))
+            .WithTags("Storefront")
+            .WithName("SearchByImage")
+            .WithSummary("Products that look like a photo (JPEG, PNG, WebP or GIF), the closest first; 404 when the shop does not offer image search.")
+            .Produces<ImageSearchResult>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         return app;
     }

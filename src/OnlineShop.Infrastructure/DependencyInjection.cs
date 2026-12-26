@@ -95,12 +95,15 @@ public static class DependencyInjection
         services.Configure<DemoUserOptions>(configuration.GetSection(DemoUserOptions.SectionName));
         services.AddScoped<DemoUserSeeder>();
         services.Configure<DemoCatalogOptions>(configuration.GetSection(DemoCatalogOptions.SectionName));
+        services.AddSingleton<Application.Features.IShopEnvironment, ShopEnvironment>();
         services.AddScoped<DemoCatalogSeeder>();
         services.AddScoped<CurrencySeeder>();
         AddExchangeRates(services, configuration);
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
+        services.AddSingleton<Application.Search.IImageEmbedder, Search.ClipImageEmbedder>();
+        services.AddScoped<Application.Search.IProductImageFiles, Search.ProductImageFiles>();
         services.AddSingleton<OnlineShop.Application.Catalog.Transfer.ITableFile, Transfer.XlsxTableFile>();
         services.AddSingleton<OnlineShop.Application.Accounting.IReportWorkbook, Accounting.XlsxReportWorkbook>();
         services.AddScoped<DataSeeder>();
@@ -333,6 +336,7 @@ public static class DependencyInjection
         services.AddHostedService<ExchangeRateSyncWorker>();
         services.AddHostedService<Inventory.ReservationExpiryWorker>();
         services.AddHostedService<Catalog.SaleExpiryWorker>();
+        services.AddHostedService<Search.ImageVectorWorker>();
         services.AddHostedService<Sales.SalesMaintenanceWorker>();
         services.AddHostedService<Notifications.WishlistAlertWorker>();
         services.AddHostedService<Accounting.AccountingWorker>();

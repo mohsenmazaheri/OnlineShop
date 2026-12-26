@@ -86,3 +86,23 @@ public sealed class SearchEngineOutboxEntry
 
     public DateTime EnqueuedUtc { get; set; }
 }
+
+/// <summary>
+/// What a vision model sees in one product image (image search): a vector compared with a visitor's photo.
+/// One row per image for the model in use; made by the application's image vector service and replaced when the model
+/// file changes. No personal data (product photos only; visitors' photos are never stored).
+/// </summary>
+public sealed class ProductImageVector
+{
+    public const int ModelMaxLength = 64;
+
+    public Guid ProductImageId { get; set; }
+
+    /// <summary>The model that made it (its file's identity).</summary>
+    public required string Model { get; set; }
+
+    /// <summary>Unit-length 32-bit floats, little-endian; null when the image could not be read (not tried again for this model).</summary>
+    public byte[]? Vector { get; set; }
+
+    public DateTime CreatedUtc { get; set; }
+}

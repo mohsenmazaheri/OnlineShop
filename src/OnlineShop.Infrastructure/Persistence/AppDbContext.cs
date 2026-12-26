@@ -119,6 +119,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<SearchOutboxEntry> SearchOutbox => Set<SearchOutboxEntry>();
     public DbSet<SearchEngineOutboxEntry> SearchEngineOutbox => Set<SearchEngineOutboxEntry>();
     public DbSet<SearchTermStat> SearchTermStats => Set<SearchTermStat>();
+    public DbSet<ProductImageVector> ProductImageVectors => Set<ProductImageVector>();
 
     /// <summary>ASP.NET Core Data Protection keys, shared by all app instances (cookies, antiforgery tokens).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -1002,6 +1003,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         });
 
         b.Entity<SearchEngineOutboxEntry>(e => e.ToTable("search_engine_outbox"));
+
+        b.Entity<ProductImageVector>(e =>
+        {
+            // Image search: no foreign key, so removing an image never waits on this table; ImageVectorService drops
+            // the rows of images that are gone and of an older model.
+            e.ToTable("product_image_vectors");
+            e.HasKey(v => v.ProductImageId);
+            e.Property(v => v.Model).HasMaxLength(ProductImageVector.ModelMaxLength);
+        });
 
         b.Entity<SearchTermStat>(e =>
         {

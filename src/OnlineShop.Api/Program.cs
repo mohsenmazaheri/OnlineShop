@@ -93,6 +93,17 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 
+    // Photo searches (per address): each runs the vision model on the server's processor.
+    options.AddPolicy(ProductEndpoints.ImageSearchRateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = builder.Configuration.GetValue("RateLimiting:ImageSearchPermitPerWindow", 10),
+                Window = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:WindowSeconds", 60)),
+                QueueLimit = 0
+            }));
+
     // Page views from the storefront (per address): a browser sends one per page, so this only stops scripts.
     options.AddPolicy(AnalyticsEndpoints.ViewRateLimitPolicy, context =>
         RateLimitPartition.GetFixedWindowLimiter(

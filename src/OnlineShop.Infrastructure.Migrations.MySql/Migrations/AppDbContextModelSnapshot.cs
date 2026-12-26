@@ -4475,6 +4475,34 @@ namespace OnlineShop.Infrastructure.Migrations.MySql.Migrations
                     b.ToTable("shipping_methods", (string)null);
                 });
 
+            modelBuilder.Entity("OnlineShop.Domain.Search.ProductImageVector", b =>
+                {
+                    b.Property<Guid>("ProductImageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)")
+                        .HasColumnName("product_image_id");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_utc");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("model")
+                        .UseCollation("utf8mb4_bin");
+
+                    b.Property<byte[]>("Vector")
+                        .HasColumnType("longblob")
+                        .HasColumnName("vector");
+
+                    b.HasKey("ProductImageId")
+                        .HasName("pk_product_image_vectors");
+
+                    b.ToTable("product_image_vectors", (string)null);
+                });
+
             modelBuilder.Entity("OnlineShop.Domain.Search.SearchDocument", b =>
                 {
                     b.Property<Guid>("ProductId")

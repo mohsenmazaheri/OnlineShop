@@ -64,6 +64,21 @@
     "suggestPopular": "Popular searches",
     "suggestAll": "All results for “{query}”",
     "suggestLabel": "Search suggestions",
+    "imageSearch": "Search by photo",
+    "imageTitle": "Search by photo",
+    "imageHint": "Take or choose a photo of a product. It is compared on this shop's server and is not stored.",
+    "imageChoose": "Take or choose a photo",
+    "imageSearching": "Looking for products like your photo…",
+    "imageResults": "Products that look like your photo",
+    "imageNothing": "No product looks like this photo. Try another photo or type your search.",
+    "imageBusy": "Too many photo searches. Wait a minute and try again.",
+    "imageFailed": "The photo could not be searched. Try again.",
+    "imageClose": "Close",
+    "imageErrors": {
+      "unavailable": "This shop does not offer photo search right now.",
+      "too_large": "The photo is too large. Choose a smaller one.",
+      "invalid": "This file is not a photo that can be read. Choose a JPEG, PNG or WebP photo."
+    },
     "cartCount": "{count} items in your cart"
   },
   "account": {

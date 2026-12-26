@@ -52,7 +52,7 @@ public sealed class SkiaImageProcessor : IImageProcessor
     }
 
     /// <summary>A copy turned upright according to the camera orientation (phones store most photos rotated).</summary>
-    private static SKBitmap Orient(SKBitmap bitmap, SKEncodedOrigin origin)
+    internal static SKBitmap Orient(SKBitmap bitmap, SKEncodedOrigin origin)
     {
         if (origin == SKEncodedOrigin.TopLeft)
             return bitmap.Copy();

@@ -115,7 +115,10 @@ public sealed class StoreTime(TimeProvider clock, IStoreSettings settings)
 
     /// <summary>The shop's date of a UTC moment.</summary>
     public static DateOnly DateOf(DateTime utc, TimeZoneInfo zone) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone));
+        DateOnly.FromDateTime(LocalOf(utc, zone));
+
+    /// <summary>The shop's clock at a UTC moment.</summary>
+    public static DateTime LocalOf(DateTime utc, TimeZoneInfo zone) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone);
 
     /// <summary>The UTC moment a shop day starts.</summary>
     public static DateTime StartUtc(DateOnly day, TimeZoneInfo zone)

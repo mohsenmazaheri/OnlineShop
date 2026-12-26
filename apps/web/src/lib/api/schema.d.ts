@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/image-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Products that look like a photo (JPEG, PNG, WebP or GIF), the closest first; 404 when the shop does not offer image search. */
+        post: operations["SearchByImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/compare": {
         parameters: {
             query?: never;
@@ -5080,6 +5097,9 @@ export interface components {
             locale: string;
             alt: string;
         };
+        ImageSearchResult: {
+            products: components["schemas"]["ProductCard"][];
+        };
         ImportLineError: {
             /** Format: int32 */
             line: number;
@@ -6929,6 +6949,8 @@ export interface components {
             trustBadges: components["schemas"]["TrustBadgeView"][];
             tags: components["schemas"]["MarketingTags"];
             verification: components["schemas"]["SiteVerification"];
+            /** @description The optional features that are on (keys such as `imageSearch`). */
+            features?: string[];
         };
         StoreSettingsView: {
             name: null | string;
@@ -7268,6 +7290,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchSuggestions"];
+                };
+            };
+        };
+    };
+    SearchByImage: {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    file: components["schemas"]["IFormFile"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageSearchResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

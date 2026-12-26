@@ -99,6 +99,7 @@ public interface IApplicationDbContext
     DbSet<SearchOutboxEntry> SearchOutbox { get; }
     DbSet<SearchEngineOutboxEntry> SearchEngineOutbox { get; }
     DbSet<SearchTermStat> SearchTermStats { get; }
+    DbSet<ProductImageVector> ProductImageVectors { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

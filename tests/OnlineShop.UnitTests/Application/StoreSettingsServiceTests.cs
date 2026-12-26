@@ -193,6 +193,7 @@ public sealed class StoreTimeTests
         // 21:00 UTC is already the next morning in Tehran (UTC+3:30).
         Assert.Equal(new DateOnly(2026, 12, 16), StoreTime.DateOf(new DateTime(2026, 12, 15, 21, 0, 0, DateTimeKind.Utc), tehran));
         Assert.Equal(new DateTime(2026, 12, 15, 20, 30, 0, DateTimeKind.Utc), StoreTime.StartUtc(new DateOnly(2026, 12, 16), tehran));
+        Assert.Equal(new DateTime(2026, 12, 16, 0, 30, 0), StoreTime.LocalOf(new DateTime(2026, 12, 15, 21, 0, 0), tehran));
         Assert.Null(StoreTime.Find("Mars/Olympus"));
         Assert.Null(StoreTime.Find(null));
 

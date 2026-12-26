@@ -3,6 +3,7 @@ using OnlineShop.Api.Common;
 using OnlineShop.Application.Accounts;
 using OnlineShop.Application.Catalog;
 using OnlineShop.Application.Common;
+using OnlineShop.Application.Features;
 using OnlineShop.Application.Notifications;
 using OnlineShop.Application.Settings;
 
@@ -20,7 +21,11 @@ public sealed record CheckoutSettings(bool Guest, IReadOnlyList<string> Shipping
 /// <summary>Store settings the storefront needs; <c>Currency</c> = base currency (ISO 4217), <c>TimeZone</c> = IANA id of the shop's days (null = UTC).</summary>
 public sealed record StoreInfoResponse(string Name, string DefaultLocale, IReadOnlyList<string> Locales, string Currency, SignUpMethods SignUp, SignInMethods SignIn,
     CheckoutSettings Checkout, BrandingView Branding, StoreContact Contact, string? TimeZone, bool CookieConsent, IReadOnlyList<TrustBadgeView> TrustBadges, MarketingTags Tags,
-    SiteVerification Verification);
+    SiteVerification Verification)
+{
+    /// <summary>The optional features that are on (keys such as <c>imageSearch</c>).</summary>
+    public IReadOnlyList<string> Features { get; init; } = [];
+}
 
 /// <summary>Public, read-only storefront endpoints (no authentication).</summary>
 public static class StoreEndpoints
@@ -30,7 +35,7 @@ public static class StoreEndpoints
         var group = app.MapGroup("/api/v1").WithTags("Storefront");
 
         group.MapGet("/store", async (IOptions<StoreOptions> options, IStoreSettings settings, StoreSettingsService storeSettings, ISmsCapability sms,
-                IExternalLoginProviders external, BrandingService branding, TrustBadgeService badges, CancellationToken ct) =>
+                IExternalLoginProviders external, BrandingService branding, TrustBadgeService badges, IStoreFeatures features, CancellationToken ct) =>
             {
                 var store = options.Value;
                 var signUp = new SignUpMethods(settings.EmailSignUp, settings.PhoneSignUp && sms.IsEnabled);
@@ -38,7 +43,7 @@ public static class StoreEndpoints
                 var checkout = new CheckoutSettings(settings.GuestCheckout, store.ShippingCountryList);
                 return TypedResults.Ok(new StoreInfoResponse(settings.Name, store.DefaultLocale, store.LocaleList, store.Currency, signUp, signIn, checkout,
                     await branding.GetAsync(ct), storeSettings.Contact(), settings.Values.TimeZone, settings.Values.CookieConsent, await badges.ListAsync(ct), settings.Values.MarketingTags,
-                    settings.Values.SiteVerification));
+                    settings.Values.SiteVerification) { Features = features.OnKeys() });
             })
             .WithName("GetStoreInfo")
             .WithSummary("Store name, the locales it offers, the available sign-up/sign-in methods and checkout settings.");

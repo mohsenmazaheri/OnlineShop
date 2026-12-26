@@ -28,6 +28,7 @@ describe("store settings from the API", () => {
       trustBadges: [],
       tags: { gtmId: null, ga4Id: null, metaPixelId: null, matomoUrl: null, matomoSiteId: null },
       verification: { google: null, bing: null },
+      features: [],
     });
   });
 

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { displayMoney } from "@/components/product/Price";
+import { ImageSearch, type ImageTexts } from "@/components/search/ImageSearch";
 import { Icon } from "@/components/ui/Icon";
 import type { components } from "@/lib/api/schema";
 import { productPath } from "@/lib/catalog/product-path";
@@ -11,7 +12,7 @@ import { imageVariant } from "@/lib/media/image";
 
 type Suggestions = components["schemas"]["SearchSuggestions"];
 
-type Texts = {
+type SuggestTexts = {
   search: string;
   searchPlaceholder: string;
   searchSubmit: string;
@@ -23,9 +24,19 @@ type Texts = {
   suggestLabel: string;
 };
 
-type Props = { locale: string; texts: Texts; money: DisplayCurrency; defaultValue?: string; className?: string };
+type Texts = SuggestTexts & ImageTexts;
 
-type Option = { id: string; href: string; group: keyof Texts; node: React.ReactNode };
+type Props = {
+  locale: string;
+  texts: Texts;
+  money: DisplayCurrency;
+  defaultValue?: string;
+  className?: string;
+  /** The shop offers image search. */
+  image?: boolean;
+};
+
+type Option = { id: string; href: string; group: keyof SuggestTexts; node: React.ReactNode };
 
 /** Waits this long after the last key before asking (typing fast sends one request, not one per key). */
 export const debounceMs = 200;
@@ -33,9 +44,10 @@ export const debounceMs = 200;
 /**
  * The search box with suggestions while typing (from two characters): products with image and price, categories,
  * brands and popular searches. Each new key cancels the previous request. Arrow keys move through the suggestions,
- * Enter opens the chosen one (or searches), Escape closes them. Without JavaScript it is the plain GET form.
+ * Enter opens the chosen one (or searches), Escape closes them. The photo button lists products that
+ * look like a photo (`ImageSearch`, only while the shop offers it). Without JavaScript it is the plain GET form.
  */
-export function SearchSuggest({ locale, texts, money, defaultValue = "", className = "" }: Props) {
+export function SearchSuggest({ locale, texts, money, defaultValue = "", className = "", image = false }: Props) {
   const [query, setQuery] = useState(defaultValue);
   const [suggestions, setSuggestions] = useState<Suggestions | null>(null);
   const [open, setOpen] = useState(false);
@@ -152,6 +164,7 @@ export function SearchSuggest({ locale, texts, money, defaultValue = "", classNa
             autoComplete="off"
             className="h-full min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted"
           />
+          {image && <ImageSearch locale={locale} texts={texts} money={money} />}
           <button type="submit" className="sr-only">
             {texts.searchSubmit}
           </button>

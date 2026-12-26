@@ -67,6 +67,11 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Extra configuration for a test class (e.g. tight rate limits).</summary>
     protected virtual IReadOnlyDictionary<string, string?> ConfigurationOverrides => new Dictionary<string, string?>();
 
+    /// <summary>Services a test class replaces.</summary>
+    protected virtual void ConfigureServices(IServiceCollection services)
+    {
+    }
+
     public async Task InitializeAsync()
     {
         if (Provider == DatabaseProvider.SqlServer)
@@ -163,6 +168,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             // the same documents concurrently and make them flaky.
             foreach (var worker in services.Where(d => d.ImplementationType == typeof(OnlineShop.Infrastructure.Search.SearchIndexWorker)).ToList())
                 services.Remove(worker);
+            ConfigureServices(services);
         });
     }
 

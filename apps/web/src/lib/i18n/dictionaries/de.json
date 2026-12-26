@@ -64,6 +64,21 @@
     "suggestPopular": "Häufige Suchen",
     "suggestAll": "Alle Ergebnisse für „{query}“",
     "suggestLabel": "Suchvorschläge",
+    "imageSearch": "Mit Foto suchen",
+    "imageTitle": "Mit Foto suchen",
+    "imageHint": "Fotografieren Sie ein Produkt oder wählen Sie ein Foto. Es wird auf dem Server dieses Shops verglichen und nicht gespeichert.",
+    "imageChoose": "Foto aufnehmen oder wählen",
+    "imageSearching": "Suche nach Produkten wie auf Ihrem Foto …",
+    "imageResults": "Produkte, die Ihrem Foto ähneln",
+    "imageNothing": "Kein Produkt ähnelt diesem Foto. Versuchen Sie ein anderes Foto oder tippen Sie Ihre Suche.",
+    "imageBusy": "Zu viele Fotosuchen. Warten Sie eine Minute und versuchen Sie es noch einmal.",
+    "imageFailed": "Das Foto konnte nicht gesucht werden. Versuchen Sie es noch einmal.",
+    "imageClose": "Schließen",
+    "imageErrors": {
+      "unavailable": "Dieser Shop bietet die Fotosuche gerade nicht an.",
+      "too_large": "Das Foto ist zu groß. Wählen Sie ein kleineres.",
+      "invalid": "Diese Datei ist kein lesbares Foto. Wählen Sie ein JPEG-, PNG- oder WebP-Foto."
+    },
     "cartCount": "{count} Artikel im Warenkorb"
   },
   "account": {
