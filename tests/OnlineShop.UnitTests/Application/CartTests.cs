@@ -18,6 +18,24 @@ public sealed class CartServiceTests : DemoCatalogTestBase
     }
 
     [Fact]
+    public async Task A_line_never_shows_a_deleted_picture()
+    {
+        await SeedDemoAsync();
+        var hoodie = await NumberOfAsync("DEMO-FSH-003");
+        await using var db = Database.CreateContext();
+        var guest = new CartOwner(null, CartService.NewGuestToken());
+        var first = Assert.Single((await Service(db).AddAsync(guest, new AddToCartRequest(hoodie, "DEMO-FSH-003-BG-M", 1), "en")).Value.Lines).ImageUrl;
+
+        // The picture is deleted in the panel (soft: its file is gone, the row stays): the next one takes its place.
+        db.ProductImages.Remove(await db.ProductImages.SingleAsync(i => i.Url == first));
+        await db.SaveChangesAsync();
+        var next = Assert.Single((await Service(db).GetAsync(guest, "en")).Lines).ImageUrl;
+
+        Assert.NotNull(next);
+        Assert.NotEqual(first, next);
+    }
+
+    [Fact]
     public async Task A_guest_adds_products_and_variants_with_current_prices_and_stock_limits()
     {
         await SeedDemoAsync();

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using OnlineShop.Application.Catalog;
 using OnlineShop.Domain.Catalog;
 using OnlineShop.Domain.Sales;
+using OnlineShop.Domain.Settings;
 using StoreOptions = OnlineShop.Application.Common.StoreOptions;
 
 namespace OnlineShop.Infrastructure.Persistence.Seeding.Demo;
@@ -23,7 +24,7 @@ public sealed class DemoCatalogOptions
 /// translation rows; prices are converted to <c>Store:Currency</c>. Runs once: nothing happens when any demo product
 /// (SKU prefix <see cref="SkuPrefix"/>) exists. Existing categories with the same slug or name are reused, so a shop's
 /// own categories get the demo sub-categories instead of duplicates. A shop without shipping methods gets the demo ones.
-/// Later starts give demo products what older versions of the demo did not have (brands, image texts, short titles).
+/// Later starts give demo products what older versions of the demo did not have (brands, photos and a banner instead of drawings, image texts, short titles).
 /// </summary>
 public sealed partial class DemoCatalogSeeder(
     AppDbContext db,
@@ -42,6 +43,7 @@ public sealed partial class DemoCatalogSeeder(
         if (await db.Products.IgnoreQueryFilters().AnyAsync(p => p.SKU.StartsWith(SkuPrefix), cancellationToken))
         {
             await AddMissingBrandsAsync(cancellationToken);
+            await AddLookAsync(await ReplaceDrawingsAsync(cancellationToken), cancellationToken);
             await AddMissingTextsAsync(baseLocale, cancellationToken);
             return;
         }
@@ -114,6 +116,7 @@ public sealed partial class DemoCatalogSeeder(
             AddShippingMethods(baseLocale, currency);
 
         await db.SaveChangesAsync(cancellationToken);
+        await AddLookAsync(older: false, cancellationToken);
         LogSeeded(logger, added, baseLocale, currency);
     }
 
@@ -189,7 +192,8 @@ public sealed partial class DemoCatalogSeeder(
             IsPublished = true,
             Brand = demo.Brand is null ? null : brands[demo.Brand],
         };
-        product.Images.Add(new ProductImage { Url = demo.Image, SortOrder = 0 });
+        foreach (var url in demo.Images)
+            product.Images.Add(new ProductImage { Url = url, SortOrder = product.Images.Count });
 
         foreach (var locale in DemoText.Locales.Where(l => l != baseLocale))
         {
@@ -233,6 +237,73 @@ public sealed partial class DemoCatalogSeeder(
 
         ApplyTexts(product, demo, baseLocale);
         return product;
+    }
+
+    /// <summary>
+    /// Demo shops seeded while the demo had drawings (<c>/demo/….svg</c>) get today's photos: a new row for each, since image
+    /// search keeps its vectors by image. Pictures the shop uploaded itself stay. True when there were drawings.
+    /// </summary>
+    private async Task<bool> ReplaceDrawingsAsync(CancellationToken cancellationToken)
+    {
+        var categories = DemoCatalogData.Categories.ToDictionary(c => $"/demo/categories/{c.Slug}.svg", c => c.Image, StringComparer.Ordinal);
+        var drawnCategories = await db.Categories.Where(c => c.ImageUrl != null && categories.Keys.Contains(c.ImageUrl)).ToListAsync(cancellationToken);
+        foreach (var category in drawnCategories)
+            category.ImageUrl = categories[category.ImageUrl!];
+
+        var demos = DemoCatalogData.AllProducts.ToDictionary(p => p.Sku, StringComparer.Ordinal);
+        var products = await db.Products.Include(p => p.Images).Include(p => p.SpecValues).ThenInclude(v => v.Option)
+            .Where(p => demos.Keys.Contains(p.SKU) && p.Images.Any(i => EF.Functions.Like(i.Url, "/demo/%.svg")))
+            .ToListAsync(cancellationToken);
+        var colours = products.Count == 0
+            ? []
+            : await db.SpecOptions.Where(o => o.Spec.Code == "color").ToDictionaryAsync(o => o.Code, StringComparer.Ordinal, cancellationToken);
+        foreach (var product in products)
+        {
+            var demo = demos[product.SKU];
+            // The colour is the photo's (the coffee maker was drawn black and is white).
+            if (demo.Specs.FirstOrDefault(v => v.Spec == "color")?.Option is { } code && colours.TryGetValue(code, out var colour)
+                && product.SpecValues.FirstOrDefault(v => v.Option?.SpecId == colour.SpecId) is { } value)
+                value.Option = colour;
+            foreach (var drawing in product.Images.Where(IsDrawing).ToList())
+            {
+                product.Images.Remove(drawing);
+                db.ProductImages.Remove(drawing);
+            }
+            // The photos come first; the shop's own pictures keep their order behind them.
+            var own = product.Images.OrderBy(i => i.SortOrder).ToList();
+            foreach (var url in demo.Images)
+            {
+                var image = new ProductImage { Url = url, ProductId = product.Id };
+                product.Images.Add(image);
+                db.ProductImages.Add(image);
+            }
+            var sortOrder = 0;
+            foreach (var image in product.Images.Except(own).Concat(own).ToList())
+                image.SortOrder = sortOrder++;
+        }
+        if (products.Count == 0 && drawnCategories.Count == 0)
+            return false;
+        await db.SaveChangesAsync(cancellationToken);
+        LogDrawingsReplaced(logger, products.Count);
+        return true;
+    }
+
+    private static bool IsDrawing(ProductImage image) =>
+        image.Url.StartsWith("/demo/", StringComparison.Ordinal) && image.Url.EndsWith(".svg", StringComparison.Ordinal);
+
+    /// <summary>
+    /// The demo's banner picture, for a demo shop whose look nobody has saved yet. An <paramref name="older"/> one, which
+    /// just got its photos, also gets it where its look has none; never again later, so removing it in the panel lasts.
+    /// </summary>
+    private async Task AddLookAsync(bool older, CancellationToken cancellationToken)
+    {
+        var branding = await db.StoreBranding.OrderBy(b => b.CreatedUtc).FirstOrDefaultAsync(cancellationToken);
+        if (branding is null)
+            db.StoreBranding.Add(branding = new StoreBranding());
+        else if (!older)
+            return;
+        branding.HeroImageUrl ??= DemoCatalogData.Hero;
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>
@@ -343,6 +414,9 @@ public sealed partial class DemoCatalogSeeder(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Demo catalog added: {Count} products (base language {Locale}, prices in {Currency}).")]
     private static partial void LogSeeded(ILogger logger, int count, string locale, string currency);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Demo catalog: drawings of {Count} demo products replaced with photos.")]
+    private static partial void LogDrawingsReplaced(ILogger logger, int count);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Demo catalog: brands added to {Count} demo products seeded without them.")]
     private static partial void LogBrandsAdded(ILogger logger, int count);

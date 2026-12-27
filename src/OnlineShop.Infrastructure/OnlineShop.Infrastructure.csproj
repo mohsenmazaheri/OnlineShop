@@ -21,6 +21,10 @@
     <PackageReference Include="libphonenumber-csharp" />
     <PackageReference Include="SkiaSharp" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" />
+    <PackageReference Include="Svg.Skia" />
+    <PackageReference Include="Microsoft.Agents.AI" />
+    <PackageReference Include="OllamaSharp" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="OnlineShop.UnitTests" />

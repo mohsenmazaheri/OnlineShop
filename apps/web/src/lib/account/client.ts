@@ -2,7 +2,7 @@ import { parseProblem, type Problem } from "./problems";
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; problem: Problem };
 
-export type Method = "POST" | "PUT" | "DELETE";
+export type Method = "GET" | "POST" | "PUT" | "DELETE";
 
 /**
  * Send JSON to the API from the browser. Same origin (/api/v1 is forwarded by proxy.ts), so the HttpOnly session

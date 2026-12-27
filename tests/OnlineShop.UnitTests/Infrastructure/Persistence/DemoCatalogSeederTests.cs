@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OnlineShop.Domain.Catalog;
 using OnlineShop.Domain.Sales;
+using OnlineShop.Domain.Settings;
 using OnlineShop.Infrastructure.Persistence.Seeding.Demo;
 using OnlineShop.UnitTests.TestSupport;
 using StoreOptions = OnlineShop.Application.Common.StoreOptions;
@@ -47,7 +48,7 @@ public sealed class DemoCatalogSeederTests : IDisposable
         Assert.All(products, p =>
         {
             Assert.True(p.IsPublished);
-            Assert.Single(p.Images);
+            Assert.Equal(DemoCatalogData.AllProducts.Single(d => d.Sku == p.SKU).Images, p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url));
             Assert.NotEmpty(p.SpecValues);
             Assert.Equal(["ar", "de", "en", "hy"], p.Translations.Select(t => t.Locale).Order());
             Assert.All(p.Translations, t => Assert.False(string.IsNullOrWhiteSpace(t.Slug)));
@@ -178,6 +179,65 @@ public sealed class DemoCatalogSeederTests : IDisposable
     }
 
     [Fact]
+    public async Task A_new_demo_shop_has_a_banner_picture()
+    {
+        await SeedAsync();
+
+        await using var db = _database.CreateContext();
+        Assert.Equal(DemoCatalogData.Hero, (await db.StoreBranding.SingleAsync()).HeroImageUrl);
+    }
+
+    [Fact]
+    public async Task A_demo_shop_with_drawings_gets_the_photos_once_and_keeps_its_own_pictures()
+    {
+        await SeedAsync();
+        Guid drawing;
+        await using (var db = _database.CreateContext())
+        {
+            // As the older demo left it: one drawing per product and category, no look; the shop added a picture of its own.
+            await db.ProductImages.IgnoreQueryFilters().Where(i => i.SortOrder > 0).ExecuteDeleteAsync();
+            await db.ProductImages.ExecuteUpdateAsync(s => s.SetProperty(i => i.Url, "/demo/products/x.svg"));
+            foreach (var category in await db.Categories.ToListAsync())
+                category.ImageUrl = category.ImageUrl!.Replace("/600.webp", ".svg", StringComparison.Ordinal);
+            var black = await db.SpecOptions.SingleAsync(o => o.Spec.Code == "color" && o.Code == "black");
+            (await db.ProductSpecValues.SingleAsync(v => v.Product.SKU == "DEMO-HOM-003" && v.Spec.Code == "color")).OptionId = black.Id;
+            db.StoreBranding.RemoveRange(await db.StoreBranding.ToListAsync());
+            db.StoreBranding.Add(new StoreBranding { PrimaryColor = "#123456" });
+            var hoodie = await db.Products.Include(p => p.Images).SingleAsync(p => p.SKU == "DEMO-FSH-003");
+            drawing = hoodie.Images.Single().Id;
+            db.ProductImages.Add(new ProductImage { Url = "/api/v1/media/own/1200.webp", SortOrder = 1, ProductId = hoodie.Id });
+            await db.SaveChangesAsync();
+        }
+
+        await SeedAsync();
+
+        await using (var db = _database.CreateContext())
+        {
+            Assert.False(await db.ProductImages.AnyAsync(i => i.Url.EndsWith(".svg")));
+            Assert.False(await db.Categories.AnyAsync(c => c.ImageUrl!.EndsWith(".svg")));
+            var hoodie = await db.Products.Include(p => p.Images).SingleAsync(p => p.SKU == "DEMO-FSH-003");
+            Assert.Equal(
+                ["/demo/products/hoodie-beige/1200.webp", "/demo/products/hoodie-gray/1200.webp", "/api/v1/media/own/1200.webp"],
+                hoodie.Images.OrderBy(i => i.SortOrder).Select(i => i.Url));
+            // A new row, not the old one with another address: image search keeps its vectors by image.
+            Assert.DoesNotContain(hoodie.Images, i => i.Id == drawing);
+            Assert.All(hoodie.Images, i => Assert.Equal((hoodie.Name, 4), (i.Alt, i.AltTranslations.Count)));
+            Assert.Equal("white", (await db.ProductSpecValues.Include(v => v.Option).SingleAsync(v => v.Product.SKU == "DEMO-HOM-003" && v.Spec.Code == "color")).Option!.Code);
+            var look = await db.StoreBranding.SingleAsync();
+            Assert.Equal(("#123456", DemoCatalogData.Hero), (look.PrimaryColor, look.HeroImageUrl));
+            // Taking the banner picture away in the panel lasts.
+            look.HeroImageUrl = null;
+            await db.SaveChangesAsync();
+        }
+
+        await SeedAsync();
+
+        await using var check = _database.CreateContext();
+        Assert.Null((await check.StoreBranding.SingleAsync()).HeroImageUrl);
+        Assert.Equal(DemoCatalogData.AllProducts.Sum(p => p.Images.Count()) + 1, await check.ProductImages.CountAsync());
+    }
+
+    [Fact]
     public async Task Runs_only_once()
     {
         await SeedAsync();
@@ -208,7 +268,7 @@ public sealed class DemoCatalogSeederTests : IDisposable
         await using var check = _database.CreateContext();
         var electronics = await check.Categories.Include(c => c.SubCategories).SingleAsync(c => c.Name == "کالای دیجیتال");
         Assert.Equal("digital", electronics.Slug);
-        Assert.Equal("/demo/categories/electronics.svg", electronics.ImageUrl);
+        Assert.Equal("/demo/categories/electronics/600.webp", electronics.ImageUrl);
         Assert.Contains(electronics.SubCategories, s => s.Slug == "mobile-phones");
         Assert.Equal(4, await check.Categories.CountAsync());
         Assert.Equal(1501, await check.Products.Where(p => p.SKU.StartsWith("DEMO-")).MinAsync(p => p.PublicNumber));

@@ -9,6 +9,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { loadDisplayCurrency } from "@/lib/currency/load";
 import { currencyName, nativeLanguageName } from "@/lib/i18n/display-names";
 import { getDictionary, type Dictionary } from "@/lib/i18n/dictionaries";
+import { featureOn } from "@/lib/store/features";
 import { loadStore } from "@/lib/store/load";
 import { AdminMenu } from "./AdminMenu";
 import { Brand } from "./Brand";
@@ -83,7 +84,7 @@ async function StoreCurrencies({ locale, label }: { locale: Locale; label: strin
 async function HeaderSearch({ locale, texts, className }: Props & { className: string }) {
   const store = await loadStore();
   const { money } = await loadDisplayCurrency(locale, store.currency);
-  return <SearchSuggest locale={locale} texts={texts} money={money} className={className} />;
+  return <SearchSuggest locale={locale} texts={texts} money={money} className={className} image={featureOn(store, "imageSearch")} />;
 }
 
 /**

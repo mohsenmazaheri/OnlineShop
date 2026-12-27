@@ -13,12 +13,15 @@ the same images serve every shop.
 | ![Search results](docs/images/search.webp) | ![Product comparison](docs/images/compare.webp) |
 | **Cart** | **Checkout** |
 | ![Cart](docs/images/cart.webp) | ![Checkout](docs/images/checkout.webp) |
+| **AI shopping assistant** | **Image search** |
+| ![AI shopping assistant](docs/images/assistant.webp) | ![Image search](docs/images/image-search.webp) |
 | **Admin panel** | **Admin: products** |
 | ![Admin panel](docs/images/admin.webp) | ![Admin products](docs/images/admin-product.webp) |
 | **Admin: shipping and tax** | **Persian (RTL) on a phone, light and dark** |
 | ![Admin shipping and tax](docs/images/admin-shipping.webp) | ![Persian home](docs/images/mobile-fa.webp) ![Persian product page, dark theme](docs/images/mobile-fa-dark.webp) |
 
-*Screenshots of the local demo shop (demo catalog, English unless noted).*
+*Screenshots of the local demo shop (demo catalog, English unless noted). Product photos: Unsplash
+([sources](apps/web/public/demo/CREDITS.md)); the banner is our own three-dimensional scene ([source](scripts/demo-banner)).*
 
 ## Features
 
@@ -33,6 +36,11 @@ the same images serve every shop.
   with countdowns, display currencies with the shop's own rates.
 - Cart for guests and customers (merged after sign-in), checkout with saved or new addresses, shipping methods,
   tax and discount codes. Prices and totals are always computed on the server.
+
+**AI on the shop's own server** (optional, no outside AI service)
+- **Shopping assistant:** answers questions about products, prices, stock, delivery, returns and the customer's own
+  orders in five languages, streamed as it writes, with live product cards under the answer.
+- **Image search:** take or choose a photo and see the products that look most like it.
 
 **Accounts and security**
 - Sign-in by email or mobile number (SMS codes, optional), external logins, two-factor authentication, address
@@ -65,6 +73,34 @@ the same images serve every shop.
 
 The full plan and every recorded decision are in [docs/ROADMAP.md](docs/ROADMAP.md) (Persian); releases and their
 upgrade notes in [CHANGELOG.md](CHANGELOG.md).
+
+## How the AI features work
+
+Both run on the shop's own hardware with open models, work without any API key, and are off until the operator turns
+them on.
+
+**Shopping assistant** ([Application/Assistant](src/OnlineShop.Application/Assistant),
+[OllamaAssistantAgent](src/OnlineShop.Infrastructure/Assistant/OllamaAssistantAgent.cs))
+
+- **Agent with tools, not a text dump:** Microsoft Agent Framework over a local model (Ollama, Qwen3.5 4B by default) with
+  seven read-only tools: search, product, comparison, shop information, content page, the customer's orders, and
+  "offer a person".
+- **Safe by construction:** the model never sees a customer id and cannot pass one. Ownership is a condition inside the
+  query, taken from the session, so a prompt injection can at worst produce a wrong sentence, never another customer's data.
+- **No made-up prices:** the answer is streamed sentence by sentence, and a sentence with an amount that no tool returned is
+  dropped. The product cards are read from the database again.
+- **Testable without a model:** the model sits behind `IAssistantAgent`; a scripted agent drives the same tools in the tests
+  and in the demo shop. A separate question set in five languages measures a real model.
+- **Limits:** questions a day for a guest, a customer and the whole shop, one question at a time per conversation, time and
+  length limits, conversations deleted after 30 days.
+
+**Image search** ([ClipImageEmbedder](src/OnlineShop.Infrastructure/Search/ClipImageEmbedder.cs),
+[ImageSearch](src/OnlineShop.Application/Search/ImageSearch.cs))
+
+- CLIP ViT-B/32 (ONNX, 8-bit, about 89 MB) runs inside the API with ONNX Runtime; no Python service.
+- A background worker makes the vectors of new product images; they are stored in the database and compared in memory, so the
+  feature behaves the same on PostgreSQL, SQL Server and MySQL without a vector extension.
+- The browser shrinks the photo before the upload; the server compares it and forgets it.
 
 ## Guides
 
@@ -119,4 +155,9 @@ created in any other environment or with a non-local public URL. Emails in Devel
 as `.eml` files in `src/OnlineShop.Api/App_Data/mail/` (SMS codes in `App_Data/sms/`).
 
 **Tests:** `dotnet test` (integration tests need `IntegrationTests:AdminConnection`, see CLAUDE.md) and `npm test`
-in `apps/web`.
+in `apps/web`. About 2,400 automated tests: 1,290 .NET unit
+tests, 137 integration tests against a real database, and 1,001 web tests.
+
+## Copyright
+
+All rights reserved. The source is published for reading; no licence to use, copy or distribute it is granted.

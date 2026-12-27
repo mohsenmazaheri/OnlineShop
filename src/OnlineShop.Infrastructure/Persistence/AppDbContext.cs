@@ -8,6 +8,7 @@ using MySql.EntityFrameworkCore.Extensions;
 using OnlineShop.Application.Common;
 using OnlineShop.Domain.Accounting;
 using OnlineShop.Domain.Accounts;
+using OnlineShop.Domain.Assistant;
 using OnlineShop.Domain.Audit;
 using OnlineShop.Domain.Catalog;
 using OnlineShop.Domain.Common;
@@ -88,6 +89,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<NewsletterSubscriber> NewsletterSubscribers => Set<NewsletterSubscriber>();
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
     public DbSet<ContactReply> ContactReplies => Set<ContactReply>();
+    public DbSet<AssistantConversation> AssistantConversations => Set<AssistantConversation>();
+    public DbSet<AssistantMessage> AssistantMessages => Set<AssistantMessage>();
+    public DbSet<AssistantDay> AssistantDays => Set<AssistantDay>();
+    public DbSet<AssistantText> AssistantTexts => Set<AssistantText>();
     public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
     public DbSet<LandingPage> LandingPages => Set<LandingPage>();
     public DbSet<ContentPage> ContentPages => Set<ContentPage>();
@@ -119,6 +124,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<SearchOutboxEntry> SearchOutbox => Set<SearchOutboxEntry>();
     public DbSet<SearchEngineOutboxEntry> SearchEngineOutbox => Set<SearchEngineOutboxEntry>();
     public DbSet<SearchTermStat> SearchTermStats => Set<SearchTermStat>();
+    public DbSet<ProductImageVector> ProductImageVectors => Set<ProductImageVector>();
 
     /// <summary>ASP.NET Core Data Protection keys, shared by all app instances (cookies, antiforgery tokens).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -346,6 +352,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         });
 
         ConfigureSpecs(b);
+        ConfigureAssistant(b);
     }
 
     /// <summary>One row per item and language; the item's own columns hold the default language.</summary>
@@ -1003,6 +1010,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
         b.Entity<SearchEngineOutboxEntry>(e => e.ToTable("search_engine_outbox"));
 
+        b.Entity<ProductImageVector>(e =>
+        {
+            // Image search: no foreign key, so removing an image never waits on this table; ImageVectorService drops
+            // the rows of images that are gone and of an older model.
+            e.ToTable("product_image_vectors");
+            e.HasKey(v => v.ProductImageId);
+            e.Property(v => v.Model).HasMaxLength(ProductImageVector.ModelMaxLength);
+        });
+
         b.Entity<SearchTermStat>(e =>
         {
             e.ToTable("search_term_stats");
@@ -1246,6 +1262,46 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.Note).HasMaxLength(300);
             e.HasIndex(x => x.Code).IsUnique().HasFilter(NotDeletedFilter);
+        });
+    }
+
+    /// <summary>The AI assistant: conversations (personal data, deleted after some weeks), daily counts and the shop's texts.</summary>
+    private static void ConfigureAssistant(ModelBuilder b)
+    {
+        b.Entity<AssistantConversation>(e =>
+        {
+            e.ToTable("assistant_conversations");
+            e.Property(x => x.CustomerId).HasMaxLength(450);
+            e.Property(x => x.GuestTokenHash).HasMaxLength(64);
+            e.Property(x => x.Locale).HasMaxLength(8);
+            e.HasIndex(x => new { x.CustomerId, x.LastMessageUtc });
+            e.HasIndex(x => x.GuestTokenHash);
+            // What is due for deleting, some weeks after the last word.
+            e.HasIndex(x => x.LastMessageUtc);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<AssistantMessage>(e =>
+        {
+            e.ToTable("assistant_messages");
+            e.Property(x => x.Body).HasMaxLength(AssistantMessage.BodyMaxLength);
+            e.Property(x => x.Products).HasMaxLength(AssistantMessage.ProductsMaxLength);
+            e.HasIndex(x => new { x.ConversationId, x.Number }).IsUnique();
+            e.HasIndex(x => x.CreatedUtc);
+            e.HasOne<AssistantConversation>().WithMany().HasForeignKey(x => x.ConversationId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<AssistantDay>(e =>
+        {
+            // Counts only (no personal data): they outlive the conversations.
+            e.ToTable("assistant_days");
+            e.HasKey(x => x.Day);
+        });
+        b.Entity<AssistantText>(e =>
+        {
+            e.ToTable("assistant_texts");
+            e.HasKey(x => x.Locale);
+            e.Property(x => x.Locale).HasMaxLength(8);
+            e.Property(x => x.Greeting).HasMaxLength(AssistantText.GreetingMaxLength);
+            e.Property(x => x.Knowledge).HasMaxLength(AssistantText.KnowledgeMaxLength);
         });
     }
 

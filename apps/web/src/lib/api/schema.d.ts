@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/image-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Products that look like a photo (JPEG, PNG, WebP or GIF), the closest first; 404 when the shop does not offer image search. */
+        post: operations["SearchByImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/compare": {
         parameters: {
             query?: never;
@@ -3994,6 +4011,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The assistant's window: the greeting and the visitor's conversation of the last day. */
+        get: operations["GetAssistant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask a question; the answer comes as server-sent events (text, restart, done, error). */
+        post: operations["AskAssistant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/messages/{number}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Say whether an answer helped. */
+        put: operations["RateAssistantAnswer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start over with an empty window. */
+        post: operations["EndAssistant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the model is ready, the last 30 days in numbers, and the shop's texts for it. */
+        get: operations["GetAssistantOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/assistant/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What customers asked, the newest first; also only what it could not answer or what did not help. */
+        get: operations["ListAssistantQuestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/assistant/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One conversation with the assistant. */
+        get: operations["GetAssistantConversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/assistant/texts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the greeting and the shop's facts for the assistant, per language. */
+        put: operations["SaveAssistantTexts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4179,6 +4332,110 @@ export interface components {
             views: number;
             /** Format: int64 */
             visits: number;
+        };
+        AskAssistantRequest: {
+            body: string;
+            locale?: null | string;
+            currency?: null | string;
+        };
+        AssistantConversationView: {
+            /** Format: uuid */
+            id: string;
+            customerId: null | string;
+            locale: string;
+            /** Format: date-time */
+            startedUtc: string;
+            messages: components["schemas"]["AssistantMessageView"][];
+        };
+        AssistantData: {
+            /** Format: date-time */
+            startedUtc: string;
+            messages: components["schemas"]["AssistantMessageData"][];
+        };
+        /** @description A stream event: `text` (more sentences), `restart` (forget the text so far), `done` (the finished message replaces it) or `error` (its code). */
+        AssistantEvent: {
+            type: string;
+            text?: null | string;
+            message?: null | components["schemas"]["AssistantMessageView"];
+            code?: null | string;
+        };
+        /** @enum {unknown} */
+        AssistantFilter: "All" | "Unanswered" | "NotHelpful" | null;
+        /** @enum {unknown} */
+        AssistantHealth: "Ready" | "Unreachable" | "ModelMissing" | "Demo";
+        AssistantMessageData: {
+            /** Format: date-time */
+            sentUtc: string;
+            fromAssistant: boolean;
+            text: string;
+            helpful: null | boolean;
+        };
+        AssistantMessageView: {
+            /** Format: int32 */
+            number: number;
+            fromCustomer: boolean;
+            body: string;
+            products: components["schemas"]["ProductCard"][];
+            offerHuman: boolean;
+            helpful: null | boolean;
+            /** Format: date-time */
+            sentUtc: string;
+        };
+        AssistantOverview: {
+            available: boolean;
+            model: string;
+            health: components["schemas"]["AssistantHealth"];
+            /** Format: int32 */
+            days: number;
+            /** Format: int32 */
+            questions: number;
+            /** Format: int32 */
+            answers: number;
+            /** Format: int32 */
+            unanswered: number;
+            /** Format: int32 */
+            failed: number;
+            /** Format: int32 */
+            helpful: number;
+            /** Format: int32 */
+            notHelpful: number;
+            /** Format: int32 */
+            averageSeconds: null | number;
+            /** Format: int64 */
+            inputTokens: number;
+            /** Format: int64 */
+            outputTokens: number;
+            texts: components["schemas"]["AssistantTextView"][];
+        };
+        AssistantQuestionPage: {
+            items: components["schemas"]["AssistantQuestionView"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+        };
+        AssistantQuestionView: {
+            /** Format: uuid */
+            conversationId: string;
+            question: string;
+            locale: string;
+            /** Format: date-time */
+            askedUtc: string;
+            answered: boolean;
+            helpful: null | boolean;
+        };
+        AssistantTextView: {
+            locale: string;
+            greeting: string;
+            knowledge: string;
+        };
+        AssistantView: {
+            greeting: null | string;
+            signedIn: boolean;
+            writing: boolean;
+            messages: components["schemas"]["AssistantMessageView"][];
         };
         AttributionInput: {
             first: null | components["schemas"]["TouchInput"];
@@ -5080,6 +5337,9 @@ export interface components {
             locale: string;
             alt: string;
         };
+        ImageSearchResult: {
+            products: components["schemas"]["ProductCard"][];
+        };
         ImportLineError: {
             /** Format: int32 */
             line: number;
@@ -5625,6 +5885,7 @@ export interface components {
             wishlistAlerts: boolean;
             contactMessages?: null | components["schemas"]["ContactMessageData"][];
             orderMessages?: null | components["schemas"]["OrderConversationData"][];
+            assistantConversations?: null | components["schemas"]["AssistantData"][];
         };
         PhoneCodeSent: {
             /** Format: int32 */
@@ -5957,6 +6218,9 @@ export interface components {
         PushUnsubscribeRequest: {
             endpoint: string;
         };
+        RateAssistantRequest: {
+            helpful: boolean;
+        };
         RateSyncResult: {
             /** Format: int32 */
             updated: number;
@@ -6273,6 +6537,9 @@ export interface components {
             isContra: boolean;
             /** @default false */
             isMoney: boolean;
+        };
+        SaveAssistantTextsRequest: {
+            texts: components["schemas"]["AssistantTextView"][];
         };
         SaveBrandingRequest: {
             primaryColor: string;
@@ -6929,6 +7196,8 @@ export interface components {
             trustBadges: components["schemas"]["TrustBadgeView"][];
             tags: components["schemas"]["MarketingTags"];
             verification: components["schemas"]["SiteVerification"];
+            /** @description The optional features that are on (keys such as `imageSearch`). */
+            features?: string[];
         };
         StoreSettingsView: {
             name: null | string;
@@ -7268,6 +7537,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchSuggestions"];
+                };
+            };
+        };
+    };
+    SearchByImage: {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    file: components["schemas"]["IFormFile"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageSearchResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -15123,6 +15438,223 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetAssistant: {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AskAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskAssistantRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["AssistantEvent"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RateAssistantAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateAssistantRequest"];
+            };
+        };
+        responses: {
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    EndAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetAssistantOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantOverview"];
+                };
+            };
+        };
+    };
+    ListAssistantQuestions: {
+        parameters: {
+            query?: {
+                filter?: components["schemas"]["AssistantFilter"];
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantQuestionPage"];
+                };
+            };
+        };
+    };
+    GetAssistantConversation: {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantConversationView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SaveAssistantTexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveAssistantTextsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantTextView"][];
                 };
             };
         };

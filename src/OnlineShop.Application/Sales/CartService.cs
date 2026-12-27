@@ -235,7 +235,8 @@ public sealed class CartService(IApplicationDbContext db, IOptions<StoreOptions>
                 p.WeightGrams,
                 Name = p.Translations.Where(t => t.Locale == locale).Select(t => t.Name).FirstOrDefault() ?? p.Name,
                 Slug = p.Translations.Where(t => t.Locale == locale).Select(t => t.Slug).FirstOrDefault() ?? p.Slug,
-                Image = p.Images.OrderBy(m => m.SortOrder).Select(m => m.Url).FirstOrDefault(),
+                // The query sees deleted products, so it would see their deleted pictures too: those have no file any more.
+                Image = p.Images.Where(m => !m.IsDeleted).OrderBy(m => m.SortOrder).Select(m => m.Url).FirstOrDefault(),
                 p.Price,
                 p.CompareAtPrice,
                 Available = p.Stock - p.Reserved,

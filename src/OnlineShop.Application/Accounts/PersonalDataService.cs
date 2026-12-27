@@ -88,6 +88,13 @@ public sealed class PersonalDataService(
                 select new OrderConversationData(o.Number, e.CreatedUtc, e.Kind == Domain.Sales.OrderEventKind.StaffMessage, e.Text!))
             .ToListAsync(cancellationToken);
 
+        var asked = await db.AssistantConversations.AsNoTracking().Where(c => c.CustomerId == userId).OrderBy(c => c.CreatedUtc)
+            .Select(c => new { c.Id, c.CreatedUtc }).ToListAsync(cancellationToken);
+        var askedIds = asked.Select(c => c.Id).ToList();
+        var assistantMessages = (await db.AssistantMessages.AsNoTracking().Where(m => askedIds.Contains(m.ConversationId)).OrderBy(m => m.Number)
+                .Select(m => new { m.ConversationId, Data = new AssistantMessageData(m.CreatedUtc, !m.FromCustomer, m.Body, m.Helpful) }).ToListAsync(cancellationToken))
+            .ToLookup(m => m.ConversationId, m => m.Data);
+
         return new PersonalDataExport(
             clock.GetUtcNow().UtcDateTime,
             account,
@@ -101,7 +108,8 @@ public sealed class PersonalDataService(
             newsletter,
             alerts,
             contact,
-            conversations);
+            conversations,
+            asked.Select(c => new AssistantData(c.CreatedUtc, assistantMessages[c.Id].ToList())).ToList());
     }
 
     /// <param name="signedInAt">When this session's sign-in happened (<see cref="AccountClaims.AuthTime"/>), if known.</param>
@@ -144,6 +152,8 @@ public sealed class PersonalDataService(
             .Where(r => db.ContactMessages.IgnoreQueryFilters().Any(m => m.Id == r.MessageId && (m.CustomerId == userId || (address != null && m.Email == address))))
             .ExecuteDeleteAsync(cancellationToken);
         await db.ContactMessages.IgnoreQueryFilters().Where(m => m.CustomerId == userId || (address != null && m.Email == address)).ExecuteDeleteAsync(cancellationToken);
+        await Assistant.AssistantMaintenanceService.EraseAsync(
+            db, await db.AssistantConversations.IgnoreQueryFilters().Where(c => c.CustomerId == userId).Select(c => c.Id).ToListAsync(cancellationToken), cancellationToken);
         // Reviews are the customer's own words: erased, and the products' ratings recomputed without them.
         var reviewed = await db.ProductReviews.IgnoreQueryFilters().Where(r => r.CustomerId == userId).Select(r => r.ProductId).ToListAsync(cancellationToken);
         await db.ProductReviews.IgnoreQueryFilters().Where(r => r.CustomerId == userId).ExecuteDeleteAsync(cancellationToken);

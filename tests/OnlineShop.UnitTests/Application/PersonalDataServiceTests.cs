@@ -222,4 +222,25 @@ public sealed class PersonalDataServiceTests : IDisposable
         Assert.Equal(AccountErrors.NotFound, (await _service.ExportAsync("ghost")).Error!.Code);
         Assert.Equal(AccountErrors.NotFound, (await _service.DeleteAsync("ghost", new DeleteAccountRequest(null), Now)).Error!.Code);
     }
+
+    [Fact]
+    public async Task Conversations_with_the_assistant_are_exported_and_erased_with_the_account()
+    {
+        var mine = new OnlineShop.Domain.Assistant.AssistantConversation { CustomerId = _password, Locale = "en", LastNumber = 2 };
+        var guest = new OnlineShop.Domain.Assistant.AssistantConversation { GuestTokenHash = "h", Locale = "en", LastNumber = 1 };
+        _db.AssistantConversations.AddRange(mine, guest);
+        _db.AssistantMessages.AddRange(
+            new() { ConversationId = mine.Id, Number = 1, FromCustomer = true, Body = "Is it new?" },
+            new() { ConversationId = mine.Id, Number = 2, Body = "Yes.", Helpful = true },
+            new() { ConversationId = guest.Id, Number = 1, FromCustomer = true, Body = "Guest" });
+        await _db.SaveChangesAsync();
+
+        var data = Assert.Single((await _service.ExportAsync(_password)).Value.AssistantConversations!);
+        Assert.Equal([(false, "Is it new?", (bool?)null), (true, "Yes.", true)], data.Messages.Select(m => (m.FromAssistant, m.Text, m.Helpful)));
+
+        Assert.True((await _service.DeleteAsync(_password, new DeleteAccountRequest("secret password 1"), null)).IsSuccess);
+        await using var db = _database.CreateContext();
+        Assert.Equal("Guest", (await db.AssistantMessages.IgnoreQueryFilters().SingleAsync()).Body);
+        Assert.Single(await db.AssistantConversations.IgnoreQueryFilters().ToListAsync());
+    }
 }

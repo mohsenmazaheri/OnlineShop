@@ -83,6 +83,8 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env ps
 | ورود با حساب‌های دیگر | `GOOGLE_*`، `FACEBOOK_*`، `MICROSOFT_*` | اختیاری؛ برای فروشگاه میزبانی‌شده در ایران خالی بگذارید. |
 | Web Push | `WEBPUSH_*` | اختیاری؛ کلیدها را یک بار بسازید (توضیح در فایل) و نگه دارید. |
 | جستجو | `SEARCH_*` | اختیاری؛ [deploy/README.md](../../deploy/README.md#search-engine-optional). |
+| جستجوی تصویری | `IMAGE_SEARCH`، `IMAGE_SEARCH_MODELS` | `true` دکمهٔ عکس را در کادر جستجو می‌آورد، وقتی فایل مدل در `IMAGE_SEARCH_MODELS` باشد (پیش‌فرض `./models` کنار فایل compose). پایین‌تر. |
+| دستیار هوشمند | `ASSISTANT_PROVIDER`، `ASSISTANT_URL`، `ASSISTANT_MODEL`، `ASSISTANT_MAX_CONCURRENT`، `ASSISTANT_TIMEOUT_SECONDS`، `ASSISTANT_CUSTOMER_QUESTIONS`، `ASSISTANT_GUEST_QUESTIONS`، `ASSISTANT_SHOP_QUESTIONS`، `OLLAMA_IMAGE`، `OLLAMA_KEEP_ALIVE` | `ASSISTANT_PROVIDER=Ollama` دستیار را روشن می‌کند؛ مقدارهای QUESTIONS سقف پرسش در روزند. پایین‌تر. |
 | پشتیبان | `BACKUP_TIME`، `BACKUP_KEEP_DAYS`، `BACKUP_DIR` | بخش ۵. |
 | وب | `WEB_PORT`، `WEB_BIND`، `REVALIDATE_SECRET` | `REVALIDATE_SECRET`: یک مقدار تصادفی بلند. |
 | imageها | `REGISTRY`، `IMAGE_TAG`، `POSTGRES_IMAGE` | `IMAGE_TAG` نسخه را ثابت می‌کند (مثلاً `1.0.0`)؛ بخش ۶. |
@@ -114,6 +116,52 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env ps
 
 نشانی بازگشت `https://<دامنه>/api/v1/account/external/<google|facebook|microsoft>/oauth-callback` را در کنسول
 سرویس‌دهنده ثبت کنید و شناسه و رمز آن را تنظیم کنید. سرویسی که کلید ندارد هرگز نمایش داده نمی‌شود.
+
+### جستجوی تصویری
+
+جستجوی تصویری یک مدل بینایی متن‌باز (CLIP ViT-B/32، مجوز MIT) را روی سرور خود فروشگاه اجرا می‌کند؛ هیچ سرویس بیرونی به
+کار نمی‌رود، پس در ایران هم کار می‌کند. فروشگاه مدل را هرگز خودش دانلود نمی‌کند: فایل را یک بار در `deploy/models` بگذارید
+(فرمان‌ها و checksum SHA-256 در `deploy/models/README.md` است)، `IMAGE_SEARCH=true` را بگذارید و API را دوباره راه بیندازید
+(`docker compose … up -d api`).
+
+- **حافظه و پردازنده:** فایل حدود ۸۹ مگابایت است؛ API پس از نخستین جستجوی عکس حدود ۳۰۰ تا ۵۰۰ مگابایت حافظهٔ بیشتر
+  می‌خواهد. هر عکس کسری از ثانیه وقت پردازنده می‌گیرد؛ حداکثر دو عکس با هم پردازش می‌شوند و هر بازدیدکننده در دقیقه ۱۰ عکس
+  می‌تواند بفرستد (`RateLimiting__ImageSearchPermitPerWindow`).
+- **عکس کالاها** در پس‌زمینه بردار می‌گیرند: پس از راه‌اندازی چند صد عکس در دقیقه، و بعد عکس‌های تازه در کمتر از یک دقیقه.
+  گزارش API می‌نویسد «Made the image search vectors of N product images». فایل مدل تازه همه را دوباره می‌سازد.
+- **خاموش یا بی فایل:** بی فایل، گزارش API می‌نویسد «Image search is off: no vision model at …» و دکمهٔ عکس
+  نمایش داده نمی‌شود. چیز دیگری تغییر نمی‌کند.
+
+### دستیار هوشمند
+
+دستیار از روی داده‌های خود فروشگاه به مشتری پاسخ می‌دهد. یک مدل متن‌باز با Ollama روی سرور شما اجرا می‌شود؛ هیچ پرسشی از آن بیرون نمی‌رود، حساب یا کلیدی
+لازم نیست و در ایران هم کار می‌کند. اجزا نرم‌افزار آزادند: عامل (Microsoft Agent Framework) و Ollama با مجوز MIT و مدل پیش‌فرض Qwen3.5 4B با مجوز
+Apache 2.0.
+
+۱. در `deploy/.env` مقدار `ASSISTANT_PROVIDER=Ollama` و `COMPOSE_PROFILES=assistant` را بگذارید (با کارت NVIDIA و NVIDIA Container Toolkit:
+`assistant-gpu`) تا سرور مدل با هر راه‌اندازی بیاید.
+
+۲. راه‌اندازی کنید و مدل را یک بار دریافت کنید (حدود ۳٫۳ گیگابایت؛ با کارت گرافیک نام سرویس `ollama-gpu` است):
+
+<div dir="ltr">
+
+```bash
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env exec ollama ollama pull qwen3.5:4b
+```
+
+</div>
+
+۳. صفحهٔ **دستیار هوشمند** پنل وقتی مدل پاسخ دهد «آماده است» و وگرنه کمبود را می‌نویسد. پیش از مشتریان، خودتان به هر زبان فروشگاه چند پرسش بپرسید.
+
+- **سخت‌افزار:** حدود ۵ گیگابایت حافظه افزون بر نیاز خود فروشگاه در نظر بگیرید. سنجش با مدل پیش‌فرض: با کارت NVIDIA RTX 3050 لپ‌تاپ (۴ گیگابایت از حافظهٔ کارت) هر پاسخ ۲ تا ۵ ثانیه؛ بی کارت، روی لپ‌تاپ Core i5 هشت‌هسته‌ای، حدود ۲۰ تا ۴۵ ثانیه (برآورد از سرعت خواندن و نوشتن آن). داشتن کارت گرافیک بسیار توصیه می‌شود. بارگذاری مدل پس از راه‌اندازی تا یک دقیقه طول می‌کشد و سپس در حافظه می‌ماند.
+- **زبان‌ها:** به هر پنج زبان آزموده شد. فارسی، انگلیسی، آلمانی و عربی روان‌اند؛ پاسخ‌های ارمنی اطلاعات درست دارند ولی جمله‌هایشان گاهی ناشیانه است.
+- **پرسش‌های هم‌زمان** در نوبت می‌مانند. `ASSISTANT_MAX_CONCURRENT=2` دوتا را با هم پاسخ می‌دهد و حافظهٔ بیشتری می‌خواهد.
+- **سقف روزانه:** مشتری ۶۰، مهمان ۲۰ و کل فروشگاه ۲۰۰۰ پرسش؛ افزون بر آن ۸ در دقیقه و ۲۰۰ در روز برای هر حساب یا نشانی.
+- **حریم خصوصی:** Ollama رمز عبور ندارد: پورت آن را هرگز منتشر نکنید. گفت‌وگوها پس از ۳۰ روز پاک می‌شوند.
+- **reverse proxy شما** نباید پاسخ‌ها را نگه دارد (سرآیند `X-Accel-Buffering: no` فرستاده می‌شود و nginx آن را رعایت می‌کند).
+- **سرور بی اینترنت:** مدل را روی رایانهٔ دیگری دریافت و پوشهٔ `models` آن را در volume به نام `ollama` (`/root/.ollama/models`) کپی کنید. مدل در پشتیبان‌ها نیست.
+- **فروشگاه نمایشی** بی مدل، با یک متن آمادهٔ کوچک و محصولات و قیمت‌های واقعی فروشگاه پاسخ می‌دهد.
 
 ## ۴. چند فروشگاه روی یک سرور
 

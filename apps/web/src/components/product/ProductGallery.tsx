@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { imageVariant, isMediaUrl } from "@/lib/media/image";
+import { imageVariant } from "@/lib/media/image";
 
 export type GalleryImage = { url: string; alt: string | null };
 export type GalleryVideo = { url: string; posterUrl: string | null; title: string | null };
@@ -15,7 +15,7 @@ type Item = { kind: "image"; image: GalleryImage } | { kind: "video"; video: Gal
 /** A video's still image: its own poster, else the product's main image (large or small). */
 export function posterFor(video: GalleryVideo, images: GalleryImage[], size: 1200 | 300): string | null {
   const url = video.posterUrl ?? images[0]?.url ?? null;
-  return url && isMediaUrl(url) ? imageVariant(url, size) : url;
+  return url && imageVariant(url, size);
 }
 
 /**

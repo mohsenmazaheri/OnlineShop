@@ -10,6 +10,9 @@ on. A shop may publish this page, adapted, as its help page.
 
 - **Search** in the header: suggestions appear as you type. Small typos are corrected ("Did you mean …?"), text typed
   with the wrong keyboard layout is understood, and a product number or code finds that product directly.
+- **Search by photo** (where the shop offers it): press the camera button in the search box and take or choose a photo of
+  something like what you want. The shop lists the products that look most like it, closest first; open one, or try
+  another photo. Your browser makes the photo smaller first; the shop compares it on its own server and does not keep it.
 - **Categories and brands** list products with **filters** (price, brand, specifications, in stock, on sale) and
   sorting. Filters can be combined; the address of a filtered list can be bookmarked or shared.
 - **Product page:** pictures and videos, price, stock, specifications, variants (choose colour or size first), reviews,
@@ -19,6 +22,12 @@ on. A shop may publish this page, adapted, as its help page.
 - **Wishlist:** keep products for later with the heart button (needs an account). The shop can email you when a saved
   product gets cheaper or is back in stock; you can turn that off on the wishlist page.
 - **Special offers** show the old price and, until the end of the offer, a countdown.
+
+**Shop assistant** (where the shop offers it): the round button in the corner opens an automatic assistant. Ask in your own
+words ("a phone under 300 with a good camera", "how long does delivery take?"); sign in to ask about your own orders. The
+products in an answer lead to their pages, where price and stock count: a computer writes the answers and can be wrong. It
+cannot order, cancel or change anything for you. **Contact the shop** takes you to a person at any time. **Start over**
+clears the conversation; otherwise it is deleted after 30 days.
 
 **Language, currency, theme:** the header lets you choose the language, the currency prices are shown in (converted
 with the shop's rates; you pay in a currency offered at checkout) and a light or dark theme.

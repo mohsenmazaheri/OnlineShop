@@ -28,7 +28,12 @@ public sealed record DemoProduct(
     int Stock,
     IReadOnlyList<DemoValue> Specs,
     string? Brand = null,
-    IReadOnlyList<DemoVariant>? Variants = null);
+    IReadOnlyList<DemoVariant>? Variants = null,
+    IReadOnlyList<string>? MoreImages = null)
+{
+    /// <summary>Every picture of the product, the main one first.</summary>
+    public IEnumerable<string> Images => [Image, .. MoreImages ?? []];
+}
 
 /// <summary>A demo variant: its SKU, stock and options (spec code → option code), all at the product's price.</summary>
 public sealed record DemoVariant(string Sku, int Stock, IReadOnlyList<DemoValue> Options);
@@ -44,7 +49,8 @@ public sealed record DemoShipping(DemoText Name, DemoText Description, decimal C
 
 /// <summary>
 /// The demo shop's catalog: invented brands (Orvia, Casana, Ranna, Papira) and products, every text in fa, en, hy, de
-/// and ar. Images are our own illustrations in the web app (<c>apps/web/public/demo/…</c>).
+/// and ar. Pictures are photos in the web app
+/// (<c>apps/web/public/demo/…</c>, sources in its CREDITS.md), each in the sizes of uploaded images.
 /// </summary>
 public static class DemoCatalogData
 {
@@ -59,7 +65,11 @@ public static class DemoCatalogData
     /// <summary>The demo brands (invented names, the same in every language).</summary>
     public static IReadOnlyList<string> Brands { get; } = ["Orvia", "Casana", "Ranna", "Papira"];
 
-    private static string ProductImage(string name) => $"/demo/products/{name}.svg";
+    private static string ProductImage(string name) => $"/demo/products/{name}/1200.webp";
+    private static string CategoryImage(string slug) => $"/demo/categories/{slug}/600.webp";
+
+    /// <summary>The picture of the demo shop's banner (a three-dimensional scene, drawn by <c>scripts/demo-banner</c>), in the sizes of an uploaded one.</summary>
+    public const string Hero = "/demo/brand/hero/1200.webp";
 
     // Spec groups (headings on the product page).
     private static readonly DemoText General = T("مشخصات کلی", "General", "Ընդհանուր", "Allgemein", "المواصفات العامة");
@@ -145,7 +155,7 @@ public static class DemoCatalogData
 
     public static IReadOnlyList<DemoCategory> Categories { get; } =
     [
-        new("electronics", T("کالای دیجیتال", "Electronics", "Էլեկտրոնիկա", "Elektronik", "الإلكترونيات"), "/demo/categories/electronics.svg",
+        new("electronics", T("کالای دیجیتال", "Electronics", "Էլեկտրոնիկա", "Elektronik", "الإلكترونيات"), CategoryImage("electronics"),
         [
             new("mobile-phones", T("موبایل", "Mobile phones", "Բջջային հեռախոսներ", "Handys", "الهواتف المحمولة"),
             [
@@ -253,7 +263,7 @@ public static class DemoCatalogData
                 ]),
             ]),
         ]),
-        new("home-kitchen", T("خانه و آشپزخانه", "Home & Kitchen", "Տուն և խոհանոց", "Haus & Küche", "المنزل والمطبخ"), "/demo/categories/home-kitchen.svg",
+        new("home-kitchen", T("خانه و آشپزخانه", "Home & Kitchen", "Տուն և խոհանոց", "Haus & Küche", "المنزل والمطبخ"), CategoryImage("home-kitchen"),
         [
             new("kitchen-appliances", T("لوازم برقی آشپزخانه", "Kitchen appliances", "Խոհանոցային տեխնիկա", "Küchengeräte", "أجهزة المطبخ"),
             [
@@ -285,7 +295,7 @@ public static class DemoCatalogData
                           "Filterkaffeemaschine für 10 Tassen mit Warmhalteplatte und waschbarem Dauerfilter.",
                           "صانعة قهوة بالتقطير تكفي 10 أكواب مع لوح للحفاظ على الحرارة وفلتر دائم قابل للغسل."),
                         55m, 69m, 14,
-                        [O("color", "black"), N("power", 900), N("capacity", 1.2m), N("warranty", 12)], Brand: "Casana"),
+                        [O("color", "white"), N("power", 900), N("capacity", 1.2m), N("warranty", 12)], Brand: "Casana"),
                 ]),
             ]),
             new("cookware", T("ظروف پخت‌وپز", "Cookware", "Խոհանոցային սպասք", "Kochgeschirr", "أواني الطهي"),
@@ -309,7 +319,7 @@ public static class DemoCatalogData
                           "28-cm-Bratpfanne mit Antihaftbeschichtung und kühlem Griff – weniger Öl, leichte Reinigung.",
                           "مقلاة غير لاصقة بقطر 28 سم بمقبض لا يسخن، للطهي بزيت أقل وتنظيف سهل."),
                         29m, null, 45,
-                        [O("color", "gray"), O("material", "aluminium"), N("diameter", 28), B("induction", true), N("warranty", 12)], Brand: "Casana"),
+                        [O("color", "gray"), O("material", "aluminium"), N("diameter", 28), B("induction", true), N("warranty", 12)], Brand: "Casana", MoreImages: [ProductImage("frying-pan-2")]),
                 ]),
             ]),
             new("lighting", T("روشنایی", "Lighting", "Լուսավորություն", "Beleuchtung", "الإضاءة"),
@@ -328,7 +338,7 @@ public static class DemoCatalogData
                 ]),
             ]),
         ]),
-        new("fashion", T("مد و پوشاک", "Fashion", "Նորաձևություն", "Mode", "الأزياء"), "/demo/categories/fashion.svg",
+        new("fashion", T("مد و پوشاک", "Fashion", "Նորաձևություն", "Mode", "الأزياء"), CategoryImage("fashion"),
         [
             new("shoes", T("کفش", "Shoes", "Կոշիկներ", "Schuhe", "الأحذية"),
             [
@@ -342,7 +352,7 @@ public static class DemoCatalogData
                           "Atmungsaktives Mesh-Obermaterial und weiche Sohle für lange Spaziergänge in der Stadt.",
                           "جزء علوي شبكي يسمح بالتهوية ونعل ناعم للمشي الطويل في المدينة."),
                         65m, 89m, 33,
-                        [O("color", "gray"), O("material", "mesh"), N("weight", 280)], Brand: "Ranna"),
+                        [O("color", "gray"), O("material", "mesh"), N("weight", 280)], Brand: "Ranna", MoreImages: [ProductImage("walking-shoes-2")]),
                 ]),
             ]),
             new("bags", T("کیف و کوله", "Bags", "Պայուսակներ", "Taschen", "الحقائب"),
@@ -364,7 +374,7 @@ public static class DemoCatalogData
             [
                 new(T("هودی و سویشرت", "Hoodies & sweatshirts", "Հուդիներ և սվիտշոթներ", "Hoodies & Sweatshirts", "الهوديز والسويتشيرت"),
                 [
-                    new("DEMO-FSH-003", ProductImage("hoodie"),
+                    new("DEMO-FSH-003", ProductImage("hoodie-beige"),
                         T("هودی نخی رنا مناسب آقایان و بانوان", "Ranna Unisex Cotton Hoodie", "Ranna ունիսեքս բամբակյա հուդի", "Ranna Unisex-Baumwoll-Hoodie", "هودي قطني للجنسين من Ranna"),
                         T("هودی نخی نرم با برش آزاد، مناسب آقایان و بانوان برای روزهای خنک.",
                           "A soft cotton hoodie with a relaxed fit, for everyone, for cool days.",
@@ -379,11 +389,12 @@ public static class DemoCatalogData
                             V("DEMO-FSH-003-BG-L", 12, "beige", "l"), V("DEMO-FSH-003-BG-XL", 6, "beige", "xl"),
                             V("DEMO-FSH-003-GR-S", 5, "gray", "s"), V("DEMO-FSH-003-GR-M", 9, "gray", "m"),
                             V("DEMO-FSH-003-GR-L", 6, "gray", "l"), V("DEMO-FSH-003-GR-XL", 0, "gray", "xl"),
-                        ]),
+                        ],
+                        MoreImages: [ProductImage("hoodie-gray")]),
                 ]),
             ]),
         ]),
-        new("books-stationery", T("کتاب و لوازم تحریر", "Books & Stationery", "Գրքեր և գրենական պիտույքներ", "Bücher & Schreibwaren", "الكتب والقرطاسية"), "/demo/categories/books-stationery.svg",
+        new("books-stationery", T("کتاب و لوازم تحریر", "Books & Stationery", "Գրքեր և գրենական պիտույքներ", "Bücher & Schreibwaren", "الكتب والقرطاسية"), CategoryImage("books-stationery"),
         [
             new("books", T("کتاب", "Books", "Գրքեր", "Bücher", "الكتب"),
             [

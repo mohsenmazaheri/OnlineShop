@@ -32,7 +32,7 @@ export function HeroBanner({
         <h1 className="text-2xl leading-snug font-extrabold md:text-5xl md:leading-tight">
           {title}
         </h1>
-        <p className="max-w-md text-sm opacity-90 md:text-base">{text}</p>
+        <p className={`max-w-md text-sm opacity-90 md:text-base ${imageUrl ? "max-md:max-w-[62%]" : ""}`}>{text}</p>
         <Link
           href={ctaHref}
           className="mt-1 inline-flex h-11 items-center gap-2 rounded-xl bg-surface px-5 font-bold text-foreground hover:opacity-90 md:h-12"
@@ -47,10 +47,11 @@ export function HeroBanner({
         </Link>
       </div>
       {imageUrl ? (
-        // The uploaded banner image fills the end half (decorative: the heading carries the message).
+        // The uploaded banner image fills the end half (decorative: the heading carries the message). Where the banner is too
+        // narrow for the whole picture its inner edge fades into the ground; on a phone the words keep clear of it.
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 end-0 w-1/2 max-md:w-2/5 max-md:opacity-60"
+          className="pointer-events-none absolute inset-y-0 end-0 w-1/2 max-md:w-2/5 max-md:opacity-90 max-md:ltr:[mask-image:linear-gradient(to_right,transparent,#000_55%)] max-md:rtl:[mask-image:linear-gradient(to_left,transparent,#000_55%)] md:max-xl:ltr:[mask-image:linear-gradient(to_right,transparent,#000_25%)] md:max-xl:rtl:[mask-image:linear-gradient(to_left,transparent,#000_25%)]"
         >
           <Image
             src={imageUrl}

@@ -1,5 +1,6 @@
 import { isLocale, supportedLocales, type Locale } from "@/lib/i18n/config";
-import { isMediaUrl } from "@/lib/media/image";
+import { isShopImage } from "@/lib/media/image";
+import { toFeatures, type FeatureKey } from "./features";
 import { toTrustBadges, type TrustBadge } from "./trust-badges";
 import { noTags, toMarketingTags, type MarketingTags } from "@/lib/analytics/tags";
 import { noVerification, toSiteVerification, type SiteVerification } from "@/lib/seo/verification";
@@ -37,6 +38,8 @@ export type StoreSettings = {
   tags: MarketingTags;
   /** Search Console and Bing codes for every page's meta tags (lib/seo/verification.ts). */
   verification: SiteVerification;
+  /** Optional features that are on (lib/store/features.ts). */
+  features: FeatureKey[];
 };
 
 export type StoreContact = { email: string | null; phone: string | null; address: string | null };
@@ -65,8 +68,8 @@ export function toBranding(value: Partial<Record<keyof Branding, unknown>> | nul
     font: pick(value?.font, ["Vazirmatn", "System"] as const, defaultBranding.font),
     homeLayout: pick(value?.homeLayout, ["Classic", "Catalog", "Showcase"] as const, defaultBranding.homeLayout),
     // Only the API's own media addresses: nothing else is ever put into an <img>.
-    logoUrl: isMediaUrl(value?.logoUrl as string) ? (value!.logoUrl as string) : null,
-    heroImageUrl: isMediaUrl(value?.heroImageUrl as string) ? (value!.heroImageUrl as string) : null,
+    logoUrl: isShopImage(value?.logoUrl as string) ? (value!.logoUrl as string) : null,
+    heroImageUrl: isShopImage(value?.heroImageUrl as string) ? (value!.heroImageUrl as string) : null,
   };
 }
 
@@ -85,6 +88,7 @@ export type StoreInfoLike = {
   trustBadges?: readonly { name?: string | null; linkUrl?: string | null; imageUrl?: string | null }[] | null;
   tags?: { [K in keyof MarketingTags]?: string | null } | null;
   verification?: { google?: string | null; bing?: string | null } | null;
+  features?: readonly unknown[] | null;
 };
 
 /** Used when the API cannot be reached, so pages and redirects still work. */
@@ -103,6 +107,7 @@ export const fallbackStore: StoreSettings = {
   trustBadges: [],
   tags: noTags,
   verification: noVerification,
+  features: [],
 };
 
 /** Validates API data: drops locales this web build cannot render and keeps the default among the locales. */
@@ -129,12 +134,13 @@ export function toStoreSettings(info: StoreInfoLike | null | undefined): StoreSe
   const trustBadges = toTrustBadges(info.trustBadges);
   const tags = toMarketingTags(info.tags);
   const verification = toSiteVerification(info.verification);
+  const features = toFeatures(info.features);
 
   const locales = [...new Set((info.locales ?? []).filter(isLocale))];
-  if (locales.length === 0) return { ...fallbackStore, name, currency, signUp, signIn, checkout, branding: toBranding(info.branding), contact, timeZone, cookieConsent, trustBadges, tags, verification };
+  if (locales.length === 0) return { ...fallbackStore, name, currency, signUp, signIn, checkout, branding: toBranding(info.branding), contact, timeZone, cookieConsent, trustBadges, tags, verification, features };
 
   const defaultLocale = isLocale(info.defaultLocale) && locales.includes(info.defaultLocale) ? info.defaultLocale : locales[0];
-  return { name, defaultLocale, locales, currency, signUp, signIn, checkout, branding: toBranding(info.branding), contact, timeZone, cookieConsent, trustBadges, tags, verification };
+  return { name, defaultLocale, locales, currency, signUp, signIn, checkout, branding: toBranding(info.branding), contact, timeZone, cookieConsent, trustBadges, tags, verification, features };
 }
 
 /**

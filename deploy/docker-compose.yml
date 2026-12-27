@@ -12,6 +12,20 @@ x-logging: &logging
     max-size: 10m
     max-file: "5"
 
+# The AI assistant's model server (profiles "assistant" and "assistant-gpu" below).
+x-ollama: &ollama
+  image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.25}
+  restart: unless-stopped
+  logging: *logging
+  environment:
+    # The model stays in memory between questions (loading it again takes many seconds).
+    OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-24h}
+    OLLAMA_NUM_PARALLEL: ${ASSISTANT_MAX_CONCURRENT:-1}
+    # Models run on this server only, never in Ollama's cloud.
+    OLLAMA_NO_CLOUD: "1"
+  volumes:
+    - ollama:/root/.ollama
+
 services:
   db:
     image: ${POSTGRES_IMAGE:-postgres:18-alpine}
@@ -43,6 +57,8 @@ services:
     volumes:
       # Uploaded product, category and branding images (in every backup set).
       - media:/app/App_Data/media
+      # The image search model (deploy/models/README.md); read only, not in the backup sets (download it again).
+      - ${IMAGE_SEARCH_MODELS:-./models}:/app/models:ro
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-onlineshop};Username=${POSTGRES_USER:-onlineshop};Password=${POSTGRES_PASSWORD}
@@ -62,6 +78,7 @@ services:
       Inventory__ReservationMinutes: ${ORDER_PAYMENT_MINUTES:-15}
       # Sample products for a demo shop (adds them once to an empty catalog); never on a real shop.
       DemoCatalog__Enabled: ${DEMO_CATALOG:-false}
+      ImageSearch__Enabled: ${IMAGE_SEARCH:-false}
       Auth__EmailSignUp: ${AUTH_EMAIL_SIGN_UP:-true}
       Auth__PhoneSignUp: ${AUTH_PHONE_SIGN_UP:-true}
       # Only for a plain-HTTP test instance set this to false (cookies would otherwise not be sent).
@@ -129,6 +146,15 @@ services:
       # The API is reachable only from the web container on this private network, so it may trust
       # X-Forwarded-For; otherwise every visitor would share the web container's rate-limit bucket.
       ReverseProxy__TrustForwardedHeadersFromAnyHost: "true"
+      # AI assistant (optional): None | Ollama. Start the "assistant" profile below, or name another server.
+      Assistant__Provider: ${ASSISTANT_PROVIDER:-None}
+      Assistant__Url: ${ASSISTANT_URL:-http://ollama:11434}
+      Assistant__Model: ${ASSISTANT_MODEL:-qwen3.5:4b}
+      Assistant__MaxConcurrent: ${ASSISTANT_MAX_CONCURRENT:-1}
+      Assistant__TimeoutSeconds: ${ASSISTANT_TIMEOUT_SECONDS:-180}
+      Assistant__CustomerQuestionsPerDay: ${ASSISTANT_CUSTOMER_QUESTIONS:-60}
+      Assistant__GuestQuestionsPerDay: ${ASSISTANT_GUEST_QUESTIONS:-20}
+      Assistant__ShopQuestionsPerDay: ${ASSISTANT_SHOP_QUESTIONS:-2000}
       # Requests per minute and visitor address: everything, and sign-in/sign-up/codes (per account once signed in).
       # Pages rendered by the web server are not counted (they serve every visitor).
       RateLimiting__PermitPerWindow: ${RATE_LIMIT_PER_MINUTE:-300}
@@ -204,10 +230,28 @@ services:
       - search-data:/usr/share/opensearch/data
     networks: [backend]
 
+  # Optional model server for the AI assistant: `--profile assistant` and ASSISTANT_PROVIDER=Ollama; then download the
+  # model once: docker compose … exec ollama ollama pull qwen3.5:4b (deploy/README.md). Not published: only the API
+  # reaches it on the private network. The model is not in the backup sets (download it again).
+  ollama:
+    <<: *ollama
+    profiles: [assistant]
+    networks: [backend]
+
+  # The same on an NVIDIA graphics card (needs the NVIDIA Container Toolkit on the host): `--profile assistant-gpu`.
+  ollama-gpu:
+    <<: *ollama
+    profiles: [assistant-gpu]
+    gpus: all
+    networks:
+      backend:
+        aliases: [ollama]
+
 volumes:
   db-data:
   media:
   search-data:
+  ollama:
 
 networks:
   backend:

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OnlineShop.Application.Catalog;
@@ -65,6 +66,25 @@ public sealed class ProductQueriesTests : IDisposable
     }
 
     [Fact]
+    public async Task Cards_by_number_keep_the_order_and_leave_out_hidden_and_unknown_products()
+    {
+        await SeedDemoAsync();
+        var queries = Queries(out var db);
+        await using var _ = db;
+        var hidden = await db.Products.SingleAsync(p => p.PublicNumber == 1003);
+        hidden.IsPublished = false;
+        await db.SaveChangesAsync();
+
+        var cards = await queries.CardsByNumberAsync([1005, 1003, 1001, 1005, 999_999], "en");
+
+        Assert.Equal([1005L, 1001L], cards.Select(c => c.Number));
+        Assert.All(cards, c => Assert.Matches("^[\\x20-\\x7E]+$", c.Name));
+        Assert.Empty(await queries.CardsByNumberAsync([], "en"));
+        // A longer list is cut at MaxCards.
+        Assert.Equal(ProductQueries.MaxCards - 1, (await queries.CardsByNumberAsync([.. Enumerable.Range(1001, 22).Select(n => (long)n)], "en")).Count);
+    }
+
+    [Fact]
     public async Task Detail_has_translated_specs_breadcrumb_and_every_alternate_language()
     {
         await SeedDemoAsync();
@@ -79,7 +99,7 @@ public sealed class ProductQueriesTests : IDisposable
         Assert.Equal("orvia-x1-pro-smartphone-256-gb", phone.Slug);
         Assert.Equal("Elektronik", phone.Category.Name);
         Assert.Equal("Handys", phone.SubCategory.Name);
-        Assert.Equal([new ProductImageInfo("/demo/products/phone-x1-pro.svg", "Orvia X1 Pro Smartphone, 256 GB")], phone.Images);
+        Assert.Equal([new ProductImageInfo("/demo/products/phone-x1-pro/1200.webp", "Orvia X1 Pro Smartphone, 256 GB")], phone.Images);
         Assert.True(phone.InStock);
 
         var color = phone.Specs.Single(s => s.Code == "color");

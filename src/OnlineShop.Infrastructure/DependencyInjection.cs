@@ -95,12 +95,15 @@ public static class DependencyInjection
         services.Configure<DemoUserOptions>(configuration.GetSection(DemoUserOptions.SectionName));
         services.AddScoped<DemoUserSeeder>();
         services.Configure<DemoCatalogOptions>(configuration.GetSection(DemoCatalogOptions.SectionName));
+        services.AddSingleton<Application.Features.IShopEnvironment, ShopEnvironment>();
         services.AddScoped<DemoCatalogSeeder>();
         services.AddScoped<CurrencySeeder>();
         AddExchangeRates(services, configuration);
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
+        services.AddSingleton<Application.Search.IImageEmbedder, Search.ClipImageEmbedder>();
+        services.AddScoped<Application.Search.IProductImageFiles, Search.ProductImageFiles>();
         services.AddSingleton<OnlineShop.Application.Catalog.Transfer.ITableFile, Transfer.XlsxTableFile>();
         services.AddSingleton<OnlineShop.Application.Accounting.IReportWorkbook, Accounting.XlsxReportWorkbook>();
         services.AddScoped<DataSeeder>();
@@ -333,8 +336,17 @@ public static class DependencyInjection
         services.AddHostedService<ExchangeRateSyncWorker>();
         services.AddHostedService<Inventory.ReservationExpiryWorker>();
         services.AddHostedService<Catalog.SaleExpiryWorker>();
+        services.AddHostedService<Search.ImageVectorWorker>();
         services.AddHostedService<Sales.SalesMaintenanceWorker>();
         services.AddHostedService<Notifications.WishlistAlertWorker>();
+        // The assistant's model: Ollama when it is configured, else the demo's script (offered only in a showcase).
+        services.AddHttpClient(Assistant.OllamaAssistantAgent.HttpClientName, c => c.Timeout = Timeout.InfiniteTimeSpan);
+        services.AddSingleton<Assistant.OllamaAssistantAgent>();
+        services.AddSingleton<Assistant.ScriptedAssistantAgent>();
+        services.AddSingleton<Application.Assistant.IAssistantAgent>(sp => sp.GetRequiredService<IOptions<Application.Assistant.AssistantOptions>>().Value.IsConfigured
+            ? sp.GetRequiredService<Assistant.OllamaAssistantAgent>()
+            : sp.GetRequiredService<Assistant.ScriptedAssistantAgent>());
+        services.AddHostedService<Assistant.AssistantMaintenanceWorker>();
         services.AddHostedService<Accounting.AccountingWorker>();
         services.AddHostedService<Settings.StoreSettingsWorker>();
         // Payment gateways (each one is offered only when configured).

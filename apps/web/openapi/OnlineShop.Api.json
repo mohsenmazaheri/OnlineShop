@@ -82,6 +82,74 @@
         }
       }
     },
+    "/api/v1/catalog/image-search": {
+      "post": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Products that look like a photo (JPEG, PNG, WebP or GIF), the closest first; 404 when the shop does not offer image search.",
+        "operationId": "SearchByImage",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageSearchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/catalog/compare": {
       "get": {
         "tags": [
@@ -10990,6 +11058,295 @@
           }
         }
       }
+    },
+    "/api/v1/assistant": {
+      "get": {
+        "tags": [
+          "AI assistant"
+        ],
+        "summary": "The assistant's window: the greeting and the visitor's conversation of the last day.",
+        "operationId": "GetAssistant",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/messages": {
+      "post": {
+        "tags": [
+          "AI assistant"
+        ],
+        "summary": "Ask a question; the answer comes as server-sent events (text, restart, done, error).",
+        "operationId": "AskAssistant",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskAssistantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantEvent"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/messages/{number}/rating": {
+      "put": {
+        "tags": [
+          "AI assistant"
+        ],
+        "summary": "Say whether an answer helped.",
+        "operationId": "RateAssistantAnswer",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateAssistantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/end": {
+      "post": {
+        "tags": [
+          "AI assistant"
+        ],
+        "summary": "Start over with an empty window.",
+        "operationId": "EndAssistant",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/assistant": {
+      "get": {
+        "tags": [
+          "Admin: AI assistant"
+        ],
+        "summary": "Whether the model is ready, the last 30 days in numbers, and the shop's texts for it.",
+        "operationId": "GetAssistantOverview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/assistant/questions": {
+      "get": {
+        "tags": [
+          "Admin: AI assistant"
+        ],
+        "summary": "What customers asked, the newest first; also only what it could not answer or what did not help.",
+        "operationId": "ListAssistantQuestions",
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/AssistantFilter"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantQuestionPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/assistant/conversations/{id}": {
+      "get": {
+        "tags": [
+          "Admin: AI assistant"
+        ],
+        "summary": "One conversation with the assistant.",
+        "operationId": "GetAssistantConversation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantConversationView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/assistant/texts": {
+      "put": {
+        "tags": [
+          "Admin: AI assistant"
+        ],
+        "summary": "Save the greeting and the shop's facts for the assistant, per language.",
+        "operationId": "SaveAssistantTexts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAssistantTextsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssistantTextView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -11665,6 +12022,395 @@
           "visits": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "AskAssistantRequest": {
+        "required": [
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AssistantConversationView": {
+        "required": [
+          "id",
+          "customerId",
+          "locale",
+          "startedUtc",
+          "messages"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "locale": {
+            "type": "string"
+          },
+          "startedUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantMessageView"
+            }
+          }
+        }
+      },
+      "AssistantData": {
+        "required": [
+          "startedUtc",
+          "messages"
+        ],
+        "type": "object",
+        "properties": {
+          "startedUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantMessageData"
+            }
+          }
+        }
+      },
+      "AssistantEvent": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssistantMessageView"
+              }
+            ]
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A stream event: `text` (more sentences), `restart` (forget the text so far), `done` (the finished message replaces it) or `error` (its code)."
+      },
+      "AssistantFilter": {
+        "enum": [
+          "All",
+          "Unanswered",
+          "NotHelpful",
+          null
+        ]
+      },
+      "AssistantHealth": {
+        "enum": [
+          "Ready",
+          "Unreachable",
+          "ModelMissing",
+          "Demo"
+        ]
+      },
+      "AssistantMessageData": {
+        "required": [
+          "sentUtc",
+          "fromAssistant",
+          "text",
+          "helpful"
+        ],
+        "type": "object",
+        "properties": {
+          "sentUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fromAssistant": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "helpful": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "AssistantMessageView": {
+        "required": [
+          "number",
+          "fromCustomer",
+          "body",
+          "products",
+          "offerHuman",
+          "helpful",
+          "sentUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fromCustomer": {
+            "type": "boolean"
+          },
+          "body": {
+            "type": "string"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCard"
+            }
+          },
+          "offerHuman": {
+            "type": "boolean"
+          },
+          "helpful": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "sentUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AssistantOverview": {
+        "required": [
+          "available",
+          "model",
+          "health",
+          "days",
+          "questions",
+          "answers",
+          "unanswered",
+          "failed",
+          "helpful",
+          "notHelpful",
+          "averageSeconds",
+          "inputTokens",
+          "outputTokens",
+          "texts"
+        ],
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "model": {
+            "type": "string"
+          },
+          "health": {
+            "$ref": "#/components/schemas/AssistantHealth"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "questions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "answers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unanswered": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "helpful": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notHelpful": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "averageSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "inputTokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "outputTokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantTextView"
+            }
+          }
+        }
+      },
+      "AssistantQuestionPage": {
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantQuestionView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AssistantQuestionView": {
+        "required": [
+          "conversationId",
+          "question",
+          "locale",
+          "askedUtc",
+          "answered",
+          "helpful"
+        ],
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "question": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "askedUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answered": {
+            "type": "boolean"
+          },
+          "helpful": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "AssistantTextView": {
+        "required": [
+          "locale",
+          "greeting",
+          "knowledge"
+        ],
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string"
+          },
+          "greeting": {
+            "type": "string"
+          },
+          "knowledge": {
+            "type": "string"
+          }
+        }
+      },
+      "AssistantView": {
+        "required": [
+          "greeting",
+          "signedIn",
+          "writing",
+          "messages"
+        ],
+        "type": "object",
+        "properties": {
+          "greeting": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "signedIn": {
+            "type": "boolean"
+          },
+          "writing": {
+            "type": "boolean"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantMessageView"
+            }
           }
         }
       },
@@ -15220,6 +15966,20 @@
           }
         }
       },
+      "ImageSearchResult": {
+        "required": [
+          "products"
+        ],
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCard"
+            }
+          }
+        }
+      },
       "ImportLineError": {
         "required": [
           "line",
@@ -17341,6 +18101,15 @@
             "items": {
               "$ref": "#/components/schemas/OrderConversationData"
             }
+          },
+          "assistantConversations": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AssistantData"
+            }
           }
         }
       },
@@ -18680,6 +19449,17 @@
           }
         }
       },
+      "RateAssistantRequest": {
+        "required": [
+          "helpful"
+        ],
+        "type": "object",
+        "properties": {
+          "helpful": {
+            "type": "boolean"
+          }
+        }
+      },
       "RateSyncResult": {
         "required": [
           "updated",
@@ -19820,6 +20600,20 @@
           "isMoney": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "SaveAssistantTextsRequest": {
+        "required": [
+          "texts"
+        ],
+        "type": "object",
+        "properties": {
+          "texts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantTextView"
+            }
           }
         }
       },
@@ -22472,6 +23266,13 @@
           },
           "verification": {
             "$ref": "#/components/schemas/SiteVerification"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The optional features that are on (keys such as `imageSearch`)."
           }
         },
         "description": "Store settings the storefront needs; `Currency` = base currency (ISO 4217), `TimeZone` = IANA id of the shop's days (null = UTC)."
@@ -23616,6 +24417,12 @@
     },
     {
       "name": "Admin: messages"
+    },
+    {
+      "name": "AI assistant"
+    },
+    {
+      "name": "Admin: AI assistant"
     }
   ]
 }

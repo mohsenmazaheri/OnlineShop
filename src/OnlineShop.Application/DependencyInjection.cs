@@ -96,6 +96,13 @@ public static class DependencyInjection
         services.AddScoped<Messaging.NewsletterService>();
         services.AddScoped<Messaging.WishlistAlertService>();
         services.AddScoped<Messaging.ContactService>();
+        // AI assistant: the model behind it is the infrastructure's (IAssistantAgent).
+        services.AddOptions<Assistant.AssistantOptions>().Bind(configuration.GetSection(Assistant.AssistantOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddScoped<Assistant.AssistantSources>();
+        services.AddScoped<Assistant.AssistantToolbox>();
+        services.AddScoped<Assistant.AssistantService>();
+        services.AddScoped<Assistant.AssistantDeskService>();
+        services.AddScoped<Assistant.AssistantMaintenanceService>();
         services.AddScoped<Sales.OrderMessageService>();
         services.AddScoped<Search.ProductTextSearch>();
         services.AddScoped<Search.SearchTermLog>();
@@ -162,6 +169,17 @@ public static class DependencyInjection
         services.AddScoped<Feeds.FeedAdminService>();
         services.TryAddSingleton<IStoreSettings, StoreSettingsState>();
         services.TryAddSingleton<StoreTime>();
+        // Features that need a model: off unless the operator turns them on (Features.StoreFeatures).
+        services.AddOptions<Search.ImageSearchOptions>()
+            .Bind(configuration.GetSection(Search.ImageSearchOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.TryAddSingleton<Search.IImageEmbedder, Search.NoImageEmbedder>();
+        services.TryAddSingleton<Search.ImageVectorIndex>();
+        services.AddScoped<Search.ImageSearchService>();
+        services.AddScoped<Search.ImageVectorService>();
+        services.TryAddSingleton<Features.IShopEnvironment, Features.RealShopEnvironment>();
+        services.TryAddSingleton<Features.IStoreFeatures, Features.StoreFeatures>();
         services.TryAddSingleton<IExchangeRateSource, NoExchangeRateSource>();
         services.AddOptions<SecurityOptions>().Bind(configuration.GetSection(SecurityOptions.SectionName));
         services.AddOptions<PhoneCodeOptions>()

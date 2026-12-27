@@ -64,6 +64,21 @@
     "suggestPopular": "Popular searches",
     "suggestAll": "All results for “{query}”",
     "suggestLabel": "Search suggestions",
+    "imageSearch": "Search by photo",
+    "imageTitle": "Search by photo",
+    "imageHint": "Take or choose a photo of a product. It is compared on this shop's server and is not stored.",
+    "imageChoose": "Take or choose a photo",
+    "imageSearching": "Looking for products like your photo…",
+    "imageResults": "Products that look like your photo",
+    "imageNothing": "No product looks like this photo. Try another photo or type your search.",
+    "imageBusy": "Too many photo searches. Wait a minute and try again.",
+    "imageFailed": "The photo could not be searched. Try again.",
+    "imageClose": "Close",
+    "imageErrors": {
+      "unavailable": "This shop does not offer photo search right now.",
+      "too_large": "The photo is too large. Choose a smaller one.",
+      "invalid": "This file is not a photo that can be read. Choose a JPEG, PNG or WebP photo."
+    },
     "cartCount": "{count} items in your cart"
   },
   "account": {
@@ -449,6 +464,7 @@
     "navCurrencies": "Currencies",
     "navFeeds": "Product feeds",
     "navMessages": "Messages",
+    "navAssistant": "AI assistant",
     "navCustomers": "Customers",
     "navNewsletter": "Newsletter",
     "currenciesTitle": "Currencies",
@@ -877,6 +893,7 @@
       "analytics": "Views and visits, sales by channel and campaign, search phrases and addresses not found.",
       "customers": "Customer accounts, their orders and addresses",
       "messages": "Contact form messages and answers by email",
+      "assistant": "See what customers ask and give the assistant the shop's facts",
       "newsletter": "Newsletter addresses and their export"
     },
     "navInventory": "Stock",
@@ -1689,6 +1706,52 @@
       "not_found": "This customer was not found.",
       "already_suspended": "The account is already suspended.",
       "not_suspended": "The account is not suspended."
+    },
+    "assistant": {
+      "title": "AI assistant",
+      "intro": "The assistant answers only from the shop's data: products, prices, stock, delivery, returns, content pages and, for signed-in customers, their own orders. It changes nothing.",
+      "tabsLabel": "Assistant pages",
+      "tabs": {
+        "questions": "Questions and report",
+        "texts": "Greeting and facts"
+      },
+      "off": "The assistant is off at the moment: customers do not see it.",
+      "health": {
+        "Ready": "Ready. Model: {model}",
+        "Unreachable": "The model's server does not answer. Customers are asked to try again or to talk to a person.",
+        "ModelMissing": "The model {model} is not on the server yet. Download it as the system guide describes.",
+        "Demo": "This demo answers from a small script instead of a model. The products, prices and rules in its answers are real."
+      },
+      "report": "The last {days} days",
+      "questions": "Questions",
+      "answered": "Answered",
+      "unanswered": "Found nothing",
+      "failed": "Without an answer",
+      "helpful": "Answers that helped",
+      "average": "Average time of an answer",
+      "seconds": "{count} s",
+      "tokens": "Tokens (read / written)",
+      "filter": "Show",
+      "filters": {
+        "All": "All",
+        "Unanswered": "Unanswered",
+        "NotHelpful": "Did not help"
+      },
+      "empty": "No questions here.",
+      "notAnswered": "Unanswered",
+      "helped": "Helped",
+      "notHelped": "Did not help",
+      "hint": "A question that comes up often and stays unanswered belongs into “Greeting and facts” or onto a content page.",
+      "conversation": "Conversation of {date}",
+      "guest": "Guest",
+      "customer": "Customer",
+      "backToList": "All questions",
+      "kept": "Conversations are deleted after 30 days.",
+      "textsIntro": "The greeting opens the window. The facts are what the assistant cannot find elsewhere: opening hours on holidays, gift wrapping, repairs. Write short plain sentences; every visitor may be told them.",
+      "greeting": "Greeting (empty: the built-in one)",
+      "knowledge": "Facts for the assistant",
+      "save": "Save",
+      "saved": "Saved."
     }
   },
   "footer": {
@@ -2238,6 +2301,48 @@
       "pages": "Page {page} of {pages}",
       "newer": "Newer",
       "older": "Older"
+    }
+  },
+  "assistant": {
+    "title": "Shop assistant",
+    "open": "Ask the assistant",
+    "close": "Close the chat window",
+    "greeting": "Hello! I am the shop's automatic assistant. Ask me about products, prices, delivery or returns.",
+    "starters": [
+      "Which phones do you have?",
+      "How long does delivery take?",
+      "Can I return something?"
+    ],
+    "startersLabel": "Examples",
+    "write": "Your question",
+    "send": "Ask",
+    "you": "You",
+    "assistant": "Assistant",
+    "log": "Conversation with the assistant",
+    "loading": "One moment…",
+    "writing": "The assistant is looking it up…",
+    "person": "Contact the shop",
+    "again": "Start over",
+    "againConfirm": "Clear this conversation and start over?",
+    "unknown": "I do not know that. A person of our shop can help you.",
+    "products": "Products in this answer",
+    "outOfStock": "Out of stock",
+    "helpful": "Did this answer help?",
+    "yes": "Yes",
+    "no": "No",
+    "thanks": "Thank you for telling us.",
+    "kept": "Answers are written by a computer and can be wrong; the price and stock on the product page count. Please write no passwords or card numbers. Conversations are deleted after 30 days.",
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "network": "Could not reach the shop. Check your internet connection.",
+      "too_many_requests": "That was fast. Please ask again in a minute.",
+      "unavailable": "The assistant is not available at the moment.",
+      "question_required": "Write your question (500 characters at most).",
+      "limit": "The assistant cannot take more questions today. A person of our shop can still help you.",
+      "busy": "Your last question is still being answered.",
+      "failed": "The assistant could not answer just now. Please try again, or talk to a person.",
+      "not_found": "This answer was not found; reload the page.",
+      "text_too_long": "The text is too long (greeting 300, facts 3000 characters at most)."
     }
   }
 }

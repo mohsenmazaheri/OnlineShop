@@ -520,3 +520,18 @@ export function getMyNewsletter(fetchImpl: typeof fetch = fetch): Promise<Accoun
 export function getMyAlerts(fetchImpl: typeof fetch = fetch): Promise<WishlistAlertView | null> {
   return getForUser<WishlistAlertView>("/api/v1/account/alerts", fetchImpl);
 }
+
+/** Whether the assistant is ready, its last 30 days in numbers and the shop's texts for it (customers.view). */
+export function getAssistantOverview(fetchImpl: typeof fetch = fetch): Promise<components["schemas"]["AssistantOverview"] | null> {
+  return getForUser<components["schemas"]["AssistantOverview"]>("/api/v1/admin/assistant", fetchImpl);
+}
+
+/** One page of what customers asked the assistant, newest first (customers.view). */
+export function getAssistantQuestions(filter: NonNullable<components["schemas"]["AssistantFilter"]>, page: number, fetchImpl: typeof fetch = fetch): Promise<components["schemas"]["AssistantQuestionPage"] | null> {
+  return getForUser<components["schemas"]["AssistantQuestionPage"]>(`/api/v1/admin/assistant/questions?filter=${filter}&page=${page}`, fetchImpl);
+}
+
+/** One conversation with the assistant (customers.view); null when it is gone. */
+export function getAssistantConversation(id: string, locale: string, fetchImpl: typeof fetch = fetch): Promise<components["schemas"]["AssistantConversationView"] | null> {
+  return getForUser<components["schemas"]["AssistantConversationView"]>(`/api/v1/admin/assistant/conversations/${encodeURIComponent(id)}?locale=${locale}`, fetchImpl);
+}

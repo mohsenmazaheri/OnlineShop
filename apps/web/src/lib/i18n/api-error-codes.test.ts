@@ -43,6 +43,8 @@ const sections = [
   { prefix: "settings", errors: async (locale: (typeof supportedLocales)[number]) => (await getDictionary(locale)).admin.settingsErrors },
   { prefix: "newsletter", errors: async (locale: (typeof supportedLocales)[number]) => (await getDictionary(locale)).messages.errors },
   { prefix: "customer", errors: async (locale: (typeof supportedLocales)[number]) => (await getDictionary(locale)).admin.customerErrors },
+  { prefix: "assistant", errors: async (locale: (typeof supportedLocales)[number]) => (await getDictionary(locale)).assistant.errors },
+  { prefix: "image_search", errors: async (locale: (typeof supportedLocales)[number]) => (await getDictionary(locale)).header.imageErrors },
   { prefix: "contact", errors: async (locale: (typeof supportedLocales)[number]) => (await getDictionary(locale)).messages.errors },
 ] as const;
 

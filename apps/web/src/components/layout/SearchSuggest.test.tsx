@@ -73,6 +73,13 @@ describe("SearchSuggest", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
+  it("offers the photo button only while the shop has image search", () => {
+    const { rerender } = render(<SearchSuggest locale="en" texts={en.header} money={money} />);
+    expect(screen.queryByRole("button", { name: en.header.imageSearch })).toBeNull();
+    rerender(<SearchSuggest locale="en" texts={en.header} money={money} image />);
+    expect(screen.getByRole("button", { name: en.header.imageSearch })).toBeTruthy();
+  });
+
   it("asks nothing for one letter and stays a plain GET form", async () => {
     render(<SearchSuggest locale="fa" texts={en.header} money={money} defaultValue="x" />);
     await type("x");

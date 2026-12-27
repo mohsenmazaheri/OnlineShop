@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using OnlineShop.Domain.Accounting;
 using OnlineShop.Domain.Accounts;
+using OnlineShop.Domain.Assistant;
 using OnlineShop.Domain.Catalog;
 using OnlineShop.Domain.Content;
 using OnlineShop.Domain.Customers;
@@ -68,6 +69,14 @@ public interface IApplicationDbContext
     DbSet<NewsletterSubscriber> NewsletterSubscribers { get; }
     DbSet<ContactMessage> ContactMessages { get; }
     DbSet<ContactReply> ContactReplies { get; }
+
+    /// <summary>Written only by <c>Assistant.AssistantService</c>; deleted for good after some weeks.</summary>
+    DbSet<AssistantConversation> AssistantConversations { get; }
+    DbSet<AssistantMessage> AssistantMessages { get; }
+
+    /// <summary>Written only by <c>Assistant.AssistantDays</c>.</summary>
+    DbSet<AssistantDay> AssistantDays { get; }
+    DbSet<AssistantText> AssistantTexts { get; }
     DbSet<ProductReview> ProductReviews { get; }
     DbSet<LandingPage> LandingPages { get; }
     DbSet<ContentPage> ContentPages { get; }
@@ -99,6 +108,7 @@ public interface IApplicationDbContext
     DbSet<SearchOutboxEntry> SearchOutbox { get; }
     DbSet<SearchEngineOutboxEntry> SearchEngineOutbox { get; }
     DbSet<SearchTermStat> SearchTermStats { get; }
+    DbSet<ProductImageVector> ProductImageVectors { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

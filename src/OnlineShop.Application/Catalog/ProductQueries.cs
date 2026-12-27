@@ -110,6 +110,12 @@ public interface IProductQueries
     Task<IReadOnlyList<ProductCard>> CardsAsync(IReadOnlyList<Guid> ids, string locale, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// The cards of up to <see cref="ProductQueries.MaxCards"/> products by their public numbers, in the given order
+    /// (unknown or hidden ones left out).
+    /// </summary>
+    Task<IReadOnlyList<ProductCard>> CardsByNumberAsync(IReadOnlyList<long> numbers, string locale, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// One published product by its public number, in <paramref name="locale"/>. <paramref name="defaultLocale"/> is the
     /// language of the product's own columns (listed among the alternates).
     /// </summary>
@@ -124,6 +130,9 @@ public sealed class ProductQueries(IApplicationDbContext db) : IProductQueries
 {
     public const string NotFoundCode = "product.not_found";
     public const int MaxListSize = 48;
+
+    /// <summary>The most products one call of <see cref="CardsByNumberAsync"/> answers.</summary>
+    public const int MaxCards = 20;
 
     private IQueryable<Product> Published => db.Products.AsNoTracking().Where(p => p.IsPublished);
 
@@ -149,6 +158,16 @@ public sealed class ProductQueries(IApplicationDbContext db) : IProductQueries
         var numbers = await query.Select(p => new { p.Id, p.PublicNumber }).ToDictionaryAsync(p => p.Id, p => p.PublicNumber, cancellationToken);
         var cards = (await query.Select(ToCard(locale)).ToListAsync(cancellationToken)).ToDictionary(c => c.Number);
         return ids.Where(numbers.ContainsKey).Select(id => cards[numbers[id]]).ToList();
+    }
+
+    public async Task<IReadOnlyList<ProductCard>> CardsByNumberAsync(IReadOnlyList<long> numbers, string locale, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(numbers);
+        var asked = numbers.Distinct().Take(MaxCards).ToList();
+        if (asked.Count == 0)
+            return [];
+        var cards = await Published.Where(p => asked.Contains(p.PublicNumber)).Select(ToCard(locale)).ToDictionaryAsync(c => c.Number, cancellationToken);
+        return asked.Where(cards.ContainsKey).Select(n => cards[n]).ToList();
     }
 
     public async Task<IReadOnlyList<ProductCard>> ListAsync(ProductList list, string locale, int take, CancellationToken cancellationToken = default)

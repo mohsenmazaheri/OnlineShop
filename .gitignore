@@ -83,3 +83,6 @@ docker-compose.override.yml
 graphify-out/
 # Backup sets of a local compose stack (personal data)
 deploy/backups/
+
+# Image search models (deploy/models/README.md): large files every shop downloads itself
+deploy/models/*.onnx
