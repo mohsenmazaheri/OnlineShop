@@ -67,7 +67,7 @@ export function StaffMembers({ locale, texts, members, currentUserId }: Props) {
                       </button>
                     )}
                     <button type="button" className="text-red-600 underline dark:text-red-400" disabled={busy} onClick={() => act(member, "remove", texts.confirmRemove)}>
-                      {texts.remove}
+                      {texts.removeStaff}
                     </button>
                   </div>
                 )

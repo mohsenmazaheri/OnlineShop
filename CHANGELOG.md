@@ -20,6 +20,7 @@ New, both off until the operator turns them on, both on the shop's own server (n
   `apps/web/public/demo/CREDITS.md`) and a three-dimensional banner. A running demo shop changes over once at its next start; real
   shops are not touched.
 - **Fixed:** the cart no longer shows a product's deleted picture.
+- **Fixed:** the remove button of products, specifications, brands and other lists no longer says "Remove from staff".
 - The migrations for every database apply by themselves.
 
 Fixes from the QA review ([docs/QA-REPORT.md](docs/QA-REPORT.md), Persian):

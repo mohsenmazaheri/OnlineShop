@@ -117,7 +117,7 @@ describe("StaffMembers", () => {
     vi.stubGlobal("confirm", vi.fn(() => false));
     render(<StaffMembers locale="en" texts={texts} members={[{ ...sara, suspended: true }]} currentUserId="me" />);
 
-    fireEvent.click(screen.getByRole("button", { name: texts.remove }));
+    fireEvent.click(screen.getByRole("button", { name: texts.removeStaff }));
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: texts.reactivate })).toBeTruthy();
