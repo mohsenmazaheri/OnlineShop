@@ -19,7 +19,7 @@ COPY src/ src/
 RUN dotnet publish src/OnlineShop.Api/OnlineShop.Api.csproj -c Release -o /app --no-restore \
     -p:OpenApiGenerateDocuments=false -p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app
 COPY --from=build /app .
 # The demo catalogue's pictures (site paths /demo/…), read only by image search to make their vectors.
