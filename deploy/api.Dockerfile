@@ -1,6 +1,6 @@
 # OnlineShop API — build from the repository root:
 #   docker build -f deploy/api.Dockerfile -t onlineshop-api .
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 
 # Restore first (cached until a project file or package version changes).
